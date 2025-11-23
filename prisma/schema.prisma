@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                String   @id @map("clerk_user_id") // Maps to Clerk ID
+  email             String   @unique
+  plan              String   @default("Free")
+  githubAccessToken String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  scans             ScanResult[]
+  projects          Project[]
+
+  @@map("users")
+}
+
+model Project {
+  id        String       @id @default(cuid())
+  userId    String       @map("user_id")
+  user      User         @relation(fields: [userId], references: [id])
+  name      String
+  domain    String
+  scans     ScanResult[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@unique([userId, domain])
+  @@map("projects")
+}
+
+model ScanResult {
+  id               String   @id @default(uuid())
+  userId           String   @map("user_id")
+  user             User     @relation(fields: [userId], references: [id])
+  projectId        String?  @map("project_id")
+  project          Project? @relation(fields: [projectId], references: [id])
+  targetUrl        String?
+  repoName         String?
+  scanType         String   // 'URL' or 'Repo'
+  status           String   @default("Queued") // 'Queued', 'Completed', 'Failed'
+  score            Int?     @default(0)
+  failedComponents String[]
+  reportJson       Json?
+  createdAt        DateTime @default(now())
+
+  @@map("scan_results")
+}
