@@ -9,14 +9,19 @@ datasource db {
 }
 
 model User {
-  id                String   @id @map("clerk_user_id") // Maps to Clerk ID
-  email             String   @unique
-  plan              String   @default("Free")
-  githubAccessToken String?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-  scans             ScanResult[]
-  projects          Project[]
+  id                     String   @id @map("clerk_user_id") // Maps to Clerk ID
+  email                  String   @unique
+  name                   String?
+  company                String?
+  industry               String?
+  isEmailVerified        Boolean  @default(false)
+  hasCompletedOnboarding Boolean  @default(false)
+  plan                   String   @default("Free")
+  githubAccessToken      String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  scans                  ScanResult[]
+  projects               Project[]
 
   @@map("users")
 }

@@ -25,6 +25,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects }: Das
     const [projects, setProjects] = useState(initialProjects);
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
     const [url, setUrl] = useState('');
     const [message, setMessage] = useState('');
@@ -99,41 +100,60 @@ export function DashboardClient({ scans, stats, projects: initialProjects }: Das
                         <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
 
                         {/* Project Selector */}
-                        <div className="relative group">
-                            <button className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors border border-gray-700">
+                        <div className="relative">
+                            <button
+                                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                                className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors border border-gray-700"
+                            >
                                 <Folder className="w-4 h-4 text-gray-400" />
                                 <span className="font-medium text-sm">
                                     {selectedProject ? selectedProject.name : 'Select Project'}
                                 </span>
-                                <ChevronDown className="w-4 h-4 text-gray-500" />
+                                <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
                             </button>
 
-                            <div className="absolute top-full left-0 mt-2 w-64 bg-gray-900 border border-gray-800 rounded-xl shadow-xl overflow-hidden hidden group-hover:block z-20">
-                                <div className="p-2">
-                                    {projects.map(project => (
-                                        <button
-                                            key={project.id}
-                                            onClick={() => setSelectedProjectId(project.id)}
-                                            className={`w-full text-left px-4 py-2 rounded-lg text-sm transition-colors flex items-center justify-between ${selectedProjectId === project.id
-                                                    ? 'bg-purple-500/10 text-purple-400'
-                                                    : 'hover:bg-gray-800 text-gray-300'
-                                                }`}
-                                        >
-                                            {project.name}
-                                            {selectedProjectId === project.id && (
-                                                <div className="w-2 h-2 rounded-full bg-purple-500" />
-                                            )}
-                                        </button>
-                                    ))}
-                                    <div className="h-px bg-gray-800 my-2" />
-                                    <button
-                                        onClick={() => setIsProjectModalOpen(true)}
-                                        className="w-full text-left px-4 py-2 rounded-lg text-sm hover:bg-gray-800 text-sky-400 flex items-center gap-2"
-                                    >
-                                        <Plus className="w-4 h-4" /> Create New Project
-                                    </button>
-                                </div>
-                            </div>
+                            {isDropdownOpen && (
+                                <>
+                                    {/* Backdrop to close dropdown when clicking outside */}
+                                    <div
+                                        className="fixed inset-0 z-10"
+                                        onClick={() => setIsDropdownOpen(false)}
+                                    />
+
+                                    <div className="absolute top-full left-0 mt-2 w-64 bg-gray-900 border border-gray-800 rounded-xl shadow-xl overflow-hidden z-20">
+                                        <div className="p-2 max-h-96 overflow-y-auto">
+                                            {projects.map(project => (
+                                                <button
+                                                    key={project.id}
+                                                    onClick={() => {
+                                                        setSelectedProjectId(project.id);
+                                                        setIsDropdownOpen(false);
+                                                    }}
+                                                    className={`w-full text-left px-4 py-2 rounded-lg text-sm transition-colors flex items-center justify-between ${selectedProjectId === project.id
+                                                            ? 'bg-purple-500/10 text-purple-400'
+                                                            : 'hover:bg-gray-800 text-gray-300'
+                                                        }`}
+                                                >
+                                                    <span className="truncate">{project.name}</span>
+                                                    {selectedProjectId === project.id && (
+                                                        <div className="w-2 h-2 rounded-full bg-purple-500 flex-shrink-0 ml-2" />
+                                                    )}
+                                                </button>
+                                            ))}
+                                            <div className="h-px bg-gray-800 my-2" />
+                                            <button
+                                                onClick={() => {
+                                                    setIsProjectModalOpen(true);
+                                                    setIsDropdownOpen(false);
+                                                }}
+                                                className="w-full text-left px-4 py-2 rounded-lg text-sm hover:bg-gray-800 text-sky-400 flex items-center gap-2"
+                                            >
+                                                <Plus className="w-4 h-4" /> Create New Project
+                                            </button>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
                         </div>
                     </div>
                     <UserButton afterSignOutUrl="/" />
