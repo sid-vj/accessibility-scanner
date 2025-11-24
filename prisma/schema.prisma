@@ -22,6 +22,7 @@ model User {
   updatedAt              DateTime @updatedAt
   scans                  ScanResult[]
   projects               Project[]
+  githubConnection       GitHubConnection?
 
   @@map("users")
 }
@@ -31,8 +32,10 @@ model Project {
   userId    String       @map("user_id")
   user      User         @relation(fields: [userId], references: [id])
   name      String
-  domain    String
-  scans     ScanResult[]
+  domain         String
+  githubRepoId   String?      @map("github_repo_id")
+  githubRepoName String?      @map("github_repo_name")
+  scans          ScanResult[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
@@ -56,4 +59,17 @@ model ScanResult {
   createdAt        DateTime @default(now())
 
   @@map("scan_results")
+}
+
+model GitHubConnection {
+  id            String   @id @default(cuid())
+  userId        String   @unique @map("user_id")
+  user          User     @relation(fields: [userId], references: [id])
+  accessToken   String   @map("access_token")
+  githubUserId  String   @unique @map("github_user_id")
+  username      String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("github_connections")
 }

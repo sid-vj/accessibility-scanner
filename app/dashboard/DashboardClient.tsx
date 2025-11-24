@@ -6,6 +6,7 @@ import { ScanProgressCard } from "@/components/ScanProgressCard";
 import { ScanHistoryTable } from "@/components/ScanHistoryTable";
 import { ProjectCreationModal } from "@/components/ProjectCreationModal";
 import { ProjectSummaryCards } from "@/components/ProjectSummaryCards";
+import { GitHubStatusCard } from "@/components/GitHubStatusCard";
 import { Plus, ChevronDown, Folder } from "lucide-react";
 
 interface Stats {
@@ -19,9 +20,11 @@ interface DashboardClientProps {
     scans: any[];
     stats: Stats;
     projects: any[];
+    githubConnection: any; // Using any to avoid complex type imports for now, or could import from prisma
+    githubClientId?: string;
 }
 
-export function DashboardClient({ scans, stats, projects: initialProjects }: DashboardClientProps) {
+export function DashboardClient({ scans, stats, projects: initialProjects, githubConnection, githubClientId }: DashboardClientProps) {
     const [projects, setProjects] = useState(initialProjects);
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
@@ -46,9 +49,60 @@ export function DashboardClient({ scans, stats, projects: initialProjects }: Das
         ? scans.filter(s => s.projectId === selectedProjectId)
         : [];
 
+    const [scanMode, setScanMode] = useState<'url' | 'repo'>('url');
+    const [repositories, setRepositories] = useState<any[]>([]);
+    const [selectedRepoId, setSelectedRepoId] = useState('');
+    const [selectedRepoName, setSelectedRepoName] = useState('');
+
+    // Fetch repositories if GitHub is connected
+    useEffect(() => {
+        if (githubConnection) {
+            fetch('/api/github/repos')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.repos) setRepositories(data.repos);
+                })
+                .catch(err => console.error('Failed to fetch repos', err));
+        }
+    }, [githubConnection]);
+
     const handleProjectCreated = (newProject: any) => {
         setProjects([newProject, ...projects]);
         setSelectedProjectId(newProject.id);
+    };
+
+    const handleRepoScan = async () => {
+        if (!selectedRepoId) return;
+
+        setIsLoading(true);
+        setMessage('');
+
+        try {
+            const res = await fetch('/api/scan-repo', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    repositoryId: selectedRepoId,
+                    repoName: selectedRepoName
+                }),
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                setMessage('✓ Repo Scan queued successfully!');
+                setActiveScanId(data.scanId);
+
+                // If a new project was created, we should probably refresh to show it
+                // But for now, let's just reload after a delay like before
+                setTimeout(() => window.location.reload(), 5000);
+            } else {
+                setMessage('✗ Failed to queue Repo scan.');
+            }
+        } catch (error) { // eslint-disable-line @typescript-eslint/no-unused-vars
+            setMessage('✗ Error starting Repo scan.');
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const handleUrlScan = async (e: React.FormEvent) => {
@@ -91,6 +145,10 @@ export function DashboardClient({ scans, stats, projects: initialProjects }: Das
         }
     };
 
+
+
+
+
     return (
         <div className="min-h-screen bg-gray-950 text-gray-100">
             {/* Header */}
@@ -116,22 +174,27 @@ export function DashboardClient({ scans, stats, projects: initialProjects }: Das
                                 <>
                                     {/* Backdrop to close dropdown when clicking outside */}
                                     <div
-                                        className="fixed inset-0 z-10"
-                                        onClick={() => setIsDropdownOpen(false)}
+                                        className="fixed inset-0 z-[9998] bg-transparent"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setIsDropdownOpen(false);
+                                        }}
                                     />
 
-                                    <div className="absolute top-full left-0 mt-2 w-64 bg-gray-900 border border-gray-800 rounded-xl shadow-xl overflow-hidden z-20">
+                                    <div className="absolute top-full left-0 mt-2 w-64 bg-black border-2 border-gray-500 rounded-xl shadow-2xl overflow-hidden z-[9999]">
                                         <div className="p-2 max-h-96 overflow-y-auto">
                                             {projects.map(project => (
                                                 <button
                                                     key={project.id}
-                                                    onClick={() => {
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        e.stopPropagation();
                                                         setSelectedProjectId(project.id);
                                                         setIsDropdownOpen(false);
                                                     }}
                                                     className={`w-full text-left px-4 py-2 rounded-lg text-sm transition-colors flex items-center justify-between ${selectedProjectId === project.id
-                                                            ? 'bg-purple-500/10 text-purple-400'
-                                                            : 'hover:bg-gray-800 text-gray-300'
+                                                        ? 'bg-purple-900/60 text-purple-200'
+                                                        : 'hover:bg-gray-700 text-gray-300'
                                                         }`}
                                                 >
                                                     <span className="truncate">{project.name}</span>
@@ -140,13 +203,16 @@ export function DashboardClient({ scans, stats, projects: initialProjects }: Das
                                                     )}
                                                 </button>
                                             ))}
-                                            <div className="h-px bg-gray-800 my-2" />
+                                            <div className="h-px bg-gray-700 my-2" />
                                             <button
-                                                onClick={() => {
-                                                    setIsProjectModalOpen(true);
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
                                                     setIsDropdownOpen(false);
+                                                    // Use setTimeout to ensure dropdown closes before modal opens
+                                                    setTimeout(() => setIsProjectModalOpen(true), 0);
                                                 }}
-                                                className="w-full text-left px-4 py-2 rounded-lg text-sm hover:bg-gray-800 text-sky-400 flex items-center gap-2"
+                                                className="w-full text-left px-4 py-2 rounded-lg text-sm hover:bg-gray-700 text-sky-400 flex items-center gap-2 cursor-pointer"
                                             >
                                                 <Plus className="w-4 h-4" /> Create New Project
                                             </button>
@@ -156,7 +222,9 @@ export function DashboardClient({ scans, stats, projects: initialProjects }: Das
                             )}
                         </div>
                     </div>
-                    <UserButton afterSignOutUrl="/" />
+                    <div className="flex items-center gap-4">
+                        <UserButton afterSignOutUrl="/" />
+                    </div>
                 </div>
             </header>
 
@@ -190,6 +258,9 @@ export function DashboardClient({ scans, stats, projects: initialProjects }: Das
                         {/* Project Summary Cards */}
                         <ProjectSummaryCards latestScan={projectScans[0]} />
 
+                        {/* GitHub Status Card */}
+                        <GitHubStatusCard connection={githubConnection} githubClientId={githubClientId} />
+
                         {/* Scan Progress Card */}
                         {activeScanId && (
                             <ScanProgressCard
@@ -198,31 +269,107 @@ export function DashboardClient({ scans, stats, projects: initialProjects }: Das
                             />
                         )}
 
-                        {/* URL Scan Panel */}
+                        {/* Scan Panel */}
                         <div className="bg-gray-900 border border-gray-800 rounded-xl p-8">
                             <div className="max-w-3xl">
-                                <h2 className="text-xl font-semibold mb-2">Scan Website</h2>
-                                <p className="text-gray-400 text-sm mb-6">
-                                    Scanning domain: <span className="text-white font-mono">{selectedProject?.domain}</span>
-                                </p>
+                                <div className="flex items-center justify-between mb-6">
+                                    <h2 className="text-xl font-semibold">Start New Scan</h2>
 
-                                <form onSubmit={handleUrlScan} className="flex gap-4">
-                                    <input
-                                        type="url"
-                                        placeholder={selectedProject?.domain || "https://example.com"}
-                                        value={url}
-                                        onChange={(e) => setUrl(e.target.value)}
-                                        required
-                                        className="flex-1 px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent text-gray-100 placeholder-gray-500"
-                                    />
-                                    <button
-                                        type="submit"
-                                        disabled={isLoading}
-                                        className="px-8 py-3 bg-sky-600 hover:bg-sky-700 disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors"
-                                    >
-                                        {isLoading ? 'Scanning...' : 'Scan URL'}
-                                    </button>
-                                </form>
+                                    {githubConnection && (
+                                        <div className="flex bg-gray-800 rounded-lg p-1 border border-gray-700">
+                                            <button
+                                                onClick={() => setScanMode('url')}
+                                                className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${scanMode === 'url'
+                                                    ? 'bg-gray-700 text-white shadow-sm'
+                                                    : 'text-gray-400 hover:text-gray-300'
+                                                    }`}
+                                            >
+                                                Scan URL
+                                            </button>
+                                            <button
+                                                onClick={() => setScanMode('repo')}
+                                                className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${scanMode === 'repo'
+                                                    ? 'bg-purple-600 text-white shadow-sm'
+                                                    : 'text-gray-400 hover:text-gray-300'
+                                                    }`}
+                                            >
+                                                Scan Repository
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {scanMode === 'repo' && githubConnection ? (
+                                    <div className="flex flex-col gap-4">
+                                        <div className="space-y-2">
+                                            <label className="text-sm font-medium text-gray-300">Select Repository</label>
+                                            <select
+                                                value={selectedRepoId}
+                                                onChange={(e) => {
+                                                    setSelectedRepoId(e.target.value);
+                                                    // Find repo name for display/logic
+                                                    const repo = repositories.find(r => r.id === e.target.value);
+                                                    if (repo) setSelectedRepoName(repo.name);
+                                                }}
+                                                className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-white"
+                                            >
+                                                <option value="">Select a repository...</option>
+                                                {repositories.map((repo: any) => (
+                                                    <option key={repo.id} value={repo.id}>
+                                                        {repo.name} {repo.private ? '(Private)' : ''}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <button
+                                            onClick={handleRepoScan}
+                                            disabled={isLoading || !selectedRepoId}
+                                            className="w-full px-8 py-3 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-600/50 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                                        >
+                                            {isLoading ? 'Scanning...' : 'Scan Repository'}
+                                        </button>
+
+                                        <p className="text-xs text-gray-500 text-center">
+                                            A new project will be automatically created if one doesn't exist for this repository.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-col gap-6">
+                                        <p className="text-gray-400 text-sm mb-2">
+                                            Enter the URL of the website you want to scan for accessibility issues.
+                                        </p>
+                                        <form onSubmit={handleUrlScan} className="flex gap-4">
+                                            <input
+                                                type="url"
+                                                placeholder="https://example.com"
+                                                value={url}
+                                                onChange={(e) => setUrl(e.target.value)}
+                                                required
+                                                className="flex-1 px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent text-gray-100 placeholder-gray-500"
+                                            />
+                                            <button
+                                                type="submit"
+                                                disabled={isLoading}
+                                                className="px-8 py-3 bg-sky-600 hover:bg-sky-700 disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors"
+                                            >
+                                                {isLoading ? 'Scanning...' : 'Scan URL'}
+                                            </button>
+                                        </form>
+
+                                        {!githubConnection && (
+                                            <div className="flex items-center justify-between pt-4 border-t border-gray-800">
+                                                <p className="text-sm text-gray-500">Want to scan your code directly?</p>
+                                                <button
+                                                    onClick={() => document.querySelector('.github-card')?.scrollIntoView({ behavior: 'smooth' })}
+                                                    className="text-sm text-purple-400 hover:text-purple-300 transition-colors"
+                                                >
+                                                    Connect GitHub
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </div>
 
@@ -241,6 +388,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects }: Das
     );
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function StatCard({ title, value, accentColor }: { title: string; value: string; accentColor: string }) {
     return (
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 hover:border-gray-700 transition-colors">

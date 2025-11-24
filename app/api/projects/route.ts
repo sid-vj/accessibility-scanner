@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     }
 
     try {
-        const { name, domain } = await req.json();
+        const { name, domain, githubRepoId, githubRepoName } = await req.json();
 
         if (!name || !domain) {
             return NextResponse.json({ error: 'Name and Domain are required' }, { status: 400 });
@@ -30,6 +30,10 @@ export async function POST(req: Request) {
                 userId,
                 name,
                 domain: cleanDomain,
+                // @ts-ignore
+                githubRepoId,
+                // @ts-ignore
+                githubRepoName,
             },
         });
 

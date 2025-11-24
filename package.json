@@ -15,8 +15,10 @@
     "@prisma/client": "^5.19.1",
     "@supabase/supabase-js": "^2.84.0",
     "axe-core": "^4.11.0",
+    "cheerio": "^1.1.2",
     "lucide-react": "^0.554.0",
     "next": "16.0.3",
+    "octokit": "^5.0.5",
     "playwright": "^1.56.1",
     "react": "19.2.0",
     "react-dom": "19.2.0"

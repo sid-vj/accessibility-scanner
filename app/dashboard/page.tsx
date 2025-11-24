@@ -33,8 +33,9 @@ export default async function Dashboard() {
 
     // Count fixable issues (moderate + minor impacts)
     const fixableIssues = completedScans.reduce((sum, s) => {
-        if (!s.reportJson?.violations) return sum;
-        const fixable = s.reportJson.violations.filter((v: any) =>
+        const report = s.reportJson as any;
+        if (!report?.violations) return sum;
+        const fixable = report.violations.filter((v: any) =>
             v.impact === 'moderate' || v.impact === 'minor'
         ).length;
         return sum + fixable;
@@ -47,5 +48,10 @@ export default async function Dashboard() {
         fixableIssues,
     };
 
-    return <DashboardClient scans={scans} stats={stats} projects={projects} />;
+    // Fetch GitHub connection
+    const githubConnection = await prisma.gitHubConnection.findUnique({
+        where: { userId },
+    });
+
+    return <DashboardClient scans={scans} stats={stats} projects={projects} githubConnection={githubConnection} githubClientId={process.env.GITHUB_CLIENT_ID} />;
 }
