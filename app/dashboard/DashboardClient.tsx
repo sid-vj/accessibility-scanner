@@ -91,10 +91,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 const data = await res.json();
                 setMessage('✓ Repo Scan queued successfully!');
                 setActiveScanId(data.scanId);
-
-                // If a new project was created, we should probably refresh to show it
-                // But for now, let's just reload after a delay like before
-                setTimeout(() => window.location.reload(), 5000);
+                // Note: Removed automatic reload - useScanPoller will update UI when complete
             } else {
                 setMessage('✗ Failed to queue Repo scan.');
             }
@@ -130,11 +127,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 setMessage('✓ URL Scan queued successfully!');
                 setActiveScanId(data.scanId);
                 setUrl('');
-
-                // Refresh page after scan completes
-                setTimeout(() => {
-                    window.location.reload();
-                }, 20000);
+                // Note: Removed automatic reload - useScanPoller will update UI when complete
             } else {
                 setMessage('✗ Failed to queue URL scan.');
             }

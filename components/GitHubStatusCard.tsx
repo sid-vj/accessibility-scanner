@@ -58,7 +58,7 @@ export function GitHubStatusCard({ connection, githubClientId }: GitHubStatusCar
     };
 
     return (
-        <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 relative overflow-hidden">
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 relative overflow-hidden z-0">
             {/* Background decoration */}
             <div className="absolute top-0 right-0 p-4 opacity-5">
                 <Github className="w-32 h-32" />
