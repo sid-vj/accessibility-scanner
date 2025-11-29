@@ -31,8 +31,8 @@ export function ScanProgressCard({ scanId, onComplete }: ScanProgressCardProps) 
 
     return (
         <div className={`bg-gray-900 border rounded-xl p-6 transition-all duration-300 ${isComplete ? 'border-emerald-500/50' :
-                isFailed ? 'border-red-500/50' :
-                    'border-sky-500/50'
+            isFailed ? 'border-red-500/50' :
+                'border-sky-500/50'
             }`}>
             <div className="flex items-start gap-4">
                 {/* Animated Icon */}
@@ -73,8 +73,8 @@ export function ScanProgressCard({ scanId, onComplete }: ScanProgressCardProps) 
                             <div className="flex items-center gap-2">
                                 <span className="text-sm text-gray-400">Score:</span>
                                 <span className={`text-2xl font-bold ${scanData.score >= 80 ? 'text-emerald-400' :
-                                        scanData.score >= 60 ? 'text-amber-400' :
-                                            'text-red-400'
+                                    scanData.score >= 60 ? 'text-amber-400' :
+                                        'text-red-400'
                                     }`}>
                                     {scanData.score}
                                 </span>

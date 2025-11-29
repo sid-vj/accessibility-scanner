@@ -7,7 +7,7 @@ interface ProjectSummaryCardsProps {
 }
 
 export function ProjectSummaryCards({ latestScan }: ProjectSummaryCardsProps) {
-    if (!latestScan || !latestScan.reportJson || !latestScan.reportJson.violations) {
+    if (!latestScan || !latestScan.reportJson) {
         return (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
                 {['Critical', 'Serious', 'Moderate', 'Minor'].map((level) => (
@@ -20,7 +20,25 @@ export function ProjectSummaryCards({ latestScan }: ProjectSummaryCardsProps) {
         );
     }
 
-    const violations = latestScan.reportJson.violations;
+    const report = latestScan.reportJson;
+    let violations = report.violations || [];
+
+    if (report.pages && Array.isArray(report.pages)) {
+        violations = report.pages.flatMap((p: any) => p.violations || []);
+    }
+
+    if (!violations || violations.length === 0) {
+        return (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                {['Critical', 'Serious', 'Moderate', 'Minor'].map((level) => (
+                    <div key={level} className="bg-gray-900 border border-gray-800 rounded-xl p-6 flex flex-col items-center justify-center text-center opacity-50">
+                        <span className="text-3xl font-bold text-gray-600 mb-2">--</span>
+                        <span className="text-sm text-gray-500 uppercase tracking-wider font-medium">{level} Issues</span>
+                    </div>
+                ))}
+            </div>
+        );
+    }
 
     const counts = {
         critical: violations.filter((v: any) => v.impact === 'critical').length,

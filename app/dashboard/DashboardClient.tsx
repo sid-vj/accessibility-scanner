@@ -53,6 +53,15 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
     const [repositories, setRepositories] = useState<any[]>([]);
     const [selectedRepoId, setSelectedRepoId] = useState('');
     const [selectedRepoName, setSelectedRepoName] = useState('');
+    const [selectedStandards, setSelectedStandards] = useState<string[]>([]);
+
+    // Sync standards when project changes
+    useEffect(() => {
+        if (selectedProject) {
+            // @ts-ignore - standards might not be in the type definition yet if not regenerated
+            setSelectedStandards(selectedProject.standards || ['wcag2a', 'wcag2aa']);
+        }
+    }, [selectedProject]);
 
     // Fetch repositories if GitHub is connected
     useEffect(() => {
@@ -83,7 +92,8 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     repositoryId: selectedRepoId,
-                    repoName: selectedRepoName
+                    repoName: selectedRepoName,
+                    standards: selectedStandards
                 }),
             });
 
@@ -118,7 +128,8 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     url,
-                    projectId: selectedProjectId
+                    projectId: selectedProjectId,
+                    standards: selectedStandards
                 }),
             });
 
@@ -290,6 +301,69 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                                             </button>
                                         </div>
                                     )}
+                                </div>
+
+                                <div className="mb-6 bg-gray-950/50 p-4 rounded-lg border border-gray-800">
+                                    <label className="text-sm font-medium text-gray-300 flex items-center gap-2 mb-3">
+                                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                                        Compliance Standards
+                                    </label>
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                        <label className="flex items-center gap-2 cursor-pointer group">
+                                            <input
+                                                type="checkbox"
+                                                checked={true}
+                                                disabled
+                                                className="w-4 h-4 text-purple-600 rounded border-gray-700 bg-gray-900 focus:ring-purple-500"
+                                            />
+                                            <span className="text-sm text-gray-400 group-hover:text-gray-300 transition-colors">WCAG 2.1</span>
+                                        </label>
+                                        <label className="flex items-center gap-2 cursor-pointer group">
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedStandards.includes('section508')}
+                                                onChange={(e) => {
+                                                    if (e.target.checked) {
+                                                        setSelectedStandards([...selectedStandards, 'section508']);
+                                                    } else {
+                                                        setSelectedStandards(selectedStandards.filter(s => s !== 'section508'));
+                                                    }
+                                                }}
+                                                className="w-4 h-4 text-purple-600 rounded border-gray-700 bg-gray-900 focus:ring-purple-500"
+                                            />
+                                            <span className="text-sm text-gray-400 group-hover:text-gray-300 transition-colors">Section 508</span>
+                                        </label>
+                                        <label className="flex items-center gap-2 cursor-pointer group">
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedStandards.includes('aca')}
+                                                onChange={(e) => {
+                                                    if (e.target.checked) {
+                                                        setSelectedStandards([...selectedStandards, 'aca']);
+                                                    } else {
+                                                        setSelectedStandards(selectedStandards.filter(s => s !== 'aca'));
+                                                    }
+                                                }}
+                                                className="w-4 h-4 text-purple-600 rounded border-gray-700 bg-gray-900 focus:ring-purple-500"
+                                            />
+                                            <span className="text-sm text-gray-400 group-hover:text-gray-300 transition-colors">ACA</span>
+                                        </label>
+                                        <label className="flex items-center gap-2 cursor-pointer group">
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedStandards.includes('aoda')}
+                                                onChange={(e) => {
+                                                    if (e.target.checked) {
+                                                        setSelectedStandards([...selectedStandards, 'aoda']);
+                                                    } else {
+                                                        setSelectedStandards(selectedStandards.filter(s => s !== 'aoda'));
+                                                    }
+                                                }}
+                                                className="w-4 h-4 text-purple-600 rounded border-gray-700 bg-gray-900 focus:ring-purple-500"
+                                            />
+                                            <span className="text-sm text-gray-400 group-hover:text-gray-300 transition-colors">AODA</span>
+                                        </label>
+                                    </div>
                                 </div>
 
                                 {scanMode === 'repo' && githubConnection ? (

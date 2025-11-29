@@ -160,23 +160,33 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
                                                         </div>
                                                     </div>
                                                 ) : scan.reportJson ? (
-                                                    <>
-                                                        <div className="p-4 border-b border-gray-800 flex justify-end bg-gray-900/50">
-                                                            <button
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    openFixModal(scan.reportJson.violations || []);
-                                                                }}
-                                                                className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors text-sm font-medium"
-                                                            >
-                                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                                                                </svg>
-                                                                Generate AI Fixes
-                                                            </button>
-                                                        </div>
-                                                        <ScanErrorDetails violations={scan.reportJson.violations || []} />
-                                                    </>
+                                                    (() => {
+                                                        const report = scan.reportJson;
+                                                        let violations = report.violations || [];
+                                                        if (report.pages && Array.isArray(report.pages)) {
+                                                            violations = report.pages.flatMap((p: any) => p.violations || []);
+                                                        }
+
+                                                        return (
+                                                            <>
+                                                                <div className="p-4 border-b border-gray-800 flex justify-end bg-gray-900/50">
+                                                                    <button
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            openFixModal(violations);
+                                                                        }}
+                                                                        className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors text-sm font-medium"
+                                                                    >
+                                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                                                        </svg>
+                                                                        Generate AI Fixes
+                                                                    </button>
+                                                                </div>
+                                                                <ScanErrorDetails violations={violations} />
+                                                            </>
+                                                        );
+                                                    })()
                                                 ) : null}
                                             </td>
                                         </tr>

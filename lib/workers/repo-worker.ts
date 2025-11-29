@@ -1,19 +1,29 @@
-import { chromium } from 'playwright';
-import { load } from 'cheerio';
+import { chromium, Page, Browser } from 'playwright';
 import { prisma } from '../prisma';
 import * as fs from 'fs';
 import * as path from 'path';
-import { Octokit } from 'octokit';
+import * as os from 'os';
+import * as child_process from 'child_process';
+import * as http from 'http';
+import * as net from 'net';
+import * as mime from 'mime-types';
+import { promisify } from 'util';
+
+const exec = promisify(child_process.exec);
 
 /**
- * Run a compliance scan on a GitHub repository file
- * @param scanId - The ID of the ScanResult record to process
+ * Run a comprehensive compliance scan on a GitHub repository
+ * Pipeline: Clone -> Build -> Serve -> Crawl -> Scan
  */
 export async function runRepoComplianceScan(scanId: string): Promise<void> {
+    let tempDir = '';
+    let server: http.Server | null = null;
+    let browser: Browser | null = null;
+
     try {
         console.log(`[REPO_WORKER] Starting scan for ID: ${scanId}`);
 
-        // Fetch the scan record
+        // 1. Fetch Scan Record
         const scan = await prisma.scanResult.findUnique({
             where: { id: scanId },
             include: {
@@ -26,338 +36,300 @@ export async function runRepoComplianceScan(scanId: string): Promise<void> {
             },
         });
 
-        if (!scan) {
-            throw new Error(`Scan ${scanId} not found`);
-        }
-
-        if (!scan.repoName) {
-            throw new Error(`Scan ${scanId} missing repoName`);
-        }
+        if (!scan || !scan.repoName) throw new Error(`Scan ${scanId} not found or missing repoName`);
 
         // @ts-ignore
         const githubConnection = scan.user.githubConnection;
-        if (!githubConnection) {
-            throw new Error(`User ${scan.userId} not connected to GitHub`);
+        if (!githubConnection) throw new Error(`User ${scan.userId} not connected to GitHub`);
+
+        // 2. Setup Workspace
+        tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-scan-'));
+        console.log(`[REPO_WORKER] Workspace created: ${tempDir}`);
+
+        // 3. Clone Repository
+        console.log(`[REPO_WORKER] Cloning ${scan.repoName}...`);
+        const cloneUrl = `https://x-access-token:${githubConnection.accessToken}@github.com/${scan.repoName}.git`;
+        await exec(`git clone --depth 1 ${cloneUrl} .`, { cwd: tempDir });
+
+        // 4. Detect Project Root
+        const projectRoot = findProjectRoot(tempDir) || tempDir;
+        console.log(`[REPO_WORKER] Project root: ${projectRoot}`);
+
+        // 5. Install & Build
+        if (fs.existsSync(path.join(projectRoot, 'package.json'))) {
+            console.log(`[REPO_WORKER] Installing dependencies and building...`);
+            await installAndBuild(projectRoot);
+        } else {
+            console.log(`[REPO_WORKER] No package.json found, skipping build.`);
         }
 
-        console.log(`[REPO_WORKER] Searching for HTML files in: ${scan.repoName}`);
+        // 6. Identify Build Output
+        const buildDir = findBuildDir(projectRoot);
+        console.log(`[REPO_WORKER] Serving from: ${buildDir}`);
 
-        // Fetch file content from GitHub
-        const octokit = new Octokit({ auth: githubConnection.accessToken });
-        let htmlContent = '';
-        let foundPath = '';
+        // 6. Start Local Server
+        const port = await getFreePort();
+        server = startServer(buildDir, port);
+        const baseUrl = `http://localhost:${port}`;
+        console.log(`[REPO_WORKER] Server started at ${baseUrl}`);
 
-        // Search for HTML files ONLY in production artifact directories
-        // Do NOT fall back to root index.html (which is typically a source template)
-        const commonPaths = [
-            'dist/index.html',
-            'build/index.html',
-            'public/index.html',
-        ];
+        // 7. Crawl & Scan
+        console.log(`[REPO_WORKER] Starting crawler...`);
+        browser = await chromium.launch({ headless: true });
 
-        const [owner, repo] = scan.repoName.split('/');
+        const standards = scan.standards || ['wcag2a', 'wcag2aa', 'section508'];
+        const results = await crawlAndScan(baseUrl, browser, standards);
 
-        // Try production paths only
-        for (const path of commonPaths) {
+        // 8. Process Results
+        const totalViolations = results.reduce((acc, page) => acc + page.violations.length, 0);
+        const score = Math.max(0, 100 - (totalViolations * 2)); // 2 points per violation deduction
+
+        const failedComponents = results.flatMap(r =>
+            r.violations.map((v: any) => `${v.id} (${v.impact}) on ${r.url}`)
+        ).slice(0, 50); // Limit to 50 for DB column
+
+        console.log(`[REPO_WORKER] Scan complete. Pages: ${results.length}, Violations: ${totalViolations}, Score: ${score}`);
+
+        // 9. Save to DB
+        await prisma.scanResult.update({
+            where: { id: scanId },
+            data: {
+                status: 'Completed',
+                score,
+                failedComponents,
+                reportJson: {
+                    pages: results,
+                    totalPages: results.length,
+                    totalViolations,
+                    standards
+                } as any
+            }
+        });
+
+    } catch (error: any) {
+        console.error(`[REPO_WORKER] Fatal Error:`, error);
+        await prisma.scanResult.update({
+            where: { id: scanId },
+            data: {
+                status: 'Failed',
+                failedComponents: [`Error: ${error.message}`]
+            }
+        });
+    } finally {
+        // Cleanup
+        if (browser) await browser.close();
+        if (server) server.close();
+        if (tempDir) {
             try {
-                console.log(`[REPO_WORKER] Trying production path: ${path}`);
-                const { data } = await octokit.rest.repos.getContent({
-                    owner,
-                    repo,
-                    path,
-                });
+                fs.rmSync(tempDir, { recursive: true, force: true });
+                console.log(`[REPO_WORKER] Cleaned up workspace.`);
+            } catch (e) {
+                console.error(`[REPO_WORKER] Failed to cleanup temp dir:`, e);
+            }
+        }
+    }
+}
 
-                if ('content' in data && data.encoding === 'base64') {
-                    htmlContent = Buffer.from(data.content, 'base64').toString('utf-8');
-                    foundPath = path;
-                    console.log(`[REPO_WORKER] ✓ Found production HTML at: ${path}`);
-                    break;
+async function installAndBuild(cwd: string) {
+    // Detect Package Manager
+    let installCmd = 'npm install';
+    let buildCmd = 'npm run build';
+
+    if (fs.existsSync(path.join(cwd, 'yarn.lock'))) {
+        installCmd = 'yarn install';
+        buildCmd = 'yarn build';
+    } else if (fs.existsSync(path.join(cwd, 'pnpm-lock.yaml'))) {
+        installCmd = 'pnpm install';
+        buildCmd = 'pnpm build';
+    }
+
+    // Install
+    try {
+        console.log(`[REPO_WORKER] Running ${installCmd}...`);
+        await exec(installCmd, { cwd, maxBuffer: 1024 * 1024 * 10 }); // 10MB buffer
+    } catch (e: any) {
+        throw new Error(`Install failed: ${e.message}`);
+    }
+
+    // Build
+    try {
+        console.log(`[REPO_WORKER] Running ${buildCmd}...`);
+        // Check if build script exists in package.json
+        const pkg = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf8'));
+        if (!pkg.scripts || !pkg.scripts.build) {
+            console.log('[REPO_WORKER] No "build" script found in package.json, skipping build step.');
+            return;
+        }
+        await exec(buildCmd, { cwd, maxBuffer: 1024 * 1024 * 10 });
+    } catch (e: any) {
+        throw new Error(`Build failed: ${e.message}`);
+    }
+}
+
+function findProjectRoot(cwd: string): string | null {
+    if (fs.existsSync(path.join(cwd, 'package.json'))) return cwd;
+
+    // Check subdirectories
+    try {
+        const entries = fs.readdirSync(cwd, { withFileTypes: true });
+        for (const entry of entries) {
+            if (entry.isDirectory()) {
+                const subPath = path.join(cwd, entry.name);
+                if (fs.existsSync(path.join(subPath, 'package.json'))) {
+                    return subPath;
                 }
-            } catch (error: any) {
-                console.log(`[REPO_WORKER] ✗ Not found at ${path}: ${error.status || error.message}`);
-                continue;
+            }
+        }
+    } catch (e) {
+        console.warn(`[REPO_WORKER] Error searching for project root:`, e);
+    }
+    return null;
+}
+
+function findBuildDir(cwd: string): string {
+    const candidates = ['dist', 'build', 'out', '.next', 'public'];
+    for (const dir of candidates) {
+        const fullPath = path.join(cwd, dir);
+        if (fs.existsSync(fullPath) && fs.statSync(fullPath).isDirectory()) {
+            return fullPath;
+        }
+    }
+    // Fallback to root if index.html exists (static site without build step?)
+    if (fs.existsSync(path.join(cwd, 'index.html'))) {
+        return cwd;
+    }
+    throw new Error('Could not locate build output directory (dist, build, out, .next, public)');
+}
+
+function startServer(root: string, port: number): http.Server {
+    const server = http.createServer((req, res) => {
+        const reqUrl = new URL(req.url || '/', `http://localhost:${port}`);
+        let filePath = path.join(root, reqUrl.pathname);
+
+        // Directory handling / SPA fallback
+        if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+            filePath = path.join(filePath, 'index.html');
+        }
+
+        if (!fs.existsSync(filePath)) {
+            // SPA Fallback: Serve index.html for non-asset requests
+            if (!reqUrl.pathname.includes('.')) {
+                filePath = path.join(root, 'index.html');
             }
         }
 
-        if (!htmlContent) {
-            const errorMsg = `Could not locate a production index.html file in dist/, build/, or public/ directories. 
-This repository may not have build artifacts committed. 
-Please ensure your repository contains a built version of the application in one of these directories, or deploy the site and use URL scanning instead.`;
-            console.error(`[REPO_WORKER] FATAL: ${errorMsg}`);
-            throw new Error(errorMsg);
+        if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+            const contentType = mime.lookup(filePath) || 'application/octet-stream';
+            res.writeHead(200, { 'Content-Type': contentType });
+            fs.createReadStream(filePath).pipe(res);
+        } else {
+            res.writeHead(404);
+            res.end('Not Found');
         }
+    });
 
-        console.log(`[REPO_WORKER] File fetched, launching browser...`);
+    server.listen(port);
+    return server;
+}
 
-        // Launch browser
-        const browser = await chromium.launch({ headless: true });
-        const page = await browser.newPage();
+async function getFreePort(): Promise<number> {
+    return new Promise((resolve) => {
+        const srv = net.createServer();
+        srv.listen(0, () => {
+            const port = (srv.address() as net.AddressInfo).port;
+            srv.close(() => resolve(port));
+        });
+    });
+}
+
+async function crawlAndScan(baseUrl: string, browser: Browser, standards: string[]) {
+    const visited = new Set<string>();
+    const queue = [baseUrl];
+    const results: any[] = [];
+    const maxPages = 50; // Safety limit
+
+    // Prepare Axe Tags
+    let axeTags = standards.filter(s => ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'section508'].includes(s));
+    if (axeTags.length === 0) axeTags = ['wcag2a', 'wcag2aa', 'section508'];
+
+    // Add ACA/AODA mapping if needed (they map to WCAG usually)
+    if (standards.includes('aca') || standards.includes('aoda')) {
+        if (!axeTags.includes('wcag2aa')) axeTags.push('wcag2aa');
+    }
+
+    const context = await browser.newContext();
+    const page = await context.newPage();
+
+    // Inject Axe Source
+    const axeCorePath = path.join(process.cwd(), 'node_modules', 'axe-core', 'axe.min.js');
+    const axeSource = fs.readFileSync(axeCorePath, 'utf8');
+
+    while (queue.length > 0 && visited.size < maxPages) {
+        const url = queue.shift()!;
+        if (visited.has(url)) continue;
+        visited.add(url);
+
+        console.log(`[REPO_WORKER] Scanning: ${url}`);
 
         try {
-            // Parse HTML to find CSS and JS links
-            const $ = load(htmlContent);
-            const cssContents: string[] = [];
-            const jsContents: string[] = [];
-            const basePath = path.dirname(foundPath);
-            const baseUrl = `https://raw.githubusercontent.com/${owner}/${repo}/HEAD/${basePath === '.' ? '' : basePath + '/'}`;
+            await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
 
-            // Inject <base> tag for relative path resolution of assets we don't manually fetch (e.g. images)
-            $('head').prepend(`<base href="${baseUrl}">`);
+            // Wait for dynamic content
+            await page.waitForTimeout(1000);
 
-            // Sanitize absolute paths (starting with /) to be relative so they respect the <base> tag
-            // This fixes 400/404 errors when the repo uses absolute paths (e.g. /assets/logo.svg)
-            $('[href], [src]').each((_, el) => {
-                const $el = $(el);
-                const href = $el.attr('href');
-                const src = $el.attr('src');
-
-                if (href && href.startsWith('/') && !href.startsWith('//')) {
-                    $el.attr('href', href.substring(1));
-                }
-                if (src && src.startsWith('/') && !src.startsWith('//')) {
-                    $el.attr('src', src.substring(1));
-                }
-            });
-
-            htmlContent = $.html();
-            console.log(`[REPO_WORKER] Injected <base> tag and sanitized asset paths. Base: ${baseUrl}`);
-
-            const cssLinks: string[] = [];
-            $('link[rel="stylesheet"]').each((_: any, el: any) => {
-                const href = $(el).attr('href');
-                if (href && !href.startsWith('http') && !href.startsWith('data:') && !href.startsWith('#')) {
-                    cssLinks.push(href);
-                }
-            });
-
-            const jsLinks: string[] = [];
-            $('script[src]').each((_: any, el: any) => {
-                const src = $(el).attr('src');
-                if (src && !src.startsWith('http') && !src.startsWith('data:') && !src.startsWith('#')) {
-                    // Filter out source files that cannot be executed by the browser
-                    if (src.endsWith('.tsx') || src.endsWith('.ts') || src.endsWith('.jsx') || src.endsWith('.vue') || src.includes('/src/') || src.startsWith('src/')) {
-                        console.log(`[REPO_WORKER] Skipping source file: ${src}`);
-                    } else {
-                        jsLinks.push(src);
-                    }
-                    // Remove the script tag to prevent double loading or 404s
-                    $(el).remove();
-                }
-            });
-            // Update htmlContent after removing scripts
-            htmlContent = $.html();
-
-            console.log(`[REPO_WORKER] Found ${cssLinks.length} local CSS links and ${jsLinks.length} local JS links.`);
-
-            // Determine base directory from foundPath
-            // e.g., 'dist/index.html' -> baseDirectory = 'dist/'
-            // e.g., 'index.html' -> baseDirectory = ''
-            const baseDirectory = basePath && basePath !== '.' ? basePath + '/' : '';
-            console.log(`[REPO_WORKER] Base directory for assets: '${baseDirectory || '(root)'}'`);
-
-            /**
-             * Centralized path cleaner function
-             * Ensures every asset path used in GitHub API calls is correctly structured
-             */
-            const getRepoAssetPath = (rawAssetPath: string): string => {
-                // Strip leading slash if present
-                let cleanedPath = rawAssetPath.startsWith('/') ? rawAssetPath.substring(1) : rawAssetPath;
-
-                // Concatenate base directory with cleaned path
-                const fullPath = baseDirectory + cleanedPath;
-
-                return fullPath;
-            };
-
-            // Helper to fetch content using the centralized path cleaner
-            const fetchAsset = async (assetPath: string, type: 'CSS' | 'JS') => {
-                try {
-                    const repoPath = getRepoAssetPath(assetPath);
-
-                    console.log(`[REPO_WORKER] Fetching ${type}: ${repoPath} (from HTML path: ${assetPath})`);
-                    const { data } = await octokit.rest.repos.getContent({
-                        owner,
-                        repo,
-                        path: repoPath,
-                    });
-
-                    if ('content' in data && data.encoding === 'base64') {
-                        return Buffer.from(data.content, 'base64').toString('utf-8');
-                    }
-                } catch (error: any) {
-                    console.warn(`[REPO_WORKER] Failed to fetch ${type} ${assetPath}: ${error.status || error.message}`);
-                }
-                return null;
-            };
-
-            // Fetch CSS
-            for (const link of cssLinks) {
-                const content = await fetchAsset(link, 'CSS');
-                if (content) cssContents.push(content);
-            }
-
-            // Fetch JS
-            for (const src of jsLinks) {
-                const content = await fetchAsset(src, 'JS');
-                if (content) jsContents.push(content);
-            }
-
-            // Set content and wait for network to be completely idle
-            // This ensures all external resources and async operations complete
-            await page.setContent(htmlContent, {
-                waitUntil: 'networkidle', // Wait until network is completely idle
-                timeout: 30000, // 30s timeout for complex pages
-            });
-
-            // Diagnostic: Listen for browser console logs
-            page.on('console', msg => console.log(`[BROWSER_CONSOLE] ${msg.type()}: ${msg.text()}`));
-            page.on('pageerror', err => console.log(`[BROWSER_ERROR] ${err.message}`));
-
-            // Inject fetched CSS
-            if (cssContents.length > 0) {
-                console.log(`[REPO_WORKER] Injecting ${cssContents.length} CSS files...`);
-                const combinedCss = cssContents.join('\n');
-                await page.addStyleTag({ content: combinedCss });
-            }
-
-            // Inject fetched JS
-            if (jsContents.length > 0) {
-                console.log(`[REPO_WORKER] Injecting ${jsContents.length} JS files...`);
-                const combinedJs = jsContents.join(';\n');
-                await page.addScriptTag({ content: combinedJs });
-            }
-
-            // AGGRESSIVE STABILIZATION: Wait 10 seconds for all JavaScript to execute
-            // This ensures complex SPAs, custom components, ARIA attributes, and event handlers are fully rendered
-            console.log(`[REPO_WORKER] Waiting for DOM to settle (10s - aggressive mode)...`);
-            await page.waitForTimeout(10000);
-
-            // INTERACTIVITY TEST: Try to trigger interactive elements to reveal hidden content
-            console.log(`[REPO_WORKER] Attempting to trigger interactive elements...`);
-            try {
-                // Try to click buttons, dropdowns, modals, etc. to reveal hidden ARIA content
-                await page.evaluate(() => {
-                    // Click all buttons
-                    const buttons = document.querySelectorAll('button, [role="button"]');
-                    buttons.forEach((btn, idx) => {
-                        if (idx < 5) { // Limit to first 5 to avoid infinite loops
-                            (btn as HTMLElement).click();
-                        }
-                    });
-
-                    // Click dropdown triggers
-                    const dropdowns = document.querySelectorAll('[aria-haspopup], .dropdown, select');
-                    dropdowns.forEach((dd, idx) => {
-                        if (idx < 3) {
-                            (dd as HTMLElement).click();
-                        }
-                    });
-                });
-
-                // Wait for interactions to complete and content to render
-                console.log(`[REPO_WORKER] Waiting 2s for interactive elements to render...`);
-                await page.waitForTimeout(2000);
-
-                // KEYBOARD TRAP DETECTION: Simulate Tab keypress to trigger keyboard event listeners
-                console.log(`[REPO_WORKER] Simulating Tab keypress to detect keyboard traps...`);
-                await page.keyboard.press('Tab');
-                await page.waitForTimeout(500); // Brief wait for any keyboard trap handlers
-
-                // FULL PAGE VISIBILITY: Scroll to bottom to ensure all elements are in viewport
-                console.log(`[REPO_WORKER] Scrolling page to reveal all content...`);
-                await page.evaluate(() => {
-                    // Scroll to bottom
-                    window.scrollTo(0, document.body.scrollHeight);
-                });
-                await page.waitForTimeout(1000); // Wait for any lazy-loaded content
-
-                // Scroll back to top for comprehensive scan
-                await page.evaluate(() => {
-                    window.scrollTo(0, 0);
-                });
-                await page.waitForTimeout(500);
-
-            } catch (error) {
-                console.log(`[REPO_WORKER] Interactive element triggering completed with warnings (expected)`);
-            }
-
-            // Diagnostic: Log full DOM content after all interactions
-            const fullContent = await page.content();
-            console.log('[REPO_WORKER] Rendered DOM Preview (First 500 chars):', fullContent.substring(0, 500));
-
-            console.log(`[REPO_WORKER] Running Axe analysis...`);
-
-            // Inject axe-core manually
-            const axeCorePath = path.join(process.cwd(), 'node_modules', 'axe-core', 'axe.min.js');
-            const axeSource = fs.readFileSync(axeCorePath, 'utf8');
+            // Inject Axe
             await page.evaluate(axeSource);
 
-            // Run COMPREHENSIVE axe analysis with MAXIMUM rule set
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const axeResults: any = await page.evaluate(() => {
-                return new Promise((resolve) => {
-                    // @ts-expect-error - axe is injected globally
-                    window.axe.run(document, {
-                        // Run ALL WCAG rules including AAA level for maximum detection
-                        // This covers keyboard navigation, focus management, ARIA attributes,
-                        // color contrast, interactive elements, and best practices
-                        runOnly: {
-                            type: 'tag',
-                            values: ['wcag2a', 'wcag2aa', 'wcag2aaa', 'wcag21a', 'wcag21aa', 'wcag21aaa', 'best-practice']
-                        },
+            // Run Scan
+            const violations = await page.evaluate((tags) => {
+                return new Promise<any>((resolve) => {
+                    // @ts-ignore
+                    window.axe.run({
+                        runOnly: { type: 'tag', values: tags },
                         resultTypes: ['violations']
                     }, (err: any, results: any) => {
                         if (err) throw err;
-                        resolve(results);
+                        resolve(results.violations);
                     });
                 });
+            }, axeTags);
+
+            results.push({
+                url,
+                violations: violations.map((v: any) => ({
+                    id: v.id,
+                    impact: v.impact,
+                    description: v.description,
+                    help: v.help,
+                    helpUrl: v.helpUrl,
+                    nodes: v.nodes.map((n: any) => ({
+                        html: n.html,
+                        target: n.target,
+                        failureSummary: n.failureSummary
+                    }))
+                }))
             });
 
-            // Calculate score
-            const totalViolations = axeResults.violations.length;
-            const score = Math.max(0, Math.min(100, 100 - totalViolations * 5));
-
-            // Map violations to failed components array
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const failedComponents = axeResults.violations.map((violation: any) => {
-                const impact = violation.impact
-                    ? `(${violation.impact.charAt(0).toUpperCase()}${violation.impact.slice(1)})`
-                    : '';
-                return `${violation.id} ${impact}`.trim();
+            // Extract Links
+            const links = await page.evaluate(() => {
+                return Array.from(document.querySelectorAll('a'))
+                    .map(a => a.href)
+                    .filter(href => href && !href.startsWith('mailto:') && !href.startsWith('tel:') && !href.startsWith('#'));
             });
 
-            console.log(`[REPO_WORKER] Analysis complete. Score: ${score}, Violations: ${totalViolations}`);
+            for (const link of links) {
+                const linkUrl = new URL(link);
+                // Only internal links
+                if (linkUrl.origin === new URL(baseUrl).origin && !visited.has(link)) {
+                    queue.push(link);
+                }
+            }
 
-            // Update database
-            await prisma.scanResult.update({
-                where: { id: scanId },
-                data: {
-                    status: 'Completed',
-                    score: score,
-                    failedComponents: failedComponents,
-                    reportJson: axeResults as any, // Store full Axe results
-                },
-            });
-
-            console.log(`[REPO_WORKER] Scan ${scanId} completed successfully`);
-        } finally {
-            await browser.close();
-        }
-    } catch (error: any) {
-        console.error(`[REPO_WORKER] Error processing scan ${scanId}:`, error);
-
-        // Update scan status to Failed
-        try {
-            await prisma.scanResult.update({
-                where: { id: scanId },
-                data: {
-                    status: 'Failed',
-                    // Store error message in failedComponents for visibility if needed, or just leave it empty
-                    failedComponents: [`Error: ${error.message}`],
-                },
-            });
-        } catch (updateError) {
-            console.error(`[REPO_WORKER] Failed to update scan status:`, updateError);
+        } catch (e: any) {
+            console.error(`[REPO_WORKER] Failed to scan ${url}: ${e.message}`);
         }
     }
+
+    await context.close();
+    return results;
 }

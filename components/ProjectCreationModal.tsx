@@ -17,6 +17,7 @@ export function ProjectCreationModal({ isOpen, onClose, onProjectCreated }: Proj
     const [repos, setRepos] = useState<any[]>([]);
     const [selectedRepo, setSelectedRepo] = useState<string>('');
     const [isLoadingRepos, setIsLoadingRepos] = useState(false);
+    const [selectedStandards, setSelectedStandards] = useState<string[]>([]);
 
     // Fetch repos when modal opens
     useState(() => {
@@ -49,8 +50,15 @@ export function ProjectCreationModal({ isOpen, onClose, onProjectCreated }: Proj
                 body: JSON.stringify({
                     name,
                     domain,
+
                     githubRepoId: selectedRepo,
-                    githubRepoName: selectedRepoData ? selectedRepoData.name : undefined
+                    githubRepoName: selectedRepoData ? selectedRepoData.name : undefined,
+                    standards: [
+                        'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa',
+                        ...(selectedStandards.includes('section508') ? ['section508'] : []),
+                        ...(selectedStandards.includes('aca') ? ['aca'] : []),
+                        ...(selectedStandards.includes('aoda') ? ['aoda'] : []),
+                    ]
                 }),
             });
 
@@ -65,6 +73,7 @@ export function ProjectCreationModal({ isOpen, onClose, onProjectCreated }: Proj
             setName('');
             setDomain('');
             setSelectedRepo('');
+            setSelectedStandards([]);
         } catch (err: any) {
             setError(err.message);
         } finally {
@@ -136,6 +145,70 @@ export function ProjectCreationModal({ isOpen, onClose, onProjectCreated }: Proj
                                 </option>
                             ))}
                         </select>
+                    </div>
+
+
+                    <div className="space-y-3">
+                        <label className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                            Compliance Standards
+                        </label>
+                        <div className="grid grid-cols-2 gap-3">
+                            <label className="flex items-center gap-2 p-3 bg-gray-950 border border-gray-800 rounded-lg cursor-pointer hover:border-purple-500/50 transition-colors">
+                                <input
+                                    type="checkbox"
+                                    checked={true}
+                                    disabled
+                                    className="w-4 h-4 text-purple-600 rounded border-gray-700 bg-gray-900 focus:ring-purple-500"
+                                />
+                                <span className="text-sm text-gray-300">WCAG 2.1 (A/AA)</span>
+                            </label>
+                            <label className="flex items-center gap-2 p-3 bg-gray-950 border border-gray-800 rounded-lg cursor-pointer hover:border-purple-500/50 transition-colors">
+                                <input
+                                    type="checkbox"
+                                    checked={selectedStandards.includes('section508')}
+                                    onChange={(e) => {
+                                        if (e.target.checked) {
+                                            setSelectedStandards([...selectedStandards, 'section508']);
+                                        } else {
+                                            setSelectedStandards(selectedStandards.filter(s => s !== 'section508'));
+                                        }
+                                    }}
+                                    className="w-4 h-4 text-purple-600 rounded border-gray-700 bg-gray-900 focus:ring-purple-500"
+                                />
+                                <span className="text-sm text-gray-300">Section 508</span>
+                            </label>
+                            <label className="flex items-center gap-2 p-3 bg-gray-950 border border-gray-800 rounded-lg cursor-pointer hover:border-purple-500/50 transition-colors">
+                                <input
+                                    type="checkbox"
+                                    checked={selectedStandards.includes('aca')}
+                                    onChange={(e) => {
+                                        if (e.target.checked) {
+                                            setSelectedStandards([...selectedStandards, 'aca']);
+                                        } else {
+                                            setSelectedStandards(selectedStandards.filter(s => s !== 'aca'));
+                                        }
+                                    }}
+                                    className="w-4 h-4 text-purple-600 rounded border-gray-700 bg-gray-900 focus:ring-purple-500"
+                                />
+                                <span className="text-sm text-gray-300">ACA (Canada)</span>
+                            </label>
+                            <label className="flex items-center gap-2 p-3 bg-gray-950 border border-gray-800 rounded-lg cursor-pointer hover:border-purple-500/50 transition-colors">
+                                <input
+                                    type="checkbox"
+                                    checked={selectedStandards.includes('aoda')}
+                                    onChange={(e) => {
+                                        if (e.target.checked) {
+                                            setSelectedStandards([...selectedStandards, 'aoda']);
+                                        } else {
+                                            setSelectedStandards(selectedStandards.filter(s => s !== 'aoda'));
+                                        }
+                                    }}
+                                    className="w-4 h-4 text-purple-600 rounded border-gray-700 bg-gray-900 focus:ring-purple-500"
+                                />
+                                <span className="text-sm text-gray-300">AODA (Ontario)</span>
+                            </label>
+                        </div>
                     </div>
 
                     <div className="flex justify-end gap-3 pt-2">
