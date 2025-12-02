@@ -18,11 +18,20 @@ model User {
   hasCompletedOnboarding Boolean  @default(false)
   plan                   String   @default("Free")
   githubAccessToken      String?
+  
+  // Profile Fields
+  website                String?
+  linkedin               String?
+  github                 String?
+  twitter                String?
+  instagram              String?
+  
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
   scans                  ScanResult[]
   projects               Project[]
   githubConnection       GitHubConnection?
+  tokenLogs              TokenLog[]
 
   @@map("users")
 }
@@ -59,6 +68,7 @@ model ScanResult {
   reportJson       Json?
   customId         String?  @unique
   standards        String[]
+  tokenLogs        TokenLog[]
   createdAt        DateTime @default(now())
 
   @@map("scan_results")
@@ -75,4 +85,30 @@ model GitHubConnection {
   updatedAt     DateTime @updatedAt
 
   @@map("github_connections")
+}
+
+model TokenLog {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id])
+  scanId    String?  @map("scan_id")
+  scan      ScanResult? @relation(fields: [scanId], references: [id])
+  tokens    Int
+  cost      Float
+  model     String?
+  createdAt DateTime @default(now())
+
+  @@map("token_logs")
+}
+
+model ContactForm {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  message   String
+  status    String   @default("New") // 'New', 'Read', 'Replied'
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("contact_forms")
 }

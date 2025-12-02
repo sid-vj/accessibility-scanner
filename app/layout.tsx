@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import { Montserrat } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { ClerkProvider } from '@clerk/nextjs'
 
-const montserrat = Montserrat({
-  variable: "--font-montserrat",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "AccessiCheck - Accessibility Compliance Scanner",
-  description: "Scan your websites and repositories for WCAG compliance",
+  title: "Accessify AI - Accessibility Compliance Scanner",
+  description: "Automated WCAG compliance testing for websites and repositories.",
 };
+
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
 
 export default function RootLayout({
   children,
@@ -23,9 +25,13 @@ export default function RootLayout({
     <ClerkProvider>
       <html lang="en">
         <body
-          className={`${montserrat.variable} font-sans antialiased bg-gray-950 text-gray-100`}
+          className={`${inter.variable} font-sans antialiased flex flex-col min-h-screen`}
         >
-          {children}
+          <Header />
+          <main className="flex-grow">
+            {children}
+          </main>
+          <Footer />
         </body>
       </html>
     </ClerkProvider>

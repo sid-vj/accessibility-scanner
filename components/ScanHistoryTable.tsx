@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { ScanErrorDetails } from './ScanErrorDetails';
 import { FixSuggestionModal } from './FixSuggestionModal';
+import { cn } from "@/lib/utils";
+import { ChevronDown, AlertCircle, Wand2 } from "lucide-react";
 
 interface ScanResult {
     id: string;
@@ -29,13 +31,8 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
 
     if (scans.length === 0) {
         return (
-            <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
-                <div className="px-8 py-6 border-b border-gray-800">
-                    <h2 className="text-xl font-semibold">Scan History</h2>
-                </div>
-                <div className="p-12 text-center text-gray-500">
-                    No scans yet. Start by scanning a website above.
-                </div>
+            <div className="glass-card rounded-xl overflow-hidden p-12 text-center">
+                <p className="text-gray-500">No scans yet. Start by scanning a website above.</p>
             </div>
         );
     }
@@ -61,102 +58,100 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
 
     const getScoreColor = (score: number | null) => {
         if (score === null) return 'text-gray-400';
-        if (score >= 80) return 'text-emerald-400';
-        if (score >= 60) return 'text-amber-400';
-        return 'text-red-400';
+        if (score >= 80) return 'text-green-600 bg-green-50 border-green-200';
+        if (score >= 60) return 'text-amber-600 bg-amber-50 border-amber-200';
+        return 'text-red-600 bg-red-50 border-red-200';
     };
 
     const getStatusColor = (status: string) => {
-        if (status === 'Completed') return 'text-emerald-400 bg-emerald-500/10';
-        if (status === 'Failed') return 'text-red-400 bg-red-500/10';
-        return 'text-sky-400 bg-sky-500/10';
+        if (status === 'Completed') return 'text-green-700 bg-green-50 border-green-200';
+        if (status === 'Failed') return 'text-red-700 bg-red-50 border-red-200';
+        return 'text-blue-700 bg-blue-50 border-blue-200';
     };
 
     return (
         <>
-            <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
-                <div className="px-8 py-6 border-b border-gray-800">
-                    <h2 className="text-xl font-semibold">Scan History</h2>
-                </div>
-
+            <div className="glass-card rounded-2xl overflow-hidden border border-black/5 shadow-sm">
                 <div className="overflow-x-auto">
                     <table className="w-full">
-                        <thead className="bg-gray-800/50">
+                        <thead className="bg-muted/30 border-b border-black/5">
                             <tr>
-                                <th className="px-8 py-4 text-left text-sm font-medium text-gray-400 uppercase tracking-wider">
+                                <th className="px-8 py-5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                     Target
                                 </th>
-                                <th className="px-8 py-4 text-left text-sm font-medium text-gray-400 uppercase tracking-wider">
+                                <th className="px-8 py-5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                     Score
                                 </th>
-                                <th className="px-8 py-4 text-left text-sm font-medium text-gray-400 uppercase tracking-wider">
+                                <th className="px-8 py-5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                     Status
                                 </th>
-                                <th className="px-8 py-4 text-left text-sm font-medium text-gray-400 uppercase tracking-wider">
+                                <th className="px-8 py-5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                     Date
                                 </th>
-                                <th className="px-8 py-4 text-left text-sm font-medium text-gray-400 uppercase tracking-wider">
+                                <th className="px-8 py-5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                                     <span className="sr-only">Expand</span>
                                 </th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-800">
+                        <tbody className="divide-y divide-black/5">
                             {scans.map((scan) => (
                                 <React.Fragment key={scan.id}>
                                     <tr
                                         onClick={() => toggleRow(scan.id)}
-                                        className="cursor-pointer hover:bg-gray-800/50 transition-colors"
+                                        className={cn(
+                                            "cursor-pointer transition-colors hover:bg-muted/30",
+                                            expandedRow === scan.id ? "bg-muted/50" : ""
+                                        )}
                                     >
-                                        <td className="px-8 py-4 text-sm text-gray-100 max-w-md truncate">
+                                        <td className="px-8 py-5 text-sm text-foreground max-w-md truncate font-medium">
                                             <div className="flex flex-col">
                                                 <span>{scan.repoName || scan.targetUrl || 'Unknown'}</span>
                                                 {scan.customId && (
-                                                    <span className="text-xs text-gray-500 font-mono mt-0.5">
+                                                    <span className="text-xs text-muted-foreground font-mono mt-1">
                                                         {scan.customId}
                                                     </span>
                                                 )}
                                             </div>
                                         </td>
-                                        <td className="px-8 py-4">
-                                            <span className={`text-2xl font-bold ${getScoreColor(scan.score)}`}>
+                                        <td className="px-8 py-5">
+                                            <span className={cn(
+                                                "px-3 py-1 rounded-full text-xs font-bold border shadow-sm",
+                                                getScoreColor(scan.score)
+                                            )}>
                                                 {scan.score !== null ? scan.score : '--'}
                                             </span>
                                         </td>
-                                        <td className="px-8 py-4">
-                                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(scan.status)}`}>
+                                        <td className="px-8 py-5">
+                                            <span className={cn(
+                                                "px-3 py-1 rounded-full text-xs font-medium border shadow-sm",
+                                                getStatusColor(scan.status)
+                                            )}>
                                                 {scan.status}
                                             </span>
                                         </td>
-                                        <td className="px-8 py-4 text-sm text-gray-400">
+                                        <td className="px-8 py-5 text-sm text-muted-foreground">
                                             {formatDate(scan.createdAt)}
                                         </td>
-                                        <td className="px-8 py-4 text-sm text-gray-400">
-                                            <svg
-                                                className={`w-5 h-5 transition-transform ${expandedRow === scan.id ? 'rotate-180' : ''
-                                                    }`}
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                            </svg>
+                                        <td className="px-8 py-5 text-sm text-muted-foreground">
+                                            <ChevronDown className={cn(
+                                                "w-5 h-5 transition-transform",
+                                                expandedRow === scan.id ? "rotate-180" : ""
+                                            )} />
                                         </td>
                                     </tr>
                                     {expandedRow === scan.id && (
                                         <tr>
-                                            <td colSpan={5} className="p-0 bg-gray-900/30">
+                                            <td colSpan={5} className="p-0 bg-muted/20 shadow-inner">
                                                 {scan.status === 'Failed' ? (
-                                                    <div className="p-6 bg-red-500/5 border-l-4 border-red-500">
-                                                        <div className="flex items-start gap-3">
-                                                            <svg className="w-6 h-6 text-red-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                            </svg>
+                                                    <div className="p-8 bg-red-50/50 border-l-4 border-red-500">
+                                                        <div className="flex items-start gap-4">
+                                                            <AlertCircle className="w-6 h-6 text-red-500 flex-shrink-0 mt-0.5" />
                                                             <div className="flex-1">
-                                                                <h4 className="text-sm font-semibold text-red-400 mb-2">Scan Failed</h4>
-                                                                <div className="text-sm text-gray-300 space-y-1">
+                                                                <h4 className="text-sm font-semibold text-red-700 mb-2">Scan Failed</h4>
+                                                                <div className="text-sm text-gray-600 space-y-2">
                                                                     {scan.failedComponents && scan.failedComponents.length > 0 ? (
                                                                         scan.failedComponents.map((error, idx) => (
-                                                                            <p key={idx} className="font-mono text-xs bg-gray-900 p-3 rounded border border-gray-800">
+                                                                            <p key={idx} className="font-mono text-xs bg-white p-3 rounded-lg border border-red-100 text-red-600 shadow-sm">
                                                                                 {error}
                                                                             </p>
                                                                         ))
@@ -177,21 +172,21 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
 
                                                         return (
                                                             <>
-                                                                <div className="p-4 border-b border-gray-800 flex justify-end bg-gray-900/50">
+                                                                <div className="p-4 border-b border-black/5 flex justify-end bg-white/50 backdrop-blur-sm">
                                                                     <button
                                                                         onClick={(e) => {
                                                                             e.stopPropagation();
                                                                             openFixModal(violations);
                                                                         }}
-                                                                        className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors text-sm font-medium"
+                                                                        className="flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-all shadow-lg hover:shadow-primary/25 text-sm font-semibold active:scale-[0.98]"
                                                                     >
-                                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                                                                        </svg>
+                                                                        <Wand2 className="w-4 h-4" />
                                                                         Generate AI Fixes
                                                                     </button>
                                                                 </div>
-                                                                <ScanErrorDetails violations={violations} />
+                                                                <div className="bg-white/50">
+                                                                    <ScanErrorDetails violations={violations} />
+                                                                </div>
                                                             </>
                                                         );
                                                     })()

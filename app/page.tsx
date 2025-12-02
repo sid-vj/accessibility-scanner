@@ -2,37 +2,74 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-24 bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
-      <div className="z-10 max-w-5xl w-full items-center justify-between font-mono text-sm lg:flex">
-        <p className="fixed left-0 top-0 flex w-full justify-center border-b border-gray-300 bg-gradient-to-b from-zinc-200 pb-6 pt-8 backdrop-blur-2xl dark:border-neutral-800 dark:bg-zinc-800/30 dark:from-inherit lg:static lg:w-auto  lg:rounded-xl lg:border lg:bg-gray-200 lg:p-4 lg:dark:bg-zinc-800/30">
-          AccessiCheck
-        </p>
-      </div>
+    <div className="flex flex-col items-center justify-center min-h-[80vh] px-4 text-center">
+      {/* Hero Section */}
+      <div className="max-w-4xl mx-auto space-y-8">
+        <div className="inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-sm font-medium text-blue-600">
+          <span>New: AI-Powered Compliance Engine</span>
+        </div>
 
-      <div className="relative flex place-items-center before:absolute before:h-[300px] before:w-full sm:before:w-[480px] before:-translate-x-1/2 before:rounded-full before:bg-gradient-radial before:from-white before:to-transparent before:blur-2xl before:content-[''] after:absolute after:-z-20 after:h-[180px] after:w-full sm:after:w-[240px] after:translate-x-1/3 after:bg-gradient-conic after:from-sky-200 after:via-blue-200 after:blur-2xl after:content-[''] before:dark:bg-gradient-to-br before:dark:from-transparent before:dark:to-blue-700 before:dark:opacity-10 after:dark:from-sky-900 after:dark:via-[#0141ff] after:dark:opacity-40 before:lg:h-[360px] z-[-1]">
-        <h1 className="text-5xl font-bold text-center mb-8 text-slate-900 dark:text-white">
-          Ensure Your Web Accessibility
+        <h1 className="text-5xl font-bold tracking-tight text-[#1D1D1F] sm:text-7xl">
+          Accessibility testing. <br />
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500">
+            Reimagined.
+          </span>
         </h1>
-      </div>
 
-      <div className="mb-32 grid text-center lg:max-w-5xl lg:w-full lg:mb-0 lg:grid-cols-1 lg:text-center">
-        <p className="mb-8 text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
-          Automated accessibility testing for your websites and repositories.
-          Catch issues early and ensure compliance with ease.
+        <p className="max-w-2xl mx-auto text-lg text-gray-500 sm:text-xl leading-relaxed">
+          Automated WCAG compliance scanning for your websites and repositories.
+          Catch issues early, ensure inclusivity, and ship with confidence.
         </p>
 
-        <div className="flex justify-center">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
           <Link
             href="/sign-up"
-            className="group rounded-lg border border-transparent px-5 py-4 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:dark:border-neutral-700 hover:dark:bg-neutral-800/30 bg-blue-600 text-white hover:text-blue-600 font-semibold text-lg"
+            className="rounded-full bg-[#0071E3] px-8 py-3.5 text-base font-semibold text-white shadow-lg transition-transform hover:scale-105 hover:bg-[#0077ED] active:scale-95"
           >
-            Get Started
-            <span className="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">
-              -&gt;
-            </span>
+            Get Started for Free
+          </Link>
+          <Link
+            href="/contact"
+            className="rounded-full bg-white px-8 py-3.5 text-base font-semibold text-[#1D1D1F] shadow-sm ring-1 ring-gray-200 transition-transform hover:bg-gray-50 hover:scale-105 active:scale-95"
+          >
+            Contact Sales
           </Link>
         </div>
       </div>
-    </main>
+
+      {/* Feature Cards (Glassmorphism) */}
+      <div className="mt-24 grid gap-8 sm:grid-cols-3 max-w-6xl w-full">
+        <div className="glass-card rounded-2xl p-8 text-left transition-all hover:-translate-y-1">
+          <div className="mb-4 h-12 w-12 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+            </svg>
+          </div>
+          <h3 className="text-xl font-semibold text-[#1D1D1F]">Lightning Fast</h3>
+          <p className="mt-2 text-gray-500">Scan entire repositories in seconds with our optimized engine.</p>
+        </div>
+
+        <div className="glass-card rounded-2xl p-8 text-left transition-all hover:-translate-y-1">
+          <div className="mb-4 h-12 w-12 rounded-xl bg-purple-100 flex items-center justify-center text-purple-600">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
+            </svg>
+          </div>
+          <h3 className="text-xl font-semibold text-[#1D1D1F]">92% Accuracy</h3>
+          <p className="mt-2 text-gray-500">Benchmarked against industry standards for reliable results.</p>
+        </div>
+
+        <div className="glass-card rounded-2xl p-8 text-left transition-all hover:-translate-y-1">
+          <div className="mb-4 h-12 w-12 rounded-xl bg-green-100 flex items-center justify-center text-green-600">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z" />
+            </svg>
+          </div>
+          <h3 className="text-xl font-semibold text-[#1D1D1F]">Detailed Reports</h3>
+          <p className="mt-2 text-gray-500">Get actionable insights and code fixes for every violation.</p>
+        </div>
+      </div>
+    </div>
   );
 }

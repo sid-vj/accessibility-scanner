@@ -58,62 +58,68 @@ export function GitHubStatusCard({ connection, githubClientId }: GitHubStatusCar
     };
 
     return (
-        <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 relative overflow-hidden z-0">
+        <div className="glass-card rounded-2xl p-8 relative overflow-hidden z-0 border border-black/5 shadow-sm hover:shadow-md transition-all">
             {/* Background decoration */}
-            <div className="absolute top-0 right-0 p-4 opacity-5">
-                <Github className="w-32 h-32" />
+            <div className="absolute top-0 right-0 p-4 opacity-[0.03]">
+                <Github className="w-48 h-48" />
             </div>
 
             <div className="relative z-10">
-                <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold flex items-center gap-2">
-                        <Github className="w-5 h-5" />
+                <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-xl font-semibold flex items-center gap-3 text-foreground">
+                        <div className="p-2 bg-foreground/5 rounded-lg">
+                            <Github className="w-6 h-6" />
+                        </div>
                         GitHub Integration
                     </h3>
                     {connection && (
-                        <span className="px-3 py-1 bg-green-500/10 text-green-400 text-xs font-medium rounded-full border border-green-500/20 flex items-center gap-1">
-                            <CheckCircle className="w-3 h-3" /> Connected
+                        <span className="px-3 py-1 bg-green-500/10 text-green-600 text-xs font-medium rounded-full border border-green-500/20 flex items-center gap-1.5 backdrop-blur-sm">
+                            <CheckCircle className="w-3.5 h-3.5" /> Connected
                         </span>
                     )}
                 </div>
 
                 {message && (
-                    <div className={`mb-4 p-3 rounded-lg text-sm flex items-center gap-2 ${message.type === 'success'
-                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                        : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                    <div className={`mb-6 p-4 rounded-xl text-sm flex items-center gap-3 ${message.type === 'success'
+                        ? 'bg-green-500/10 text-green-700 border border-green-500/20'
+                        : 'bg-red-500/10 text-red-700 border border-red-500/20'
                         }`}>
-                        {message.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
+                        {message.type === 'success' ? <CheckCircle className="w-5 h-5" /> : <XCircle className="w-5 h-5" />}
                         {message.text}
                     </div>
                 )}
 
                 {connection ? (
-                    <div className="space-y-4">
-                        <div className="bg-gray-950/50 rounded-lg p-4 border border-gray-800">
-                            <p className="text-sm text-gray-400 mb-1">Connected Account</p>
-                            <p className="text-white font-medium flex items-center gap-2">
+                    <div className="space-y-6">
+                        <div className="bg-muted/50 rounded-xl p-5 border border-border/50 backdrop-blur-sm">
+                            <p className="text-sm text-muted-foreground mb-1.5 font-medium">Connected Account</p>
+                            <div className="flex items-center gap-3">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                     src={`https://github.com/${connection.username}.png`}
                                     alt={connection.username}
-                                    className="w-6 h-6 rounded-full"
+                                    className="w-10 h-10 rounded-full ring-2 ring-background shadow-sm"
                                 />
-                                {connection.username}
-                            </p>
-                            <p className="text-xs text-gray-500 mt-2">
-                                Connected on {new Date(connection.createdAt).toLocaleDateString('en-US', {
-                                    year: 'numeric',
-                                    month: 'short',
-                                    day: 'numeric'
-                                })}
-                            </p>
+                                <div>
+                                    <p className="text-foreground font-semibold text-lg">
+                                        {connection.username}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Connected on {new Date(connection.createdAt).toLocaleDateString('en-US', {
+                                            year: 'numeric',
+                                            month: 'long',
+                                            day: 'numeric'
+                                        })}
+                                    </p>
+                                </div>
+                            </div>
                         </div>
 
-                        <div className="flex gap-3">
+                        <div className="flex gap-4">
                             <button
                                 onClick={handleTestConnection}
                                 disabled={isLoading}
-                                className="flex-1 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white text-sm font-medium rounded-lg transition-colors border border-gray-700 flex items-center justify-center gap-2 disabled:opacity-50"
+                                className="flex-1 px-4 py-2.5 bg-white hover:bg-gray-50 text-foreground text-sm font-medium rounded-xl transition-all border border-border shadow-sm hover:shadow flex items-center justify-center gap-2 disabled:opacity-50"
                             >
                                 <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
                                 Test Connection
@@ -121,7 +127,7 @@ export function GitHubStatusCard({ connection, githubClientId }: GitHubStatusCar
                             <button
                                 onClick={handleDisconnect}
                                 disabled={isLoading}
-                                className="flex-1 px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-sm font-medium rounded-lg transition-colors border border-red-500/20 flex items-center justify-center gap-2 disabled:opacity-50"
+                                className="flex-1 px-4 py-2.5 bg-red-50 hover:bg-red-100/80 text-red-600 text-sm font-medium rounded-xl transition-all border border-red-100 shadow-sm hover:shadow flex items-center justify-center gap-2 disabled:opacity-50"
                             >
                                 <LogOut className="w-4 h-4" />
                                 Disconnect
@@ -129,16 +135,16 @@ export function GitHubStatusCard({ connection, githubClientId }: GitHubStatusCar
                         </div>
                     </div>
                 ) : (
-                    <div className="text-center py-4">
-                        <p className="text-gray-400 text-sm mb-6">
-                            Connect your GitHub account to scan private repositories and automate accessibility checks.
+                    <div className="text-center py-8">
+                        <p className="text-muted-foreground text-base mb-8 max-w-md mx-auto leading-relaxed">
+                            Connect your GitHub account to scan private repositories and automate accessibility checks directly from your workflow.
                         </p>
                         <button
                             onClick={handleConnect}
-                            className="w-full px-4 py-2.5 bg-[#24292F] hover:bg-[#24292F]/90 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+                            className="w-full sm:w-auto px-8 py-3 bg-[#24292F] hover:bg-[#24292F]/90 text-white font-medium rounded-full transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 flex items-center justify-center gap-2.5 mx-auto"
                         >
                             <Github className="w-5 h-5" />
-                            Connect GitHub
+                            Connect GitHub Account
                         </button>
                     </div>
                 )}

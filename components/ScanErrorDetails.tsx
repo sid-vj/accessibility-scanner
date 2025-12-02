@@ -31,28 +31,28 @@ export function ScanErrorDetails({ violations }: ScanErrorDetailsProps) {
     }
 
     return (
-        <div className="bg-gray-900/50 border-t border-gray-800">
+        <div className="bg-muted/30 border-t border-black/5">
             <div className="p-6 space-y-4">
-                <h4 className="text-sm font-semibold text-gray-300 mb-4">
+                <h4 className="text-sm font-semibold text-muted-foreground mb-4">
                     {violations.length} Accessibility {violations.length === 1 ? 'Violation' : 'Violations'} Found
                 </h4>
 
                 {violations.map((violation, index) => (
                     <div
                         key={`${violation.id}-${index}`}
-                        className="bg-gray-900 border border-gray-800 rounded-lg p-4 space-y-3"
+                        className="bg-white border border-black/5 rounded-xl p-5 space-y-3 shadow-sm"
                     >
                         {/* Header: Rule ID and Impact */}
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex-1">
-                                <h5 className="font-mono text-sm font-semibold text-gray-100">
+                                <h5 className="font-mono text-sm font-semibold text-foreground">
                                     {violation.id}
                                 </h5>
-                                <p className="text-sm text-gray-400 mt-1">
+                                <p className="text-sm text-muted-foreground mt-1">
                                     {violation.help}
                                 </p>
                             </div>
-                            <span className={`px-3 py-1 rounded-full text-xs font-medium border ${impactColors[violation.impact]}`}>
+                            <span className={`px-3 py-1 rounded-full text-xs font-bold border shadow-sm ${impactColors[violation.impact]}`}>
                                 {violation.impact.charAt(0).toUpperCase() + violation.impact.slice(1)}
                             </span>
                         </div>
@@ -60,12 +60,12 @@ export function ScanErrorDetails({ violations }: ScanErrorDetailsProps) {
                         {/* Failing Element */}
                         {violation.nodes && violation.nodes.length > 0 && (
                             <div>
-                                <p className="text-xs text-gray-500 mb-2">Failing Element:</p>
-                                <code className="block bg-gray-950 border border-gray-800 rounded p-3 text-xs text-gray-300 overflow-x-auto font-mono">
+                                <p className="text-xs text-muted-foreground font-medium mb-2 uppercase tracking-wide">Failing Element:</p>
+                                <code className="block bg-muted/50 border border-black/5 rounded-lg p-3 text-xs text-foreground overflow-x-auto font-mono">
                                     {violation.nodes[0].html}
                                 </code>
                                 {violation.nodes.length > 1 && (
-                                    <p className="text-xs text-gray-500 mt-2">
+                                    <p className="text-xs text-muted-foreground mt-2 font-medium">
                                         + {violation.nodes.length - 1} more {violation.nodes.length - 1 === 1 ? 'instance' : 'instances'}
                                     </p>
                                 )}
@@ -78,7 +78,7 @@ export function ScanErrorDetails({ violations }: ScanErrorDetailsProps) {
                                 href={violation.helpUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 text-sm text-sky-400 hover:text-sky-300 transition-colors"
+                                className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 font-medium transition-colors"
                             >
                                 <span>Learn how to fix this</span>
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -1,15 +1,15 @@
 'use client';
 
-import { UserButton } from "@clerk/nextjs";
 import { useState, useEffect } from "react";
 import { ScanProgressCard } from "@/components/ScanProgressCard";
 import { ScanHistoryTable } from "@/components/ScanHistoryTable";
 import { ProjectCreationModal } from "@/components/ProjectCreationModal";
 import { ProjectSummaryCards } from "@/components/ProjectSummaryCards";
 import { GitHubStatusCard } from "@/components/GitHubStatusCard";
-import { Plus, ChevronDown, Folder } from "lucide-react";
+import { Plus, ChevronDown, Folder, Globe, Github, RefreshCw } from "lucide-react";
 import { ScanResultModal } from "@/components/ScanResultModal";
 import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
 
 interface Stats {
     totalScans: number;
@@ -22,7 +22,7 @@ interface DashboardClientProps {
     scans: any[];
     stats: Stats;
     projects: any[];
-    githubConnection: any; // Using any to avoid complex type imports for now, or could import from prisma
+    githubConnection: any;
     githubClientId?: string;
 }
 
@@ -78,7 +78,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
     // Sync standards when project changes
     useEffect(() => {
         if (selectedProject) {
-            // @ts-ignore - standards might not be in the type definition yet if not regenerated
+            // @ts-ignore
             setSelectedStandards(selectedProject.standards || ['wcag2a', 'wcag2aa']);
         }
     }, [selectedProject]);
@@ -110,12 +110,6 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                             setMessage('✓ Scan completed successfully!');
                             setCompletedScanResult(data);
                             setIsResultModalOpen(true);
-                            // Refresh scans list (optional, or rely on parent re-render if data was fetched there)
-                            // Ideally, we should trigger a refresh of the scans list here.
-                            // Since scans are passed as props, we might need to reload the page or fetch scans client-side.
-                            // For now, let's just show the modal. The user can refresh to see history.
-                            // BETTER: Trigger a router refresh to update server components
-                            // window.location.reload(); // Removed: We refresh on modal close now
                         } else {
                             setMessage('✗ Scan failed.');
                         }
@@ -155,11 +149,10 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 const data = await res.json();
                 setMessage('✓ Repo Scan queued successfully!');
                 setActiveScanId(data.scanId);
-                // Note: Removed automatic reload - useScanPoller will update UI when complete
             } else {
                 setMessage('✗ Failed to queue Repo scan.');
             }
-        } catch (error) { // eslint-disable-line @typescript-eslint/no-unused-vars
+        } catch (error) {
             setMessage('✗ Error starting Repo scan.');
         } finally {
             setIsLoading(false);
@@ -192,7 +185,6 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 setMessage('✓ URL Scan queued successfully!');
                 setActiveScanId(data.scanId);
                 setUrl('');
-                // Note: Removed automatic reload - useScanPoller will update UI when complete
             } else {
                 setMessage('✗ Failed to queue URL scan.');
             }
@@ -204,29 +196,25 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
     };
 
     return (
-        <div className="min-h-screen bg-gray-950 text-gray-100">
-            {/* Header */}
-            <header className="border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm sticky top-0 z-10">
+        <div className="min-h-screen pb-12">
+            {/* Project Header */}
+            <div className="glass border-b border-border/40 sticky top-16 z-40">
                 <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-                    <div className="flex items-center gap-6">
-                        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-
-                        {/* Project Selector */}
+                    <div className="flex items-center gap-4">
                         <div className="relative">
                             <button
                                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors border border-gray-700"
+                                className="flex items-center gap-2 px-4 py-2 bg-background/50 hover:bg-background/80 rounded-lg transition-all shadow-sm border border-border/50 backdrop-blur-md"
                             >
-                                <Folder className="w-4 h-4 text-gray-400" />
-                                <span className="font-medium text-sm">
+                                <Folder className="w-4 h-4 text-primary" />
+                                <span className="font-medium text-sm text-foreground">
                                     {selectedProject ? selectedProject.name : 'Select Project'}
                                 </span>
-                                <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                                <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
                             </button>
 
                             {isDropdownOpen && (
                                 <>
-                                    {/* Backdrop to close dropdown when clicking outside */}
                                     <div
                                         className="fixed inset-0 z-[9998] bg-transparent"
                                         onClick={(e) => {
@@ -234,8 +222,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                                             setIsDropdownOpen(false);
                                         }}
                                     />
-
-                                    <div className="absolute top-full left-0 mt-2 w-64 bg-black border-2 border-gray-500 rounded-xl shadow-2xl overflow-hidden z-[9999]">
+                                    <div className="absolute top-full left-0 mt-2 w-64 bg-white/95 backdrop-blur-xl rounded-xl overflow-hidden z-[9999] animate-in fade-in zoom-in-95 duration-200 border border-black/10 shadow-2xl ring-1 ring-black/5">
                                         <div className="p-2 max-h-96 overflow-y-auto">
                                             {projects.map(project => (
                                                 <button
@@ -246,27 +233,28 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                                                         setSelectedProjectId(project.id);
                                                         setIsDropdownOpen(false);
                                                     }}
-                                                    className={`w-full text-left px-4 py-2 rounded-lg text-sm transition-colors flex items-center justify-between ${selectedProjectId === project.id
-                                                        ? 'bg-purple-900/60 text-purple-200'
-                                                        : 'hover:bg-gray-700 text-gray-300'
-                                                        }`}
+                                                    className={cn(
+                                                        "w-full text-left px-4 py-2 rounded-lg text-sm transition-colors flex items-center justify-between",
+                                                        selectedProjectId === project.id
+                                                            ? "bg-primary/10 text-primary"
+                                                            : "hover:bg-muted text-foreground"
+                                                    )}
                                                 >
                                                     <span className="truncate">{project.name}</span>
                                                     {selectedProjectId === project.id && (
-                                                        <div className="w-2 h-2 rounded-full bg-purple-500 flex-shrink-0 ml-2" />
+                                                        <div className="w-2 h-2 rounded-full bg-primary flex-shrink-0 ml-2" />
                                                     )}
                                                 </button>
                                             ))}
-                                            <div className="h-px bg-gray-700 my-2" />
+                                            <div className="h-px bg-border my-2" />
                                             <button
                                                 onClick={(e) => {
                                                     e.preventDefault();
                                                     e.stopPropagation();
                                                     setIsDropdownOpen(false);
-                                                    // Use setTimeout to ensure dropdown closes before modal opens
                                                     setTimeout(() => setIsProjectModalOpen(true), 0);
                                                 }}
-                                                className="w-full text-left px-4 py-2 rounded-lg text-sm hover:bg-gray-700 text-sky-400 flex items-center gap-2 cursor-pointer"
+                                                className="w-full text-left px-4 py-2 rounded-lg text-sm hover:bg-muted text-primary flex items-center gap-2 cursor-pointer font-medium"
                                             >
                                                 <Plus className="w-4 h-4" /> Create New Project
                                             </button>
@@ -276,32 +264,33 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                             )}
                         </div>
                     </div>
-                    <div className="flex items-center gap-4">
-                        <UserButton afterSignOutUrl="/" />
-                    </div>
                 </div>
-            </header>
+            </div>
 
-            <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+            <main className="max-w-7xl mx-auto px-6 py-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                 {/* Message Banner */}
                 {message && (
-                    <div className={`p-4 rounded-lg border ${message.startsWith('✓')
-                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                        : 'bg-red-500/10 border-red-500/30 text-red-400'
-                        }`}>
+                    <div className={cn(
+                        "p-4 rounded-xl border text-sm font-medium animate-in fade-in slide-in-from-top-2",
+                        message.startsWith('✓')
+                            ? "bg-green-500/10 border-green-500/20 text-green-600 dark:text-green-400"
+                            : "bg-red-500/10 border-red-500/20 text-red-600 dark:text-red-400"
+                    )}>
                         {message}
                     </div>
                 )}
 
                 {projects.length === 0 ? (
                     <div className="text-center py-20">
-                        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-12 max-w-lg mx-auto">
-                            <Folder className="w-16 h-16 text-gray-600 mx-auto mb-6" />
-                            <h2 className="text-2xl font-bold mb-4">No Projects Yet</h2>
-                            <p className="text-gray-400 mb-8">Create your first project to start scanning websites for accessibility issues.</p>
+                        <div className="glass-card rounded-2xl p-12 max-w-lg mx-auto">
+                            <div className="h-16 w-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                                <Folder className="w-8 h-8 text-primary" />
+                            </div>
+                            <h2 className="text-2xl font-bold text-foreground mb-4">No Projects Yet</h2>
+                            <p className="text-muted-foreground mb-8">Create your first project to start scanning websites for accessibility issues.</p>
                             <button
                                 onClick={() => setIsProjectModalOpen(true)}
-                                className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors flex items-center gap-2 mx-auto"
+                                className="px-6 py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full font-medium transition-all shadow-sm hover:shadow-md flex items-center gap-2 mx-auto"
                             >
                                 <Plus className="w-5 h-5" /> Create Project
                             </button>
@@ -324,28 +313,35 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                         )}
 
                         {/* Scan Panel */}
-                        <div className="bg-gray-900 border border-gray-800 rounded-xl p-8">
-                            <div className="max-w-3xl">
-                                <div className="flex items-center justify-between mb-6">
-                                    <h2 className="text-xl font-semibold">Start New Scan</h2>
+                        <div className="glass-card rounded-2xl p-8 border-0 shadow-sm">
+                            <div className="max-w-4xl mx-auto">
+                                <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+                                    <div>
+                                        <h2 className="text-2xl font-semibold text-foreground tracking-tight">Start New Scan</h2>
+                                        <p className="text-muted-foreground text-sm mt-1">Configure your scan settings and target.</p>
+                                    </div>
 
                                     {githubConnection && (
-                                        <div className="flex bg-gray-800 rounded-lg p-1 border border-gray-700">
+                                        <div className="flex bg-muted p-1 rounded-full border border-border/50">
                                             <button
                                                 onClick={() => setScanMode('url')}
-                                                className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${scanMode === 'url'
-                                                    ? 'bg-gray-700 text-white shadow-sm'
-                                                    : 'text-gray-400 hover:text-gray-300'
-                                                    }`}
+                                                className={cn(
+                                                    "px-6 py-2 rounded-full text-sm font-medium transition-all duration-200",
+                                                    scanMode === 'url'
+                                                        ? "bg-white text-foreground shadow-sm"
+                                                        : "text-muted-foreground hover:text-foreground"
+                                                )}
                                             >
                                                 Scan URL
                                             </button>
                                             <button
                                                 onClick={() => setScanMode('repo')}
-                                                className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${scanMode === 'repo'
-                                                    ? 'bg-purple-600 text-white shadow-sm'
-                                                    : 'text-gray-400 hover:text-gray-300'
-                                                    }`}
+                                                className={cn(
+                                                    "px-6 py-2 rounded-full text-sm font-medium transition-all duration-200",
+                                                    scanMode === 'repo'
+                                                        ? "bg-white text-foreground shadow-sm"
+                                                        : "text-muted-foreground hover:text-foreground"
+                                                )}
                                             >
                                                 Scan Repository
                                             </button>
@@ -353,138 +349,152 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                                     )}
                                 </div>
 
-                                <div className="mb-6 bg-gray-950/50 p-4 rounded-lg border border-gray-800">
-                                    <label className="text-sm font-medium text-gray-300 flex items-center gap-2 mb-3">
-                                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                                <div className="mb-8">
+                                    <label className="text-sm font-semibold text-foreground flex items-center gap-2 mb-4">
+                                        <Globe className="w-4 h-4 text-primary" />
                                         Compliance Standards
                                     </label>
-                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                        <label className="flex items-center gap-2 cursor-pointer group">
-                                            <input
-                                                type="checkbox"
-                                                checked={true}
-                                                disabled
-                                                className="w-4 h-4 text-purple-600 rounded border-gray-700 bg-gray-900 focus:ring-purple-500"
-                                            />
-                                            <span className="text-sm text-gray-400 group-hover:text-gray-300 transition-colors">WCAG 2.1</span>
-                                        </label>
-                                        <label className="flex items-center gap-2 cursor-pointer group">
-                                            <input
-                                                type="checkbox"
-                                                checked={selectedStandards.includes('section508')}
-                                                onChange={(e) => {
-                                                    if (e.target.checked) {
-                                                        setSelectedStandards([...selectedStandards, 'section508']);
-                                                    } else {
-                                                        setSelectedStandards(selectedStandards.filter(s => s !== 'section508'));
-                                                    }
-                                                }}
-                                                className="w-4 h-4 text-purple-600 rounded border-gray-700 bg-gray-900 focus:ring-purple-500"
-                                            />
-                                            <span className="text-sm text-gray-400 group-hover:text-gray-300 transition-colors">Section 508</span>
-                                        </label>
-                                        <label className="flex items-center gap-2 cursor-pointer group">
-                                            <input
-                                                type="checkbox"
-                                                checked={selectedStandards.includes('aca')}
-                                                onChange={(e) => {
-                                                    if (e.target.checked) {
-                                                        setSelectedStandards([...selectedStandards, 'aca']);
-                                                    } else {
-                                                        setSelectedStandards(selectedStandards.filter(s => s !== 'aca'));
-                                                    }
-                                                }}
-                                                className="w-4 h-4 text-purple-600 rounded border-gray-700 bg-gray-900 focus:ring-purple-500"
-                                            />
-                                            <span className="text-sm text-gray-400 group-hover:text-gray-300 transition-colors">ACA</span>
-                                        </label>
-                                        <label className="flex items-center gap-2 cursor-pointer group">
-                                            <input
-                                                type="checkbox"
-                                                checked={selectedStandards.includes('aoda')}
-                                                onChange={(e) => {
-                                                    if (e.target.checked) {
-                                                        setSelectedStandards([...selectedStandards, 'aoda']);
-                                                    } else {
-                                                        setSelectedStandards(selectedStandards.filter(s => s !== 'aoda'));
-                                                    }
-                                                }}
-                                                className="w-4 h-4 text-purple-600 rounded border-gray-700 bg-gray-900 focus:ring-purple-500"
-                                            />
-                                            <span className="text-sm text-gray-400 group-hover:text-gray-300 transition-colors">AODA</span>
-                                        </label>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                                        {[
+                                            { id: 'wcag21', label: 'WCAG 2.1', desc: 'Web Content Accessibility Guidelines', required: true },
+                                            { id: 'section508', label: 'Section 508', desc: 'US Federal Procurement', required: false },
+                                            { id: 'aca', label: 'ACA', desc: 'Accessible Canada Act', required: false },
+                                            { id: 'aoda', label: 'AODA', desc: 'Ontario Disability Act', required: false },
+                                        ].map((std) => (
+                                            <label
+                                                key={std.id}
+                                                className={cn(
+                                                    "relative flex flex-col p-4 rounded-xl border cursor-pointer transition-all duration-200 hover:shadow-md",
+                                                    std.required
+                                                        ? "bg-primary/5 border-primary/20"
+                                                        : selectedStandards.includes(std.id)
+                                                            ? "bg-primary/5 border-primary/20 ring-1 ring-primary/20"
+                                                            : "bg-white border-black/5 hover:border-primary/30 hover:bg-white"
+                                                )}
+                                            >
+                                                <div className="flex items-start justify-between mb-2">
+                                                    <span className={cn(
+                                                        "font-semibold text-sm",
+                                                        (std.required || selectedStandards.includes(std.id)) ? "text-primary" : "text-foreground"
+                                                    )}>{std.label}</span>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={std.required || selectedStandards.includes(std.id)}
+                                                        disabled={std.required}
+                                                        onChange={(e) => {
+                                                            if (std.required) return;
+                                                            if (e.target.checked) {
+                                                                setSelectedStandards([...selectedStandards, std.id]);
+                                                            } else {
+                                                                setSelectedStandards(selectedStandards.filter(s => s !== std.id));
+                                                            }
+                                                        }}
+                                                        className="w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary"
+                                                    />
+                                                </div>
+                                                <span className="text-xs text-muted-foreground leading-relaxed">
+                                                    {std.desc}
+                                                </span>
+                                            </label>
+                                        ))}
                                     </div>
                                 </div>
 
-                                {scanMode === 'repo' && githubConnection ? (
-                                    <div className="flex flex-col gap-4">
-                                        <div className="space-y-2">
-                                            <label className="text-sm font-medium text-gray-300">Select Repository</label>
-                                            <select
-                                                value={selectedRepoId}
-                                                onChange={(e) => {
-                                                    setSelectedRepoId(e.target.value);
-                                                    // Find repo name for display/logic
-                                                    const repo = repositories.find(r => r.id === e.target.value);
-                                                    if (repo) setSelectedRepoName(repo.name);
-                                                }}
-                                                className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-white"
+                                <div className="bg-white/50 rounded-2xl p-2 border border-black/5 shadow-sm backdrop-blur-sm">
+                                    {scanMode === 'repo' && githubConnection ? (
+                                        <div className="flex flex-col md:flex-row gap-3 p-2">
+                                            <div className="relative flex-1 group">
+                                                <select
+                                                    value={selectedRepoId}
+                                                    onChange={(e) => {
+                                                        setSelectedRepoId(e.target.value);
+                                                        const repo = repositories.find(r => r.id === e.target.value);
+                                                        if (repo) setSelectedRepoName(repo.name);
+                                                    }}
+                                                    className="w-full pl-5 pr-10 py-4 bg-white border border-black/5 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 text-foreground appearance-none transition-all font-medium shadow-sm group-hover:border-black/10"
+                                                >
+                                                    <option value="">Select a repository...</option>
+                                                    {repositories.map((repo: any) => (
+                                                        <option key={repo.id} value={repo.id}>
+                                                            {repo.name} {repo.private ? '(Private)' : ''}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                                            </div>
+
+                                            <button
+                                                onClick={handleRepoScan}
+                                                disabled={isLoading || !selectedRepoId}
+                                                className="px-8 py-4 bg-primary hover:bg-primary/90 disabled:bg-primary/50 disabled:cursor-not-allowed text-primary-foreground font-semibold rounded-xl transition-all shadow-lg hover:shadow-primary/25 flex items-center justify-center gap-2 min-w-[200px] active:scale-[0.98]"
                                             >
-                                                <option value="">Select a repository...</option>
-                                                {repositories.map((repo: any) => (
-                                                    <option key={repo.id} value={repo.id}>
-                                                        {repo.name} {repo.private ? '(Private)' : ''}
-                                                    </option>
-                                                ))}
-                                            </select>
+                                                {isLoading ? (
+                                                    <>
+                                                        <RefreshCw className="w-5 h-5 animate-spin" />
+                                                        Scanning...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        Scan Repository
+                                                        <div className="bg-white/20 p-1 rounded-md">
+                                                            <ChevronDown className="w-3 h-3 -rotate-90" />
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </button>
                                         </div>
-
-                                        <button
-                                            onClick={handleRepoScan}
-                                            disabled={isLoading || !selectedRepoId}
-                                            className="w-full px-8 py-3 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-600/50 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
-                                        >
-                                            {isLoading ? 'Scanning...' : 'Scan Repository'}
-                                        </button>
-
-                                        <p className="text-xs text-gray-500 text-center">
-                                            A new project will be automatically created if one doesn't exist for this repository.
-                                        </p>
-                                    </div>
-                                ) : (
-                                    <div className="flex flex-col gap-6">
-                                        <p className="text-gray-400 text-sm mb-2">
-                                            Enter the URL of the website you want to scan for accessibility issues.
-                                        </p>
-                                        <form onSubmit={handleUrlScan} className="flex gap-4">
-                                            <input
-                                                type="url"
-                                                placeholder="https://example.com"
-                                                value={url}
-                                                onChange={(e) => setUrl(e.target.value)}
-                                                required
-                                                className="flex-1 px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent text-gray-100 placeholder-gray-500"
-                                            />
+                                    ) : (
+                                        <form onSubmit={handleUrlScan} className="flex flex-col md:flex-row gap-3 p-2">
+                                            <div className="flex-1 relative group">
+                                                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                                    <Globe className="h-5 w-5 text-muted-foreground/50 group-focus-within:text-primary/50 transition-colors" />
+                                                </div>
+                                                <input
+                                                    type="url"
+                                                    placeholder="https://example.com"
+                                                    value={url}
+                                                    onChange={(e) => setUrl(e.target.value)}
+                                                    required
+                                                    className="w-full pl-12 pr-4 py-4 bg-white border border-black/5 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 placeholder-muted-foreground/50 text-foreground transition-all font-medium shadow-sm group-hover:border-black/10"
+                                                />
+                                            </div>
                                             <button
                                                 type="submit"
                                                 disabled={isLoading}
-                                                className="px-8 py-3 bg-sky-600 hover:bg-sky-700 disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors"
+                                                className="px-8 py-4 bg-primary hover:bg-primary/90 disabled:bg-primary/50 disabled:cursor-not-allowed text-primary-foreground font-semibold rounded-xl transition-all shadow-lg hover:shadow-primary/25 flex items-center justify-center gap-2 min-w-[200px] active:scale-[0.98]"
                                             >
-                                                {isLoading ? 'Scanning...' : 'Scan URL'}
+                                                {isLoading ? (
+                                                    <>
+                                                        <RefreshCw className="w-5 h-5 animate-spin" />
+                                                        Scanning...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        Scan URL
+                                                        <div className="bg-white/20 p-1 rounded-md">
+                                                            <ChevronDown className="w-3 h-3 -rotate-90" />
+                                                        </div>
+                                                    </>
+                                                )}
                                             </button>
                                         </form>
+                                    )}
+                                </div>
 
-                                        {!githubConnection && (
-                                            <div className="flex items-center justify-between pt-4 border-t border-gray-800">
-                                                <p className="text-sm text-gray-500">Want to scan your code directly?</p>
-                                                <button
-                                                    onClick={() => document.querySelector('.github-card')?.scrollIntoView({ behavior: 'smooth' })}
-                                                    className="text-sm text-purple-400 hover:text-purple-300 transition-colors"
-                                                >
-                                                    Connect GitHub
-                                                </button>
-                                            </div>
-                                        )}
+                                {scanMode === 'repo' && githubConnection && (
+                                    <p className="text-xs text-muted-foreground text-center mt-4">
+                                        A new project will be automatically created if one doesn't exist for this repository.
+                                    </p>
+                                )}
+
+                                {!githubConnection && scanMode === 'url' && (
+                                    <div className="flex items-center justify-center mt-6">
+                                        <button
+                                            onClick={() => document.querySelector('.github-card')?.scrollIntoView({ behavior: 'smooth' })}
+                                            className="text-sm text-primary hover:text-primary/80 font-medium transition-colors flex items-center gap-1.5 px-4 py-2 rounded-full hover:bg-primary/5"
+                                        >
+                                            <Github className="w-4 h-4" /> Connect GitHub for repository scanning
+                                        </button>
                                     </div>
                                 )}
                             </div>
@@ -492,8 +502,8 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
 
                         {/* Scan History Table */}
                         <div className="flex items-center justify-between mb-4">
-                            <h2 className="text-xl font-semibold">Recent Scans</h2>
-                            <a href="/dashboard/history" className="text-sm text-purple-400 hover:text-purple-300 transition-colors">
+                            <h2 className="text-xl font-semibold text-[#1D1D1F]">Recent Scans</h2>
+                            <a href="/dashboard/history" className="text-sm text-blue-600 hover:text-blue-700 font-medium transition-colors">
                                 View All History →
                             </a>
                         </div>
@@ -512,20 +522,10 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 isOpen={isResultModalOpen}
                 onClose={() => {
                     setIsResultModalOpen(false);
-                    router.refresh(); // Refresh server components (history list) when modal closes
+                    router.refresh();
                 }}
                 scanResult={completedScanResult}
             />
-        </div>
-    );
-}
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function StatCard({ title, value, accentColor }: { title: string; value: string; accentColor: string }) {
-    return (
-        <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 hover:border-gray-700 transition-colors">
-            <p className="text-sm text-gray-400 font-medium mb-2">{title}</p>
-            <p className={`text-3xl font-bold ${accentColor}`}>{value}</p>
         </div>
     );
 }

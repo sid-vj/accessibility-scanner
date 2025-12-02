@@ -27,38 +27,40 @@ export function HistoryClient({ scans }: { scans: any[] }) {
     });
 
     return (
-        <div className="min-h-screen bg-gray-950 text-gray-100 p-8">
+        <div className="min-h-screen bg-background text-foreground p-8">
             <div className="max-w-7xl mx-auto space-y-8">
                 <div className="flex flex-col gap-6">
                     <div className="flex items-center gap-4">
-                        <Link href="/dashboard" className="p-2 hover:bg-gray-800 rounded-lg transition-colors text-gray-400 hover:text-white">
+                        <Link href="/dashboard" className="p-2 hover:bg-muted rounded-full transition-colors text-muted-foreground hover:text-foreground">
                             <ArrowLeft className="w-6 h-6" />
                         </Link>
-                        <h1 className="text-2xl font-bold">Scan History</h1>
+                        <h1 className="text-3xl font-bold tracking-tight">Scan History</h1>
                     </div>
 
-                    <div className="flex flex-col md:flex-row gap-4 bg-gray-900 p-4 rounded-xl border border-gray-800">
+                    <div className="flex flex-col md:flex-row gap-4 glass-card p-2 rounded-2xl border border-black/5">
                         <input
                             type="text"
                             placeholder="Search by URL, Repo, or ID..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="flex-1 px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                            className="flex-1 px-4 py-3 bg-transparent border-0 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 text-foreground placeholder-muted-foreground/50 transition-all font-medium"
                         />
+                        <div className="w-px bg-black/5 my-2 hidden md:block"></div>
                         <select
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value)}
-                            className="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                            className="px-4 py-3 bg-transparent border-0 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 text-foreground font-medium cursor-pointer hover:bg-black/5 transition-colors"
                         >
                             <option value="all">All Status</option>
                             <option value="completed">Completed</option>
                             <option value="failed">Failed</option>
                             <option value="queued">Queued</option>
                         </select>
+                        <div className="w-px bg-black/5 my-2 hidden md:block"></div>
                         <select
                             value={sortOrder}
                             onChange={(e) => setSortOrder(e.target.value)}
-                            className="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-white"
+                            className="px-4 py-3 bg-transparent border-0 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 text-foreground font-medium cursor-pointer hover:bg-black/5 transition-colors"
                         >
                             <option value="date-desc">Newest First</option>
                             <option value="date-asc">Oldest First</option>

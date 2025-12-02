@@ -31,9 +31,9 @@ export function ProjectSummaryCards({ latestScan }: ProjectSummaryCardsProps) {
         return (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
                 {['Critical', 'Serious', 'Moderate', 'Minor'].map((level) => (
-                    <div key={level} className="bg-gray-900 border border-gray-800 rounded-xl p-6 flex flex-col items-center justify-center text-center opacity-50">
-                        <span className="text-3xl font-bold text-gray-600 mb-2">--</span>
-                        <span className="text-sm text-gray-500 uppercase tracking-wider font-medium">{level} Issues</span>
+                    <div key={level} className="glass-card rounded-2xl p-6 flex flex-col items-center justify-center text-center opacity-70">
+                        <span className="text-3xl font-bold text-muted-foreground/40 mb-2">--</span>
+                        <span className="text-sm text-muted-foreground/60 uppercase tracking-wider font-medium">{level} Issues</span>
                     </div>
                 ))}
             </div>
@@ -87,26 +87,26 @@ export function ProjectSummaryCards({ latestScan }: ProjectSummaryCardsProps) {
             {cards.map((card) => (
                 <div
                     key={card.label}
-                    className={`bg-gray-900 border ${card.borderColor} rounded-xl p-6 flex flex-col relative overflow-hidden transition-all hover:scale-[1.02]`}
+                    className={`glass-card rounded-2xl p-6 flex flex-col relative overflow-hidden transition-all hover:scale-[1.02] group border border-black/5 shadow-sm hover:shadow-md`}
                 >
-                    <div className={`absolute top-0 right-0 p-4 opacity-10 ${card.color}`}>
-                        <card.icon className="w-16 h-16" />
+                    <div className={`absolute top-0 right-0 p-4 opacity-[0.03] group-hover:opacity-10 transition-opacity ${card.color}`}>
+                        <card.icon className="w-24 h-24" />
                     </div>
 
-                    <div className="flex items-center gap-3 mb-4">
-                        <div className={`p-2 rounded-lg ${card.bgColor}`}>
+                    <div className="flex items-center gap-3 mb-4 relative z-10">
+                        <div className={`p-2.5 rounded-xl ${card.bgColor} backdrop-blur-sm`}>
                             <card.icon className={`w-5 h-5 ${card.color}`} />
                         </div>
-                        <span className="text-sm font-medium text-gray-400 uppercase tracking-wider">
+                        <span className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
                             {card.label}
                         </span>
                     </div>
 
-                    <div className="mt-auto">
-                        <span className={`text-4xl font-bold ${card.color}`}>
+                    <div className="mt-auto relative z-10">
+                        <span className={`text-4xl font-bold tracking-tight ${card.color}`}>
                             {card.count}
                         </span>
-                        <p className="text-xs text-gray-500 mt-1">
+                        <p className="text-xs text-muted-foreground/80 mt-1 font-medium">
                             Issues Found
                         </p>
                     </div>
