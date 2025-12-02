@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Comprehensive Accessibility Test Suite</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        .low-contrast {
+            color: #ccc;
+            background: #fff;
+        }
+
+        .absolute-font {
+            font-size: 12px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .clip {
+            clip: rect(0 0 0 0);
+            position: absolute;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 
+      COMPREHENSIVE TEST SUITE
+      Targeting WCAG 2.0, 2.1, 2.2 Level A, AA
+    -->
+
+    <!-- 1. PERCEIVABLE -->
+
+    <!-- 1.1 Text Alternatives -->
+    <img src="missing-alt.jpg" /> <!-- image-alt -->
+    <input type="image" src="submit.png" /> <!-- input-image-alt -->
+    <object data="missing.pdf"></object> <!-- object-alt -->
+
+    <!-- area-alt: Needs a map to be applicable -->
+    <img src="planets.gif" width="145" height="126" alt="Planets" usemap="#planetmap">
+    <map name="planetmap">
+        <area shape="rect" coords="0,0,82,126" href="sun.htm"> <!-- Missing alt -->
+    </map>
+
+    <!-- 1.3 Adaptable (Structure) -->
+    <!-- Missing Main Landmark -->
+    <div>Just a div, no main</div> <!-- landmark-one-main -->
+
+    <!-- Heading Order: Axe checks for skipping levels (e.g. h2 to h4), but h1 to h3 might pass if h2 is hidden or implied? 
+         Actually, h1 -> h3 is a violation. Let's make it clearer. -->
+    <h1>Level 1</h1>
+    <h3>Level 3 (Skipped 2)</h3> <!-- heading-order -->
+
+    <!-- Lists -->
+    <ul>
+        <li>Orphan list item? No, this is valid.</li>
+    </ul>
+    <!-- Orphan list item must be outside list -->
+    <li>Orphan list item</li> <!-- listitem -->
+
+    <dl>
+        <dd>Definition without term</dd> <!-- dlitem -->
+    </dl>
+
+    <!-- Tables -->
+    <!-- th-has-data-cells: Table needs headers to check this. -->
+    <table>
+        <caption>Data Table</caption>
+        <tr>
+            <th>Header</th>
+            <!-- th-has-data-cells (fail if table has no data cells? No, fail if TH is empty or not mapping to data) -->
+        </tr>
+        <tr>
+            <td>Data</td>
+        </tr>
+    </table>
+    <!-- Actually, let's try a table that Axe hates: layout table with data attributes or vice versa -->
+    <table role="grid">
+        <tr>
+            <td>Data only</td>
+        </tr> <!-- maybe scope attribute missing? -->
+    </table>
+
+    <!-- 1.4 Distinguishable -->
+    <p class="low-contrast">Low contrast text</p> <!-- color-contrast -->
+    <meta name="viewport" content="user-scalable=no"> <!-- meta-viewport -->
+
+    <!-- 2. OPERABLE -->
+
+    <!-- 2.1 Keyboard Accessible -->
+    <div onclick="alert('click')">Clickable Div</div> <!-- click-handler-missing-role (Custom) -->
+
+    <!-- tabindex: Elements should not have tabindex greater than 0 -->
+    <a href="#" tabindex="5">Positive Tabindex</a> <!-- tabindex -->
+
+    <!-- 2.2 Enough Time -->
+    <marquee>Moving text</marquee> <!-- marquee -->
+    <blink>Blinking text</blink> <!-- blink -->
+
+    <!-- 2.4 Navigable -->
+    <iframe src="about:blank"></iframe> <!-- frame-title -->
+    <a href="#">Click here</a> <!-- link-name (weak) -->
+    <div id="duplicate">Dup</div>
+    <div id="duplicate">Dup</div> <!-- duplicate-id -->
+
+    <!-- 3. UNDERSTANDABLE -->
+
+    <!-- 3.1 Readable -->
+    <p lang="xx-YY">Invalid Lang</p> <!-- valid-lang -->
+
+    <!-- 3.3 Input Assistance -->
+    <form>
+        <label>Username</label>
+        <input type="text" /> <!-- label (pass, has label) -->
+
+        <input type="text" /> <!-- label (fail) -->
+
+        <select>
+            <option>Option 1</option>
+        </select> <!-- select-name -->
+    </form>
+
+    <!-- 4. ROBUST -->
+
+    <!-- 4.1 Compatible -->
+    <div role="potato">Invalid Role</div> <!-- aria-roles -->
+
+    <!-- aria-required-attr: role=checkbox needs aria-checked -->
+    <div role="checkbox">Checkbox</div>
+
+    <!-- aria-required-children: role=list needs listitem children -->
+    <div role="list">
+        <div>Not a listitem</div>
+    </div>
+
+    <!-- aria-hidden-focus: Focusable element with aria-hidden=true -->
+    <button aria-hidden="true">Hidden Button</button>
+
+</body>
+
+</html>

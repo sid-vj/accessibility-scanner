@@ -1,5 +1,7 @@
 import { chromium } from 'playwright';
 import { prisma } from '../prisma';
+import { getAxeTagsForStandards } from '../standards-map';
+import { customAxeRules } from '../axe-custom-rules';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -40,28 +42,73 @@ export async function runWebComplianceScan(scanId: string): Promise<void> {
             const axeSource = fs.readFileSync(axeCorePath, 'utf8');
             await page.evaluate(axeSource);
 
+            // Determine tags based on scan settings (or default)
+            const standards = scan.standards && scan.standards.length > 0
+                ? scan.standards
+                : ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'section508'];
+
+            const axeTags = getAxeTagsForStandards(standards);
+            console.log(`[SCAN_WORKER] Using Axe tags: ${axeTags.join(', ')}`);
+
             // Run axe analysis
-            const axeResults: any = await page.evaluate(() => {
+            const axeResults: any = await page.evaluate((args) => {
+                const { tags, customRules } = args;
                 return new Promise((resolve) => {
+                    // Hydrate custom rules (convert string to function)
+                    if (customRules && customRules.checks) {
+                        customRules.checks.forEach((check: any) => {
+                            if (check.evaluateAsString) {
+                                check.evaluate = new Function(check.evaluateAsString);
+                                delete check.evaluateAsString;
+                            }
+                        });
+                    }
+
                     // @ts-ignore
-                    window.axe.run({ runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } }, (err: any, results: any) => {
+                    window.axe.configure(customRules);
+                    // @ts-ignore
+                    window.axe.run({
+                        runOnly: { type: 'tag', values: tags },
+                        rules: {
+                            // Explicitly enable rules that might be disabled by default or critical
+                            'duplicate-id': { enabled: true }
+                        }
+                    }, (err: any, results: any) => {
                         if (err) throw err;
                         resolve(results);
                     });
                 });
+            }, { tags: axeTags, customRules: customAxeRules });
+
+            // Calculate Weighted Score
+            let totalDeduction = 0;
+            const failedComponents: string[] = [];
+
+            axeResults.violations.forEach((violation: any) => {
+                const impact = violation.impact; // minor, moderate, serious, critical
+                let points = 0;
+
+                switch (impact) {
+                    case 'critical': points = 5; break;
+                    case 'serious': points = 3; break;
+                    case 'moderate': points = 1; break;
+                    case 'minor': points = 0; break;
+                    default: points = 1;
+                }
+
+                // Cap deduction per violation type to avoid one recurring error tanking the score?
+                // For now, simple sum of all violations (nodes) or just violation types?
+                // Usually score is based on total issues found.
+                // Let's count per violation type occurrence (violation.nodes.length)
+                const occurrences = violation.nodes.length;
+                totalDeduction += (points * occurrences);
+
+                const impactLabel = impact ? `(${impact.charAt(0).toUpperCase()}${impact.slice(1)})` : '';
+                failedComponents.push(`${violation.id} ${impactLabel}`.trim());
             });
 
-            // Calculate score
+            const score = Math.max(0, 100 - totalDeduction);
             const totalViolations = axeResults.violations.length;
-            const score = Math.max(0, Math.min(100, 100 - totalViolations * 5));
-
-            // Map violations to failed components array
-            const failedComponents = axeResults.violations.map((violation) => {
-                const impact = violation.impact
-                    ? `(${violation.impact.charAt(0).toUpperCase()}${violation.impact.slice(1)})`
-                    : '';
-                return `${violation.id} ${impact}`.trim();
-            });
 
             console.log(`[SCAN_WORKER] Analysis complete. Score: ${score}, Violations: ${totalViolations}`);
 

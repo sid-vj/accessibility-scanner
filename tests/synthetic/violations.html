@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- Missing lang attribute -->
+<html>
+<head>
+    <title>Accessibility Violations Test</title>
+    <style>
+        /* Color contrast failure */
+        .low-contrast {
+            color: #999;
+            background-color: #fff;
+        }
+        /* Flashing animation */
+        .flashing {
+            animation: flash 0.5s infinite;
+        }
+        @keyframes flash {
+            0% { opacity: 1; }
+            50% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Improper heading structure -->
+    <h3>Skipped H1 and H2</h3>
+
+    <!-- Missing alt text -->
+    <img src="image.jpg" />
+
+    <!-- Missing form label -->
+    <form>
+        <input type="text" name="username" />
+    </form>
+
+    <!-- Low contrast -->
+    <p class="low-contrast">This text has low contrast.</p>
+
+    <!-- Click event only (not keyboard accessible) -->
+    <div onclick="alert('clicked')">Click me (div)</div>
+
+    <!-- Non-descriptive link -->
+    <a href="#">Click here</a>
+
+    <!-- Invalid semantic tag (using div for button) -->
+    <div role="button">Fake Button (missing tabindex)</div>
+
+    <!-- Flashing content -->
+    <div class="flashing">This is flashing too fast.</div>
+
+    <!-- Duplicate ID -->
+    <div id="duplicate">First</div>
+    <div id="duplicate">Second</div>
+
+</body>
+</html>

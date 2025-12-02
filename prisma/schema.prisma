@@ -35,6 +35,7 @@ model Project {
   domain         String
   githubRepoId   String?      @map("github_repo_id")
   githubRepoName String?      @map("github_repo_name")
+  standards      String[]
   scans          ScanResult[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
@@ -56,6 +57,8 @@ model ScanResult {
   score            Int?     @default(0)
   failedComponents String[]
   reportJson       Json?
+  customId         String?  @unique
+  standards        String[]
   createdAt        DateTime @default(now())
 
   @@map("scan_results")

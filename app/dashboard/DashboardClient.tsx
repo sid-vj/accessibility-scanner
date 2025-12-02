@@ -8,6 +8,8 @@ import { ProjectCreationModal } from "@/components/ProjectCreationModal";
 import { ProjectSummaryCards } from "@/components/ProjectSummaryCards";
 import { GitHubStatusCard } from "@/components/GitHubStatusCard";
 import { Plus, ChevronDown, Folder } from "lucide-react";
+import { ScanResultModal } from "@/components/ScanResultModal";
+import { useRouter } from "next/navigation";
 
 interface Stats {
     totalScans: number;
@@ -25,6 +27,7 @@ interface DashboardClientProps {
 }
 
 export function DashboardClient({ scans, stats, projects: initialProjects, githubConnection, githubClientId }: DashboardClientProps) {
+    const router = useRouter();
     const [projects, setProjects] = useState(initialProjects);
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
@@ -35,12 +38,29 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
     const [isLoading, setIsLoading] = useState(false);
     const [activeScanId, setActiveScanId] = useState<string | null>(null);
 
+    const [isResultModalOpen, setIsResultModalOpen] = useState(false);
+    const [completedScanResult, setCompletedScanResult] = useState<any>(null);
+
     // Initialize selected project
     useEffect(() => {
         if (projects.length > 0 && !selectedProjectId) {
-            setSelectedProjectId(projects[0].id);
+            const savedId = localStorage.getItem('activeProjectId');
+            const projectExists = projects.find(p => p.id === savedId);
+
+            if (savedId && projectExists) {
+                setSelectedProjectId(savedId);
+            } else {
+                setSelectedProjectId(projects[0].id);
+            }
         }
     }, [projects, selectedProjectId]);
+
+    // Save selected project to localStorage
+    useEffect(() => {
+        if (selectedProjectId) {
+            localStorage.setItem('activeProjectId', selectedProjectId);
+        }
+    }, [selectedProjectId]);
 
     const selectedProject = projects.find(p => p.id === selectedProjectId);
 
@@ -74,6 +94,40 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 .catch(err => console.error('Failed to fetch repos', err));
         }
     }, [githubConnection]);
+
+    // Poll for scan completion
+    useEffect(() => {
+        if (!activeScanId) return;
+
+        const interval = setInterval(async () => {
+            try {
+                const res = await fetch(`/api/scan-status?id=${activeScanId}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.status === 'Completed' || data.status === 'Failed') {
+                        setActiveScanId(null);
+                        if (data.status === 'Completed') {
+                            setMessage('✓ Scan completed successfully!');
+                            setCompletedScanResult(data);
+                            setIsResultModalOpen(true);
+                            // Refresh scans list (optional, or rely on parent re-render if data was fetched there)
+                            // Ideally, we should trigger a refresh of the scans list here.
+                            // Since scans are passed as props, we might need to reload the page or fetch scans client-side.
+                            // For now, let's just show the modal. The user can refresh to see history.
+                            // BETTER: Trigger a router refresh to update server components
+                            // window.location.reload(); // Removed: We refresh on modal close now
+                        } else {
+                            setMessage('✗ Scan failed.');
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Error polling scan status:', error);
+            }
+        }, 2000);
+
+        return () => clearInterval(interval);
+    }, [activeScanId]);
 
     const handleProjectCreated = (newProject: any) => {
         setProjects([newProject, ...projects]);
@@ -148,10 +202,6 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
             setIsLoading(false);
         }
     };
-
-
-
-
 
     return (
         <div className="min-h-screen bg-gray-950 text-gray-100">
@@ -441,7 +491,13 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                         </div>
 
                         {/* Scan History Table */}
-                        <ScanHistoryTable scans={projectScans} />
+                        <div className="flex items-center justify-between mb-4">
+                            <h2 className="text-xl font-semibold">Recent Scans</h2>
+                            <a href="/dashboard/history" className="text-sm text-purple-400 hover:text-purple-300 transition-colors">
+                                View All History →
+                            </a>
+                        </div>
+                        <ScanHistoryTable scans={projectScans.slice(0, 5)} />
                     </>
                 )}
             </main>
@@ -450,6 +506,15 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 isOpen={isProjectModalOpen}
                 onClose={() => setIsProjectModalOpen(false)}
                 onProjectCreated={handleProjectCreated}
+            />
+
+            <ScanResultModal
+                isOpen={isResultModalOpen}
+                onClose={() => {
+                    setIsResultModalOpen(false);
+                    router.refresh(); // Refresh server components (history list) when modal closes
+                }}
+                scanResult={completedScanResult}
             />
         </div>
     );

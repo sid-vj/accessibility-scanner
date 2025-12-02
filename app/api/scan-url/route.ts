@@ -2,6 +2,7 @@ import { auth, currentUser } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { runWebComplianceScan } from '@/lib/workers/scan-worker';
+import { generateScanId } from '@/lib/utils/scan-id';
 
 export async function POST(req: Request) {
     const { userId } = await auth();
@@ -30,6 +31,18 @@ export async function POST(req: Request) {
             });
         }
 
+        // Fetch project name for ID generation
+        let projectName = 'unknown';
+        if (projectId) {
+            const project = await prisma.project.findUnique({
+                where: { id: projectId },
+                select: { name: true }
+            });
+            if (project) projectName = project.name;
+        }
+
+        const customId = generateScanId(userId, projectName);
+
         // Create ScanResult record
         const scan = await prisma.scanResult.create({
             data: {
@@ -38,6 +51,7 @@ export async function POST(req: Request) {
                 projectId: projectId || undefined,
                 scanType: 'URL',
                 status: 'Queued',
+                customId,
             },
         });
 

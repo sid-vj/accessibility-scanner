@@ -2,6 +2,7 @@ import { auth, currentUser } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { runRepoComplianceScan } from '@/lib/workers/repo-worker';
+import { generateScanId } from '@/lib/utils/scan-id';
 
 export async function POST(req: Request) {
     const { userId } = await auth();
@@ -80,6 +81,8 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Project is not linked to a GitHub repository' }, { status: 400 });
         }
 
+        const customId = generateScanId(userId, project.name);
+
         // Create ScanResult record
         const scan = await prisma.scanResult.create({
             data: {
@@ -88,6 +91,7 @@ export async function POST(req: Request) {
                 repoName: targetRepoName,
                 scanType: 'GITHUB_REPO',
                 status: 'Queued',
+                customId,
             },
         });
 

@@ -1,5 +1,7 @@
 import { chromium, Page, Browser } from 'playwright';
 import { prisma } from '../prisma';
+import { getAxeTagsForStandards } from '../standards-map';
+import { customAxeRules } from '../axe-custom-rules';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
@@ -81,8 +83,54 @@ export async function runRepoComplianceScan(scanId: string): Promise<void> {
         const results = await crawlAndScan(baseUrl, browser, standards);
 
         // 8. Process Results
+        // 8. Process Results
         const totalViolations = results.reduce((acc, page) => acc + page.violations.length, 0);
-        const score = Math.max(0, 100 - (totalViolations * 2)); // 2 points per violation deduction
+
+        // Calculate Weighted Score across all pages
+        let totalDeduction = 0;
+        results.forEach(page => {
+            page.violations.forEach((violation: any) => {
+                const impact = violation.impact;
+                let points = 0;
+                switch (impact) {
+                    case 'critical': points = 5; break;
+                    case 'serious': points = 3; break;
+                    case 'moderate': points = 1; break;
+                    case 'minor': points = 0; break;
+                    default: points = 1;
+                }
+                // Count occurrences per violation
+                const occurrences = violation.nodes ? violation.nodes.length : 1;
+                totalDeduction += (points * occurrences);
+            });
+        });
+
+        // Normalize score? If many pages, score could easily be 0.
+        // Maybe average score per page? Or just cap at 0.
+        // For repo scan, let's average the page scores or keep it strict.
+        // Let's stick to the previous logic but with weights: strict deduction.
+        // But for 50 pages, 100 - totalDeduction will likely be 0.
+        // Let's calculate average score per page.
+
+        const totalPageScores = results.reduce((acc, page) => {
+            let pageDeduction = 0;
+            page.violations.forEach((v: any) => {
+                const impact = v.impact;
+                let points = 0;
+                switch (impact) {
+                    case 'critical': points = 5; break;
+                    case 'serious': points = 3; break;
+                    case 'moderate': points = 1; break;
+                    case 'minor': points = 0; break;
+                    default: points = 1;
+                }
+                const occurrences = v.nodes ? v.nodes.length : 1;
+                pageDeduction += (points * occurrences);
+            });
+            return acc + Math.max(0, 100 - pageDeduction);
+        }, 0);
+
+        const score = results.length > 0 ? Math.round(totalPageScores / results.length) : 100;
 
         const failedComponents = results.flatMap(r =>
             r.violations.map((v: any) => `${v.id} (${v.impact}) on ${r.url}`)
@@ -249,13 +297,7 @@ async function crawlAndScan(baseUrl: string, browser: Browser, standards: string
     const maxPages = 50; // Safety limit
 
     // Prepare Axe Tags
-    let axeTags = standards.filter(s => ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'section508'].includes(s));
-    if (axeTags.length === 0) axeTags = ['wcag2a', 'wcag2aa', 'section508'];
-
-    // Add ACA/AODA mapping if needed (they map to WCAG usually)
-    if (standards.includes('aca') || standards.includes('aoda')) {
-        if (!axeTags.includes('wcag2aa')) axeTags.push('wcag2aa');
-    }
+    const axeTags = getAxeTagsForStandards(standards);
 
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -281,18 +323,34 @@ async function crawlAndScan(baseUrl: string, browser: Browser, standards: string
             await page.evaluate(axeSource);
 
             // Run Scan
-            const violations = await page.evaluate((tags) => {
+            const violations = await page.evaluate((args) => {
+                const { tags, customRules } = args;
                 return new Promise<any>((resolve) => {
+                    // Hydrate custom rules (convert string to function)
+                    if (customRules && customRules.checks) {
+                        customRules.checks.forEach((check: any) => {
+                            if (check.evaluateAsString) {
+                                check.evaluate = new Function(check.evaluateAsString);
+                                delete check.evaluateAsString;
+                            }
+                        });
+                    }
+
+                    // @ts-ignore
+                    window.axe.configure(customRules);
                     // @ts-ignore
                     window.axe.run({
                         runOnly: { type: 'tag', values: tags },
-                        resultTypes: ['violations']
+                        resultTypes: ['violations'],
+                        rules: {
+                            'duplicate-id': { enabled: true }
+                        }
                     }, (err: any, results: any) => {
                         if (err) throw err;
                         resolve(results.violations);
                     });
                 });
-            }, axeTags);
+            }, { tags: axeTags, customRules: customAxeRules });
 
             results.push({
                 url,

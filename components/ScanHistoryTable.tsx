@@ -13,6 +13,7 @@ interface ScanResult {
     score: number | null;
     failedComponents: string[];
     reportJson: any;
+    customId?: string | null;
     createdAt: Date;
 }
 
@@ -107,7 +108,14 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
                                         className="cursor-pointer hover:bg-gray-800/50 transition-colors"
                                     >
                                         <td className="px-8 py-4 text-sm text-gray-100 max-w-md truncate">
-                                            {scan.repoName || scan.targetUrl || 'Unknown'}
+                                            <div className="flex flex-col">
+                                                <span>{scan.repoName || scan.targetUrl || 'Unknown'}</span>
+                                                {scan.customId && (
+                                                    <span className="text-xs text-gray-500 font-mono mt-0.5">
+                                                        {scan.customId}
+                                                    </span>
+                                                )}
+                                            </div>
                                         </td>
                                         <td className="px-8 py-4">
                                             <span className={`text-2xl font-bold ${getScoreColor(scan.score)}`}>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Accessify AI Benchmark Suite</title>
+    <style>
+        .low-contrast {
+            color: #ccc;
+            background: #fff;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 1. WCAG 2.1 AA Core -->
+    <img src="foo.jpg" /> <!-- Missing Alt -->
+    <input type="text" /> <!-- Missing Label -->
+    <p class="low-contrast">Low Contrast Text</p>
+
+    <!-- 2. Structure (Best Practice) -->
+    <h3>Skipped H1 and H2</h3> <!-- Heading Order -->
+    <div>Content outside landmark</div> <!-- Region -->
+
+    <!-- 3. Interaction (Custom Rule) -->
+    <div onclick="alert('click')">Clickable Div (No Role)</div>
+    <span onclick="doSomething()">Clickable Span (No Role)</span>
+
+    <!-- Valid Interactive Elements (Should PASS) -->
+    <button onclick="submit()">Valid Button</button>
+    <div role="button" tabindex="0" onclick="submit()">Valid ARIA Button</div>
+    <a href="#">Valid Link</a>
+
+    <!-- 4. Legacy/Deprecated -->
+    <div id="duplicate">Dup</div>
+    <div id="duplicate">Dup</div>
+
+</body>
+
+</html>
