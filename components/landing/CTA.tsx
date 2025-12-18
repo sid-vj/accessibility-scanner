@@ -18,7 +18,7 @@ export function CTA() {
                             Ready to ship accessible products?
                         </h2>
                         <p className="text-lg text-slate-500 mb-10">
-                            Join forward-thinking engineering teams building inclusive digital experiences. Start your free trial today.
+                            Join forward-thinking engineering teams building inclusive digital experiences. Get started free today.
                         </p>
 
                         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -26,7 +26,7 @@ export function CTA() {
                                 href="/sign-up"
                                 className="inline-flex items-center gap-2 px-8 py-4 bg-[#0071E3] text-white rounded-lg font-semibold hover:bg-[#0077ED] transition-all shadow-md hover:translate-y-[-1px]"
                             >
-                                Start Free Trial
+                                Get Started Free
                                 <ArrowRight className="w-4 h-4" />
                             </Link>
                             <Link
@@ -38,7 +38,7 @@ export function CTA() {
                         </div>
 
                         <p className="mt-8 text-sm text-slate-400">
-                            No credit card required for 14-day trial.
+                            Free tier includes 2 scans • Up to 10 pages per scan • No credit card required
                         </p>
                     </div>
                 </div>
