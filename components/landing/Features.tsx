@@ -39,20 +39,29 @@ export function Features() {
     return (
         <section className="py-24 bg-slate-50 border-t border-slate-200">
             <div className="container-enterprise">
-                <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
-                    <div className="max-w-2xl">
-                        <h2 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl mb-6">
-                            The complete platform for <br className="hidden md:block" />
-                            web accessibility.
-                        </h2>
-                        <p className="text-lg text-slate-500">
-                            Everything you need to audit, fix, and maintain accessible software at scale.
-                        </p>
-                    </div>
+                <div className="text-center max-w-3xl mx-auto mb-16">
+                    <h2 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl mb-6">
+                        The complete platform for web accessibility.
+                    </h2>
+                    <p className="text-lg text-slate-500 mb-10">
+                        Everything you need to audit, fix, and maintain accessible software at scale.
+                    </p>
 
-                    <a href="/features" className="hidden md:flex items-center gap-2 text-blue-600 font-medium hover:text-blue-700 transition-colors">
-                        Explore all features <ArrowRight className="w-4 h-4" />
-                    </a>
+                    {/* Stats */}
+                    <div className="flex flex-wrap items-center justify-center gap-8 md:gap-16">
+                        <div className="text-center">
+                            <div className="text-3xl font-bold text-blue-600">WCAG 2.2</div>
+                            <div className="text-sm text-slate-500 mt-1">Compliance</div>
+                        </div>
+                        <div className="text-center">
+                            <div className="text-3xl font-bold text-blue-600">100+</div>
+                            <div className="text-sm text-slate-500 mt-1">Accessibility Rules</div>
+                        </div>
+                        <div className="text-center">
+                            <div className="text-3xl font-bold text-blue-600">AI-Powered</div>
+                            <div className="text-sm text-slate-500 mt-1">Fix Suggestions</div>
+                        </div>
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -72,12 +81,6 @@ export function Features() {
                             </p>
                         </div>
                     ))}
-                </div>
-
-                <div className="mt-12 md:hidden text-center">
-                    <a href="/features" className="inline-flex items-center gap-2 text-blue-600 font-medium hover:text-blue-700 transition-colors">
-                        Explore all features <ArrowRight className="w-4 h-4" />
-                    </a>
                 </div>
             </div>
         </section>

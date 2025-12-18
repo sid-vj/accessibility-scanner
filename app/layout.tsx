@@ -11,6 +11,9 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Accessify AI - Accessibility Compliance Scanner",
   description: "Automated WCAG compliance testing for websites and repositories.",
+  icons: {
+    icon: "/aailogo.png",
+  },
 };
 
 import { Header } from "@/components/Header";

@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { UserButton, SignedIn, SignedOut, SignInButton, useUser } from "@clerk/nextjs";
 import { cn } from "@/lib/utils";
@@ -23,15 +24,39 @@ export function Header() {
         ...(isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
     ];
 
+    // Minimal header for waitlist page
+    if (pathname === "/waitlist") {
+        return (
+            <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl transition-all supports-[backdrop-filter]:bg-background/60">
+                <div className="container mx-auto flex h-16 items-center justify-center px-4 sm:px-8">
+                    <Link href="/waitlist" className="flex items-center gap-2 font-semibold text-lg tracking-tight text-[#1D1D1F]">
+                        <div className="relative h-8 w-8 overflow-hidden rounded-lg shadow-sm">
+                            <Image
+                                src="/aailogo.png"
+                                alt="Accessify AI Logo"
+                                fill
+                                className="object-cover"
+                            />
+                        </div>
+                        Accessify AI
+                    </Link>
+                </div>
+            </header>
+        );
+    }
+
     return (
         <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl transition-all supports-[backdrop-filter]:bg-background/60">
             <div className="container mx-auto flex h-16 items-center justify-between px-4 sm:px-8">
                 {/* Logo */}
-                <Link href="/" className="flex items-center gap-2 font-semibold text-lg tracking-tight text-[#1D1D1F]">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
-                            <path fillRule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25Zm4.28 10.28a.75.75 0 0 0 0-1.06l-3-3a.75.75 0 1 0-1.06 1.06l1.72 1.72H8.25a.75.75 0 0 0 0 1.5h5.69l-1.72 1.72a.75.75 0 1 0 1.06 1.06l3-3Z" clipRule="evenodd" />
-                        </svg>
+                <Link href={pathname === "/waitlist" ? "/waitlist" : "/"} className="flex items-center gap-2 font-semibold text-lg tracking-tight text-[#1D1D1F]">
+                    <div className="relative h-8 w-8 overflow-hidden rounded-lg shadow-sm">
+                        <Image
+                            src="/aailogo.png"
+                            alt="Accessify AI Logo"
+                            fill
+                            className="object-cover"
+                        />
                     </div>
                     Accessify AI
                 </Link>
