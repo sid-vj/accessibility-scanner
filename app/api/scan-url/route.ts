@@ -31,6 +31,20 @@ export async function POST(req: Request) {
             });
         }
 
+        // Check Plan Limits
+        const dbUser = await prisma.user.findUnique({ where: { id: userId } });
+        if (dbUser) {
+            const { getPlanLimits } = await import('@/lib/plans'); // Dynamic import to avoid cycles if any, though standard import is fine
+            const limits = getPlanLimits(dbUser.plan);
+
+            if (dbUser.scanCount >= limits.maxScans) {
+                return NextResponse.json(
+                    { error: 'Scan limit reached for your plan.', code: 'LIMIT_REACHED' },
+                    { status: 403 }
+                );
+            }
+        }
+
         // Fetch project name for ID generation
         let projectName = 'unknown';
         if (projectId) {
@@ -53,6 +67,12 @@ export async function POST(req: Request) {
                 status: 'Queued',
                 customId,
             },
+        });
+
+        // Increment scan usage
+        await prisma.user.update({
+            where: { id: userId },
+            data: { scanCount: { increment: 1 } }
         });
 
         // Trigger worker asynchronously (fire and forget)

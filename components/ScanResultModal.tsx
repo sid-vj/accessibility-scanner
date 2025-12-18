@@ -1,7 +1,10 @@
 'use client';
 
-import { X, CheckCircle, AlertTriangle, AlertCircle, Info } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { X, CheckCircle, AlertTriangle, AlertCircle, Info, Wand2 } from 'lucide-react';
 import { ScanErrorDetails } from './ScanErrorDetails';
+import { FixSuggestionModal } from './FixSuggestionModal';
+import { PDFExportButton } from './PDFExportButton';
 import { cn } from "@/lib/utils";
 
 interface ScanResultModalProps {
@@ -11,6 +14,23 @@ interface ScanResultModalProps {
 }
 
 export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModalProps) {
+    const [isFixModalOpen, setIsFixModalOpen] = useState(false);
+
+    // Auto-open fix modal when scan completes with violations
+    useEffect(() => {
+        if (isOpen && scanResult) {
+            const report = scanResult.reportJson;
+            let violations = report?.violations || [];
+            if (report?.pages && Array.isArray(report.pages)) {
+                violations = report.pages.flatMap((p: any) => p.violations || []);
+            }
+
+            if (violations.length > 0) {
+                setIsFixModalOpen(true);
+            }
+        }
+    }, [isOpen, scanResult]);
+
     if (!isOpen || !scanResult) return null;
 
     const report = scanResult.reportJson;
@@ -62,6 +82,14 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                             </div>
                         </div>
                     </div>
+                    <PDFExportButton scanResult={scanResult} />
+                    <button
+                        onClick={() => setIsFixModalOpen(true)}
+                        className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-all shadow-sm hover:shadow-md text-sm font-semibold active:scale-[0.98]"
+                    >
+                        <Wand2 className="w-4 h-4" />
+                        Generate AI Fixes
+                    </button>
                     <button
                         onClick={onClose}
                         className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-gray-600"
@@ -75,6 +103,12 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                     <ScanErrorDetails violations={violations} />
                 </div>
             </div>
-        </div>
+
+            <FixSuggestionModal
+                isOpen={isFixModalOpen}
+                onClose={() => setIsFixModalOpen(false)}
+                violations={violations}
+            />
+        </div >
     );
 }

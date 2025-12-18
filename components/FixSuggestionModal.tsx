@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Zap, CheckCircle, AlertTriangle, Info, ExternalLink, ArrowRight } from 'lucide-react';
 import { getUniqueStandards } from '@/lib/standards-map';
+import { UsageGate } from '@/components/UsageGate';
 
 interface Violation {
     id: string;
@@ -30,21 +31,20 @@ export function FixSuggestionModal({ isOpen, onClose, violations }: FixSuggestio
     const [currentSlide, setCurrentSlide] = useState(0);
     const [copied, setCopied] = useState(false);
 
+    const [showUsageGate, setShowUsageGate] = useState(false);
+
     // Initialize state when modal opens
     useEffect(() => {
         if (isOpen && violations.length > 0) {
             setFixes(violations);
             setCurrentSlide(0);
             setError(null);
+            setShowUsageGate(false);
         }
     }, [isOpen, violations]);
 
-    // Fetch fix for current slide if missing
-    useEffect(() => {
-        if (!isOpen || fixes.length === 0) return;
-
+    const generateFix = () => {
         const currentViolation = fixes[currentSlide];
-        // If we already have a fix or are currently loading one, skip
         if (currentViolation.fix || loadingFix) return;
 
         setLoadingFix(true);
@@ -55,11 +55,17 @@ export function FixSuggestionModal({ isOpen, onClose, violations }: FixSuggestio
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ violations: [currentViolation] }),
         })
-            .then((res) => res.json())
+            .then((res) => {
+                if (res.status === 403) {
+                    setShowUsageGate(true);
+                    throw new Error('LIMIT_REACHED');
+                }
+                return res.json();
+            })
             .then((data) => {
                 if (data.error) {
                     console.error('API Error:', data.error);
-                    // Don't set global error, just maybe log it or show partial error
+                    setError(data.error);
                 } else if (data.fixes && data.fixes.length > 0) {
                     setFixes((prev) => {
                         const newFixes = [...prev];
@@ -69,12 +75,15 @@ export function FixSuggestionModal({ isOpen, onClose, violations }: FixSuggestio
                 }
             })
             .catch((err) => {
-                console.error('Error fetching fix:', err);
+                if (err.message !== 'LIMIT_REACHED') {
+                    console.error('Error fetching fix:', err);
+                    setError('Failed to generate fix. Please try again.');
+                }
             })
             .finally(() => {
                 setLoadingFix(false);
             });
-    }, [currentSlide, isOpen, fixes.length]); // Intentionally omitting 'fixes' content to avoid loops, only length check is safe enough or just currentSlide logic
+    };
 
     if (!isOpen) return null;
 
@@ -110,7 +119,7 @@ export function FixSuggestionModal({ isOpen, onClose, violations }: FixSuggestio
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/20 backdrop-blur-sm p-4 animate-in fade-in duration-200">
             <div className="bg-white border border-black/5 rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-in zoom-in-95 duration-200 ring-1 ring-black/5">
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-black/5 bg-white/50 backdrop-blur-sm">
@@ -263,11 +272,34 @@ export function FixSuggestionModal({ isOpen, onClose, violations }: FixSuggestio
                                                 </div>
                                             </div>
                                         ) : (
-                                            !loadingFix && (
-                                                <div className="text-center text-muted-foreground py-10">
-                                                    Waiting to generate fix...
+                                            <div className="flex flex-col items-center justify-center h-full space-y-4 p-8 text-center">
+                                                <div className="bg-blue-50 p-4 rounded-full">
+                                                    <Zap className="w-8 h-8 text-blue-600" />
                                                 </div>
-                                            )
+                                                <div>
+                                                    <h3 className="font-semibold text-foreground">Generate AI Fix</h3>
+                                                    <p className="text-sm text-muted-foreground max-w-xs mt-1">
+                                                        Use 1 AI Credit to analyze this violation and generate a code solution.
+                                                    </p>
+                                                </div>
+                                                <button
+                                                    onClick={() => generateFix()}
+                                                    disabled={loadingFix}
+                                                    className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
+                                                >
+                                                    {loadingFix ? (
+                                                        <>
+                                                            <Zap className="w-4 h-4 animate-pulse" />
+                                                            Generating...
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Zap className="w-4 h-4" />
+                                                            Generate Fix (1 Credit)
+                                                        </>
+                                                    )}
+                                                </button>
+                                            </div>
                                         )}
                                     </div>
                                 </div>

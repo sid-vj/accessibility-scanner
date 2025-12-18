@@ -17,6 +17,10 @@ model User {
   isEmailVerified        Boolean  @default(false)
   hasCompletedOnboarding Boolean  @default(false)
   plan                   String   @default("Free")
+  scanCount              Int      @default(0)
+  fixCount               Int      @default(0)
+  billingPeriodEnd       DateTime?
+
   githubAccessToken      String?
   
   // Profile Fields

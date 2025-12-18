@@ -1,0 +1,85 @@
+"use client";
+
+import { Scan, ShieldCheck, Zap, FileCode, Layers, BarChart3, ArrowRight } from "lucide-react";
+
+const features = [
+    {
+        title: "Automated Scanning",
+        description: "Continuous compliance monitoring for every deployment. Auto-detects WCAG violations.",
+        icon: Scan,
+    },
+    {
+        title: "Compliance Standards",
+        description: "Built-in rule sets for WCAG 2.1, 2.2, Section 508, ACA, and AODA.",
+        icon: ShieldCheck,
+    },
+    {
+        title: "Intelligent Fixes",
+        description: "AI-powered remediation suggestions that developers can drop directly into the codebase.",
+        icon: Zap,
+    },
+    {
+        title: "CI/CD Integration",
+        description: "Block failing builds before they reach production. Fits seamlessly into GitHub Actions.",
+        icon: FileCode,
+    },
+    {
+        title: "Enterprise Scale",
+        description: "Designed for monorepos and micro-frontends. Scan thousands of pages in minutes.",
+        icon: Layers,
+    },
+    {
+        title: "Audit & Reporting",
+        description: "Generate boardroom-ready PDF reports and track compliance trends over time.",
+        icon: BarChart3,
+    }
+];
+
+export function Features() {
+    return (
+        <section className="py-24 bg-slate-50 border-t border-slate-200">
+            <div className="container-enterprise">
+                <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+                    <div className="max-w-2xl">
+                        <h2 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl mb-6">
+                            The complete platform for <br className="hidden md:block" />
+                            web accessibility.
+                        </h2>
+                        <p className="text-lg text-slate-500">
+                            Everything you need to audit, fix, and maintain accessible software at scale.
+                        </p>
+                    </div>
+
+                    <a href="/features" className="hidden md:flex items-center gap-2 text-blue-600 font-medium hover:text-blue-700 transition-colors">
+                        Explore all features <ArrowRight className="w-4 h-4" />
+                    </a>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {features.map((feature, index) => (
+                        <div
+                            key={index}
+                            className="group bg-white rounded-xl p-8 border border-slate-200 shadow-sm transition-all hover:shadow-md hover:border-blue-200"
+                        >
+                            <div className="w-12 h-12 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 mb-6 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                                <feature.icon className="w-6 h-6" />
+                            </div>
+                            <h3 className="text-xl font-bold text-[#0F172A] mb-3">
+                                {feature.title}
+                            </h3>
+                            <p className="text-slate-500 leading-relaxed text-sm">
+                                {feature.description}
+                            </p>
+                        </div>
+                    ))}
+                </div>
+
+                <div className="mt-12 md:hidden text-center">
+                    <a href="/features" className="inline-flex items-center gap-2 text-blue-600 font-medium hover:text-blue-700 transition-colors">
+                        Explore all features <ArrowRight className="w-4 h-4" />
+                    </a>
+                </div>
+            </div>
+        </section>
+    );
+}

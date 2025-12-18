@@ -11,9 +11,9 @@ export function ProjectSummaryCards({ latestScan }: ProjectSummaryCardsProps) {
         return (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
                 {['Critical', 'Serious', 'Moderate', 'Minor'].map((level) => (
-                    <div key={level} className="bg-gray-900 border border-gray-800 rounded-xl p-6 flex flex-col items-center justify-center text-center opacity-50">
-                        <span className="text-3xl font-bold text-gray-600 mb-2">--</span>
-                        <span className="text-sm text-gray-500 uppercase tracking-wider font-medium">{level} Issues</span>
+                    <div key={level} className="glass-card rounded-2xl p-6 flex flex-col items-center justify-center text-center opacity-60 border border-black/5 shadow-sm">
+                        <span className="text-3xl font-bold text-muted-foreground/30 mb-2">--</span>
+                        <span className="text-sm text-muted-foreground/50 uppercase tracking-wider font-medium">{level} Issues</span>
                     </div>
                 ))}
             </div>

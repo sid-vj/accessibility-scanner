@@ -15,6 +15,7 @@ export function Header() {
     const isAdmin = user?.primaryEmailAddress?.emailAddress === 'siddarth.vijayanand.7@gmail.com';
 
     const navLinks = [
+        { href: "/pricing", label: "Pricing" },
         { href: "/dashboard", label: "Dashboard" },
         { href: "/dashboard/history", label: "History" },
         { href: "/contact", label: "Contact" },
@@ -85,6 +86,36 @@ export function Header() {
             {isMobileMenuOpen && (
                 <div className="md:hidden border-t border-gray-100 bg-white/95 backdrop-blur-xl absolute w-full left-0 shadow-lg animate-in slide-in-from-top-5">
                     <nav className="flex flex-col p-4 space-y-4">
+                        <Link
+                            href="/features"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className={cn(
+                                "text-base font-medium px-4 py-3 rounded-lg transition-colors hover:bg-gray-50",
+                                pathname === "/features" ? "text-blue-600 bg-blue-50" : "text-gray-600"
+                            )}
+                        >
+                            Features
+                        </Link>
+                        <Link
+                            href="/how-it-works"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className={cn(
+                                "text-base font-medium px-4 py-3 rounded-lg transition-colors hover:bg-gray-50",
+                                pathname === "/how-it-works" ? "text-blue-600 bg-blue-50" : "text-gray-600"
+                            )}
+                        >
+                            How it Works
+                        </Link>
+                        <Link
+                            href="/pricing"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className={cn(
+                                "text-base font-medium px-4 py-3 rounded-lg transition-colors hover:bg-gray-50",
+                                pathname === "/pricing" ? "text-blue-600 bg-blue-50" : "text-gray-600"
+                            )}
+                        >
+                            Pricing
+                        </Link>
                         {navLinks.map((link) => (
                             <Link
                                 key={link.href}

@@ -1,42 +1,45 @@
 @import "tailwindcss";
 
 :root {
-    /* macOS Light Theme Palette - Enforced */
-    --background: #F5F5F7;
-    /* Soft cool gray */
-    --foreground: #1D1D1F;
-    /* Deep charcoal, not pure black */
+    /* Enterprise Palette - Confidence & Clarity */
+    --background: #ffffff;
+    --foreground: #0F172A;
+    /* Slate 900 */
 
-    --card: rgba(255, 255, 255, 0.7);
-    --card-foreground: #1D1D1F;
+    --card: #ffffff;
+    --card-foreground: #0F172A;
 
-    --popover: rgba(255, 255, 255, 0.8);
-    --popover-foreground: #1D1D1F;
+    --popover: #ffffff;
+    --popover-foreground: #0F172A;
 
     --primary: #0071E3;
-    /* Apple Blue */
-    --primary-foreground: #FFFFFF;
+    /* Trustworthy Blue */
+    --primary-foreground: #ffffff;
 
-    --secondary: #E8E8ED;
-    /* Light gray for secondary elements */
-    --secondary-foreground: #1D1D1F;
+    --secondary: #F1F5F9;
+    /* Slate 100 */
+    --secondary-foreground: #0F172A;
 
-    --muted: #F5F5F7;
-    --muted-foreground: #86868B;
-    /* Cool gray text */
+    --muted: #F8FAFC;
+    /* Slate 50 */
+    --muted-foreground: #64748B;
+    /* Slate 500 */
 
-    --accent: #0071E3;
-    --accent-foreground: #FFFFFF;
+    --accent: #E0F2FE;
+    /* Sky 100 */
+    --accent-foreground: #0284C7;
+    /* Sky 600 */
 
-    --destructive: #FF3B30;
-    --destructive-foreground: #FFFFFF;
+    --destructive: #EF4444;
+    --destructive-foreground: #ffffff;
 
-    --border: rgba(0, 0, 0, 0.08);
-    /* Subtle border */
-    --input: rgba(0, 0, 0, 0.05);
+    --border: #E2E8F0;
+    /* Slate 200 */
+    --input: #E2E8F0;
     --ring: #0071E3;
 
-    --radius: 1rem;
+    --radius: 0.5rem;
+    /* Standard, professional radius */
 }
 
 @theme inline {
@@ -62,7 +65,13 @@
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
-    --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+    /* Enterprise Shadows */
+    --shadow-subtle: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-card: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+    --shadow-elevated: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05);
 }
 
 body {
@@ -70,41 +79,40 @@ body {
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    background-image: radial-gradient(circle at 50% 0%, rgba(0, 113, 227, 0.08) 0%, transparent 70%);
-    min-height: 100vh;
 }
 
-/* Glassmorphism Utilities - Light Mode Only */
-.glass {
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    /* More defined border */
-    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
-    /* Slightly stronger bottom border for depth */
+/* Base Utilities */
+.container-enterprise {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 2rem;
 }
 
-.glass-card {
-    background: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid rgba(0, 0, 0, 0.1);
-    /* Defined border */
-    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02);
+.text-balance {
+    text-wrap: balance;
 }
 
-.glass-input {
-    background: rgba(255, 255, 255, 0.6);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(0, 0, 0, 0.12);
-    /* Defined border for inputs */
-    transition: all 0.2s ease;
+/* Animations - Subtle & Professional */
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
-.glass-input:focus {
-    background: rgba(255, 255, 255, 0.95);
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
-    outline: none;
+.animate-enter {
+    animation: fade-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.delay-100 {
+    animation-delay: 100ms;
+}
+
+.delay-200 {
+    animation-delay: 200ms;
 }

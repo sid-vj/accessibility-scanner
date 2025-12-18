@@ -101,7 +101,9 @@ export async function runWebComplianceScan(scanId: string): Promise<void> {
                 // Usually score is based on total issues found.
                 // Let's count per violation type occurrence (violation.nodes.length)
                 const occurrences = violation.nodes.length;
-                totalDeduction += (points * occurrences);
+                // Cap deduction per violation type to avoid one recurring error tanking the score
+                const deduction = Math.min(20, points * occurrences);
+                totalDeduction += deduction;
 
                 const impactLabel = impact ? `(${impact.charAt(0).toUpperCase()}${impact.slice(1)})` : '';
                 failedComponents.push(`${violation.id} ${impactLabel}`.trim());

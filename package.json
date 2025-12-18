@@ -20,6 +20,8 @@
     "cheerio": "^1.1.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "jspdf": "^3.0.4",
+    "jspdf-autotable": "^5.0.2",
     "lucide-react": "^0.554.0",
     "mime-types": "^3.0.2",
     "next": "16.0.3",
@@ -29,6 +31,7 @@
     "react-dom": "19.2.0",
     "react-hook-form": "^7.67.0",
     "recharts": "^3.5.1",
+    "svix": "^1.82.0",
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
