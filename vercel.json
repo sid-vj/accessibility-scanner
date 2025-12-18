@@ -1,0 +1,35 @@
+{
+    "rewrites": [
+        {
+            "source": "/",
+            "destination": "/waitlist"
+        }
+    ],
+    "redirects": [
+        {
+            "source": "/dashboard",
+            "destination": "/waitlist",
+            "permanent": false
+        },
+        {
+            "source": "/pricing",
+            "destination": "/waitlist",
+            "permanent": false
+        },
+        {
+            "source": "/profile",
+            "destination": "/waitlist",
+            "permanent": false
+        },
+        {
+            "source": "/sign-up",
+            "destination": "/waitlist",
+            "permanent": false
+        },
+        {
+            "source": "/sign-in",
+            "destination": "/waitlist",
+            "permanent": false
+        }
+    ]
+}
