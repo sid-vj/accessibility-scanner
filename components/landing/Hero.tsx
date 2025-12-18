@@ -27,21 +27,25 @@ export function Hero() {
                     </p>
 
                     {/* CTAs */}
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
-                        <Link
-                            href="/sign-up"
-                            className="inline-flex items-center gap-2 px-8 py-4 bg-[#0071E3] text-white rounded-lg font-semibold hover:bg-[#0077ED] transition-colors shadow-sm hover:shadow-md"
-                        >
-                            Get Started for Free
-                            <ArrowRight className="w-4 h-4" />
-                        </Link>
-                        <p className="text-xs text-slate-500 mt-2 font-medium">No credit card required</p>
-                        <Link
-                            href="/contact"
-                            className="inline-flex items-center gap-2 px-8 py-4 bg-white text-[#0F172A] border border-slate-200 rounded-lg font-semibold hover:bg-slate-50 transition-colors shadow-sm"
-                        >
-                            Book a Demo
-                        </Link>
+                    <div className="flex flex-col items-center gap-4 mb-16">
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                            <Link
+                                href="/sign-up"
+                                className="inline-flex items-center gap-2 px-8 py-4 bg-[#0071E3] text-white rounded-lg font-semibold hover:bg-[#0077ED] transition-colors shadow-sm hover:shadow-md"
+                            >
+                                Get Started for Free
+                                <ArrowRight className="w-4 h-4" />
+                            </Link>
+                            <Link
+                                href="/contact"
+                                className="inline-flex items-center gap-2 px-8 py-4 bg-white text-[#0F172A] border border-slate-200 rounded-lg font-semibold hover:bg-slate-50 transition-colors shadow-sm"
+                            >
+                                Book a Demo
+                            </Link>
+                        </div>
+                        <p className="text-sm text-slate-400 font-medium">
+                            Free tier: 2 scans • 10 pages per scan • No credit card
+                        </p>
                     </div>
 
                     {/* Trust Signals */}
