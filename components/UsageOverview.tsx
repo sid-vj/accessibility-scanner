@@ -1,27 +1,32 @@
 import { Zap, Scan, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { getPlanLimits } from "@/lib/plans";
+import { getPlanLimits, isAdminEmail } from "@/lib/plans";
 
 interface UsageOverviewProps {
     planName: string;
     scanCount: number;
     fixCount: number;
+    userEmail?: string;
 }
 
-export function UsageOverview({ planName, scanCount, fixCount }: UsageOverviewProps) {
-    const limits = getPlanLimits(planName);
+export function UsageOverview({ planName, scanCount, fixCount, userEmail }: UsageOverviewProps) {
+    const limits = getPlanLimits(planName, userEmail);
     const isFree = planName === 'Free';
+    const isAdmin = isAdminEmail(userEmail);
+    const isUnlimited = limits.maxScans === Infinity;
 
-    // Calculate percentages, capped at 100
-    const scanPercentage = Math.min((scanCount / limits.maxScans) * 100, 100);
-    const fixPercentage = Math.min((fixCount / limits.maxFixes) * 100, 100);
+    // Calculate percentages, capped at 100 (no progress bar for unlimited)
+    const scanPercentage = isUnlimited ? 0 : Math.min((scanCount / limits.maxScans) * 100, 100);
+    const fixPercentage = isUnlimited ? 0 : Math.min((fixCount / limits.maxFixes) * 100, 100);
 
     return (
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
             <div className="flex items-center justify-between mb-6">
                 <div>
                     <h2 className="text-lg font-bold text-slate-900">Plan Usage</h2>
-                    <p className="text-sm text-slate-500">Current Plan: <span className="font-medium text-blue-600">{planName}</span></p>
+                    <p className="text-sm text-slate-500">
+                        Current Plan: <span className="font-medium text-blue-600">{isAdmin ? 'Admin (Unlimited)' : planName}</span>
+                    </p>
                 </div>
                 {(isFree || scanPercentage > 80 || fixPercentage > 80) && (
                     <Link
@@ -43,7 +48,7 @@ export function UsageOverview({ planName, scanCount, fixCount }: UsageOverviewPr
                             <span className="text-sm font-medium text-slate-700">Scans Run</span>
                         </div>
                         <span className="text-xs font-medium text-slate-500">
-                            {scanCount} / {limits.maxScans === 10000 ? 'Unlimited' : limits.maxScans}
+                            {scanCount} / {isUnlimited ? 'Unlimited' : limits.maxScans}
                         </span>
                     </div>
                     <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
@@ -63,7 +68,7 @@ export function UsageOverview({ planName, scanCount, fixCount }: UsageOverviewPr
                             <span className="text-sm font-medium text-slate-700">AI Fixes Generated</span>
                         </div>
                         <span className="text-xs font-medium text-slate-500">
-                            {fixCount} / {limits.maxFixes === 10000 ? 'Unlimited' : limits.maxFixes}
+                            {fixCount} / {isUnlimited ? 'Unlimited' : limits.maxFixes}
                         </span>
                     </div>
                     <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">

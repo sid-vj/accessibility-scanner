@@ -73,9 +73,23 @@ model ScanResult {
   customId         String?  @unique
   standards        String[]
   tokenLogs        TokenLog[]
+  manualChecklist  ManualChecklist?
   createdAt        DateTime @default(now())
 
   @@map("scan_results")
+}
+
+model ManualChecklist {
+  id            String   @id @default(cuid())
+  scanId        String   @unique @map("scan_id")
+  scan          ScanResult @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  checklistData Json     // Stores all checkbox states
+  notes         String?  // Optional notes from the tester
+  completedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("manual_checklists")
 }
 
 model GitHubConnection {
@@ -115,4 +129,14 @@ model ContactForm {
   updatedAt DateTime @updatedAt
 
   @@map("contact_forms")
+}
+
+model Waitlist {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  company   String?
+  createdAt DateTime @default(now())
+
+  @@map("waitlist")
 }

@@ -36,6 +36,7 @@ export default async function ProfilePage() {
                             planName={user.plan}
                             scanCount={user.scanCount}
                             fixCount={user.fixCount}
+                            userEmail={user.email}
                         />
 
                         {/* Subscription Management Card */}

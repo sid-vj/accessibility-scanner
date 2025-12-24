@@ -9,6 +9,11 @@ export default async function Dashboard() {
         return <div>Please sign in</div>;
     }
 
+    // Fetch user details for admin check
+    const user = await prisma.user.findUnique({
+        where: { id: userId },
+    });
+
     // Fetch user's projects
     const projects = await prisma.project.findMany({
         where: { userId },
@@ -53,5 +58,5 @@ export default async function Dashboard() {
         where: { userId },
     });
 
-    return <DashboardClient scans={scans} stats={stats} projects={projects} githubConnection={githubConnection} githubClientId={process.env.GITHUB_CLIENT_ID} />;
+    return <DashboardClient scans={scans} stats={stats} projects={projects} githubConnection={githubConnection} githubClientId={process.env.GITHUB_CLIENT_ID} userEmail={user?.email} />;
 }

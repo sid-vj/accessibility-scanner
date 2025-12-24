@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { ScanErrorDetails } from './ScanErrorDetails';
 import { FixSuggestionModal } from './FixSuggestionModal';
 import { cn } from "@/lib/utils";
-import { ChevronDown, AlertCircle, Wand2 } from "lucide-react";
+import { ChevronDown, AlertCircle, Wand2, ClipboardCheck } from "lucide-react";
 
 interface ScanResult {
     id: string;
@@ -16,6 +16,7 @@ interface ScanResult {
     failedComponents: string[];
     reportJson: any;
     customId?: string | null;
+    manualChecklist?: { completedAt: Date | null } | null;
     createdAt: Date;
 }
 
@@ -122,12 +123,20 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
                                             </span>
                                         </td>
                                         <td className="px-8 py-5">
-                                            <span className={cn(
-                                                "px-3 py-1 rounded-full text-xs font-medium border shadow-sm",
-                                                getStatusColor(scan.status)
-                                            )}>
-                                                {scan.status}
-                                            </span>
+                                            <div className="flex items-center gap-2">
+                                                <span className={cn(
+                                                    "px-3 py-1 rounded-full text-xs font-medium border shadow-sm",
+                                                    getStatusColor(scan.status)
+                                                )}>
+                                                    {scan.status}
+                                                </span>
+                                                {scan.manualChecklist?.completedAt && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-full text-xs font-medium border border-emerald-200">
+                                                        <ClipboardCheck className="w-3 h-3" />
+                                                        Verified
+                                                    </span>
+                                                )}
+                                            </div>
                                         </td>
                                         <td className="px-8 py-5 text-sm text-muted-foreground">
                                             {formatDate(scan.createdAt)}

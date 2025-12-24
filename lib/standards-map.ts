@@ -1,7 +1,16 @@
 
 export function getStandardLabel(tag: string): string | null {
-    if (tag.includes('wcag2a') || tag.includes('wcag21a') || tag.includes('wcag2aa') || tag.includes('wcag21aa')) {
+    // WCAG 2.2 specific tags
+    if (tag.includes('wcag22')) {
+        return 'WCAG 2.2';
+    }
+    // WCAG 2.1 specific tags
+    if (tag.includes('wcag21')) {
         return 'WCAG 2.1';
+    }
+    // WCAG 2.0 tags (base level)
+    if (tag.includes('wcag2a') || tag.includes('wcag2aa')) {
+        return 'WCAG 2.0';
     }
     if (tag === 'section508') {
         return 'Section 508';
@@ -9,10 +18,6 @@ export function getStandardLabel(tag: string): string | null {
     if (tag === 'best-practice') {
         return 'Best Practice';
     }
-    // Add mappings for ACA/AODA if specific tags are used, 
-    // otherwise they often map to WCAG in Axe, so we might not distinguish them solely by tag 
-    // unless we track the *requested* standards. 
-    // But for now, mapping the Axe tags is the goal.
     return null;
 }
 
@@ -28,21 +33,28 @@ export function getUniqueStandards(tags: string[]): string[] {
 }
 
 /**
- * Maps high-level standards (e.g. 'WCAG 2.1', 'Section 508') to specific Axe-core tags.
+ * Maps high-level standards (e.g. 'WCAG 2.1', 'WCAG 2.2', 'Section 508') to specific Axe-core tags.
  * Ensures 'best-practice' is included for structural checks.
  */
 export function getAxeTagsForStandards(standards: string[]): string[] {
     const tags = new Set<string>();
 
-    // Default baseline if nothing provided
+    // Default baseline if nothing provided - include all WCAG versions
     if (!standards || standards.length === 0) {
-        return ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
+        return ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
     }
 
     standards.forEach(std => {
         const s = std.toLowerCase();
 
-        if (s.includes('wcag')) {
+        // Handle WCAG versions
+        if (s.includes('wcag22') || s.includes('wcag 2.2') || s === 'wcag2.2') {
+            tags.add('wcag2a');
+            tags.add('wcag2aa');
+            tags.add('wcag21a');
+            tags.add('wcag21aa');
+            tags.add('wcag22aa');
+        } else if (s.includes('wcag21') || s.includes('wcag 2.1') || s === 'wcag2.1' || s.includes('wcag')) {
             tags.add('wcag2a');
             tags.add('wcag2aa');
             tags.add('wcag21a');
@@ -56,17 +68,11 @@ export function getAxeTagsForStandards(standards: string[]): string[] {
         if (s === 'best-practice' || s === 'best-practices') {
             tags.add('best-practice');
         }
-
-        // ACA and AODA generally map to WCAG 2.0/2.1 AA
-        if (s === 'aca' || s === 'aoda') {
-            tags.add('wcag2a');
-            tags.add('wcag2aa');
-        }
     });
 
     // Always include best-practice for structural rules (landmarks, headings)
-    // unless explicitly excluded (which we don't support yet)
     tags.add('best-practice');
 
     return Array.from(tags);
 }
+

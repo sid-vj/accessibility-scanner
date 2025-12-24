@@ -45,7 +45,7 @@ export async function runWebComplianceScan(scanId: string): Promise<void> {
             // Determine tags based on scan settings (or default)
             const standards = scan.standards && scan.standards.length > 0
                 ? scan.standards
-                : ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'section508'];
+                : ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'section508'];
 
             const axeTags = getAxeTagsForStandards(standards);
             console.log(`[SCAN_WORKER] Using Axe tags: ${axeTags.join(', ')}`);

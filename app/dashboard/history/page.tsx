@@ -14,6 +14,11 @@ export default async function HistoryPage() {
         where: { userId },
         orderBy: { createdAt: 'desc' },
         take: 100,
+        include: {
+            manualChecklist: {
+                select: { completedAt: true }
+            }
+        }
     });
 
     return <HistoryClient scans={scans} />;

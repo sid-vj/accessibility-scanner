@@ -31,7 +31,6 @@ export default function OnboardingProjectPage() {
             if (response.ok) {
                 router.push('/dashboard');
             } else {
-                // Handle specific error messages
                 if (response.status === 409 || data.error?.includes('already exists')) {
                     setError('A project with this domain already exists. Please use a different domain.');
                 } else {
@@ -47,26 +46,26 @@ export default function OnboardingProjectPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4">
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
             <div className="max-w-md w-full space-y-8">
                 <div className="text-center">
-                    <h1 className="text-3xl font-bold text-white mb-2">Create Your First Project 🚀</h1>
-                    <p className="text-gray-400">Set up your first website to start scanning for accessibility.</p>
+                    <h1 className="text-3xl font-bold text-[#0F172A] mb-2">Create Your First Project 🚀</h1>
+                    <p className="text-slate-500">Set up your first website to start scanning for accessibility.</p>
                 </div>
 
-                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8 shadow-xl">
+                <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
                     {error && (
-                        <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-3">
-                            <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                            <p className="text-sm text-red-400">{error}</p>
+                        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
+                            <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                            <p className="text-sm text-red-600">{error}</p>
                         </div>
                     )}
 
                     <form onSubmit={handleSubmit} className="space-y-6">
                         {/* Project Name */}
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                                <Layout className="w-4 h-4 text-purple-400" />
+                            <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                                <Layout className="w-4 h-4 text-blue-600" />
                                 Project Name
                             </label>
                             <input
@@ -74,15 +73,15 @@ export default function OnboardingProjectPage() {
                                 required
                                 value={formData.name}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                className="w-full bg-gray-950 border border-gray-800 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all"
+                                className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all"
                                 placeholder="My Main Website"
                             />
                         </div>
 
                         {/* Domain */}
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                                <Globe className="w-4 h-4 text-purple-400" />
+                            <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                                <Globe className="w-4 h-4 text-blue-600" />
                                 Website URL
                             </label>
                             <input
@@ -91,23 +90,23 @@ export default function OnboardingProjectPage() {
                                 value={formData.domain}
                                 onChange={(e) => {
                                     setFormData({ ...formData, domain: e.target.value });
-                                    setError(''); // Clear error when user types
+                                    setError('');
                                 }}
-                                className="w-full bg-gray-950 border border-gray-800 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all"
+                                className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all"
                                 placeholder="https://example.com"
                             />
                         </div>
 
                         {/* Description (Optional) */}
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                                <FileText className="w-4 h-4 text-purple-400" />
+                            <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                                <FileText className="w-4 h-4 text-blue-600" />
                                 Description (Optional)
                             </label>
                             <textarea
                                 value={formData.description}
                                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                                className="w-full bg-gray-950 border border-gray-800 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all min-h-[100px]"
+                                className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all min-h-[100px] resize-none"
                                 placeholder="Brief description of this project..."
                             />
                         </div>
@@ -115,7 +114,7 @@ export default function OnboardingProjectPage() {
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-3 rounded-lg transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full bg-[#0071E3] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-lg transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                         >
                             {isLoading ? (
                                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

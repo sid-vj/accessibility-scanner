@@ -39,19 +39,19 @@ export default function OnboardingProfilePage() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4">
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
             <div className="max-w-md w-full space-y-8">
                 <div className="text-center">
-                    <h1 className="text-3xl font-bold text-white mb-2">Welcome to AccessiCheck! 👋</h1>
-                    <p className="text-gray-400">Let's get to know you better to personalize your experience.</p>
+                    <h1 className="text-3xl font-bold text-[#0F172A] mb-2">Welcome to Accessify AI! 👋</h1>
+                    <p className="text-slate-500">Let's get to know you better to personalize your experience.</p>
                 </div>
 
-                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8 shadow-xl">
+                <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
                     <form onSubmit={handleSubmit} className="space-y-6">
                         {/* Name */}
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                                <User className="w-4 h-4 text-purple-400" />
+                            <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                                <User className="w-4 h-4 text-blue-600" />
                                 Full Name
                             </label>
                             <input
@@ -59,15 +59,15 @@ export default function OnboardingProfilePage() {
                                 required
                                 value={formData.name}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                className="w-full bg-gray-950 border border-gray-800 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all"
+                                className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all"
                                 placeholder="John Doe"
                             />
                         </div>
 
                         {/* Company */}
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                                <Building2 className="w-4 h-4 text-purple-400" />
+                            <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                                <Building2 className="w-4 h-4 text-blue-600" />
                                 Company Name
                             </label>
                             <input
@@ -75,22 +75,22 @@ export default function OnboardingProfilePage() {
                                 required
                                 value={formData.company}
                                 onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                                className="w-full bg-gray-950 border border-gray-800 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all"
+                                className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all"
                                 placeholder="Acme Inc."
                             />
                         </div>
 
                         {/* Industry */}
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                                <Briefcase className="w-4 h-4 text-purple-400" />
+                            <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                                <Briefcase className="w-4 h-4 text-blue-600" />
                                 Industry
                             </label>
                             <select
                                 required
                                 value={formData.industry}
                                 onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
-                                className="w-full bg-gray-950 border border-gray-800 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all appearance-none"
+                                className="w-full bg-white border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all appearance-none"
                             >
                                 <option value="" disabled>Select your industry</option>
                                 <option value="SaaS">SaaS / Technology</option>
@@ -106,7 +106,7 @@ export default function OnboardingProfilePage() {
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-3 rounded-lg transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full bg-[#0071E3] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-lg transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                         >
                             {isLoading ? (
                                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

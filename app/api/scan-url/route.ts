@@ -35,7 +35,7 @@ export async function POST(req: Request) {
         const dbUser = await prisma.user.findUnique({ where: { id: userId } });
         if (dbUser) {
             const { getPlanLimits } = await import('@/lib/plans'); // Dynamic import to avoid cycles if any, though standard import is fine
-            const limits = getPlanLimits(dbUser.plan);
+            const limits = getPlanLimits(dbUser.plan, dbUser.email);
 
             if (dbUser.scanCount >= limits.maxScans) {
                 return NextResponse.json(

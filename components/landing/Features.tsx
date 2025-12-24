@@ -1,6 +1,6 @@
 "use client";
 
-import { Scan, ShieldCheck, Zap, FileCode, Layers, BarChart3, ArrowRight } from "lucide-react";
+import { Scan, ShieldCheck, Zap, FileCode, Layers, BarChart3, ArrowRight, ClipboardCheck } from "lucide-react";
 
 const features = [
     {
@@ -9,8 +9,13 @@ const features = [
         icon: Scan,
     },
     {
+        title: "Manual Testing Suite",
+        description: "Semi-automated checklist for keyboard navigation, screen reader testing, and assistive tech validation.",
+        icon: ClipboardCheck,
+    },
+    {
         title: "Compliance Standards",
-        description: "Built-in rule sets for WCAG 2.1, 2.2, Section 508, ACA, and AODA.",
+        description: "Built-in rule sets for WCAG 2.1, 2.2, and Section 508.",
         icon: ShieldCheck,
     },
     {
@@ -22,11 +27,6 @@ const features = [
         title: "CI/CD Integration",
         description: "Block failing builds before they reach production. Fits seamlessly into GitHub Actions.",
         icon: FileCode,
-    },
-    {
-        title: "Enterprise Scale",
-        description: "Designed for monorepos and micro-frontends. Scan thousands of pages in minutes.",
-        icon: Layers,
     },
     {
         title: "Audit & Reporting",

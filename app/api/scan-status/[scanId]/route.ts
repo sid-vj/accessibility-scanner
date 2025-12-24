@@ -22,10 +22,13 @@ export async function GET(
                 id: true,
                 userId: true,
                 targetUrl: true,
+                repoName: true,
                 scanType: true,
                 status: true,
                 score: true,
                 failedComponents: true,
+                reportJson: true,
+                customId: true,
                 createdAt: true,
             },
         });

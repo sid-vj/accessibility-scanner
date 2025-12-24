@@ -1,3 +1,8 @@
+// Admin emails with unlimited access
+export const ADMIN_EMAILS = [
+    'venturelyft@gmail.com',
+];
+
 export const PLANS = {
     Free: {
         name: 'Free',
@@ -31,10 +36,25 @@ export const PLANS = {
 
 export type PlanType = keyof typeof PLANS;
 
-export function getPlanLimits(planName: string) {
+// Check if an email is an admin email (unlimited access)
+export function isAdminEmail(email?: string | null): boolean {
+    if (!email) return false;
+    return ADMIN_EMAILS.includes(email.toLowerCase());
+}
+
+export function getPlanLimits(planName: string, userEmail?: string | null) {
+    // Admin users get unlimited limits
+    if (isAdminEmail(userEmail)) {
+        return {
+            maxScans: Infinity,
+            maxFixes: Infinity
+        };
+    }
+
     const plan = PLANS[planName as PlanType] || PLANS.Free;
     return {
         maxScans: plan.maxScans,
         maxFixes: plan.maxFixes
     };
 }
+

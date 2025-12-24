@@ -13,7 +13,7 @@ export function HowItWorks() {
         {
             number: "02",
             title: "Scan",
-            description: "Our engine performs a deep compliance audit against WCAG 2.1, 2.2, and ACA standards.",
+            description: "Our engine performs a deep compliance audit against WCAG 2.1, 2.2, and Section 508 standards.",
             icon: Search
         },
         {

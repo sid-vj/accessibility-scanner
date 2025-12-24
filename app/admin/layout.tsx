@@ -1,6 +1,7 @@
 import { AdminSidebar } from '@/components/admin-sidebar'
 import { currentUser } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
+import { isAdminEmail } from '@/lib/plans'
 
 export default async function AdminLayout({
     children,
@@ -10,7 +11,7 @@ export default async function AdminLayout({
     const user = await currentUser()
     const email = user?.emailAddresses[0]?.emailAddress
 
-    if (email !== 'siddarth.vijayanand.7@gmail.com') {
+    if (!isAdminEmail(email)) {
         redirect('/dashboard')
     }
 

@@ -10,6 +10,8 @@ import { Plus, ChevronDown, Folder, Globe, Github, RefreshCw } from "lucide-reac
 import { ScanResultModal } from "@/components/ScanResultModal";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { isAdminEmail } from "@/lib/plans";
+import Link from "next/link";
 
 interface Stats {
     totalScans: number;
@@ -24,9 +26,11 @@ interface DashboardClientProps {
     projects: any[];
     githubConnection: any;
     githubClientId?: string;
+    userEmail?: string;
 }
 
-export function DashboardClient({ scans, stats, projects: initialProjects, githubConnection, githubClientId }: DashboardClientProps) {
+export function DashboardClient({ scans, stats, projects: initialProjects, githubConnection, githubClientId, userEmail }: DashboardClientProps) {
+    const isAdmin = isAdminEmail(userEmail);
     const router = useRouter();
     const [projects, setProjects] = useState(initialProjects);
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
@@ -37,9 +41,11 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
     const [message, setMessage] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [activeScanId, setActiveScanId] = useState<string | null>(null);
+    const [activeScanUrl, setActiveScanUrl] = useState<string>('');
 
     const [isResultModalOpen, setIsResultModalOpen] = useState(false);
     const [completedScanResult, setCompletedScanResult] = useState<any>(null);
+    const [localScans, setLocalScans] = useState(scans);
 
     // Initialize selected project
     useEffect(() => {
@@ -66,7 +72,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
 
     // Filter scans for selected project
     const projectScans = selectedProjectId
-        ? scans.filter(s => s.projectId === selectedProjectId)
+        ? localScans.filter(s => s.projectId === selectedProjectId)
         : [];
 
     const [scanMode, setScanMode] = useState<'url' | 'repo'>('url');
@@ -101,7 +107,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
 
         const interval = setInterval(async () => {
             try {
-                const res = await fetch(`/api/scan-status?id=${activeScanId}`);
+                const res = await fetch(`/api/scan-status/${activeScanId}`);
                 if (res.ok) {
                     const data = await res.json();
                     if (data.status === 'Completed' || data.status === 'Failed') {
@@ -149,6 +155,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 const data = await res.json();
                 setMessage('✓ Repo Scan queued successfully!');
                 setActiveScanId(data.scanId);
+                setActiveScanUrl(`https://github.com/${selectedRepoName}`);
             } else {
                 setMessage('✗ Failed to queue Repo scan.');
             }
@@ -184,6 +191,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 const data = await res.json();
                 setMessage('✓ URL Scan queued successfully!');
                 setActiveScanId(data.scanId);
+                setActiveScanUrl(url);
                 setUrl('');
             } else {
                 setMessage('✗ Failed to queue URL scan.');
@@ -201,6 +209,14 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
             <div className="glass border-b border-border/40 sticky top-16 z-40">
                 <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
                     <div className="flex items-center gap-4">
+                        {isAdmin && (
+                            <Link
+                                href="/admin/waitlist"
+                                className="text-sm font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors border border-blue-200"
+                            >
+                                Waitlist Admin
+                            </Link>
+                        )}
                         <div className="relative">
                             <button
                                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
@@ -308,6 +324,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                         {activeScanId && (
                             <ScanProgressCard
                                 scanId={activeScanId}
+                                targetUrl={activeScanUrl}
                                 onComplete={() => setActiveScanId(null)}
                             />
                         )}
@@ -354,12 +371,11 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                                         <Globe className="w-4 h-4 text-primary" />
                                         Compliance Standards
                                     </label>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                         {[
-                                            { id: 'wcag21', label: 'WCAG 2.1', desc: 'Web Content Accessibility Guidelines', required: true },
+                                            { id: 'wcag21', label: 'WCAG 2.1', desc: 'Web Content Accessibility Guidelines 2.1', required: true },
+                                            { id: 'wcag22', label: 'WCAG 2.2', desc: 'Latest WCAG Standard (2023)', required: false },
                                             { id: 'section508', label: 'Section 508', desc: 'US Federal Procurement', required: false },
-                                            { id: 'aca', label: 'ACA', desc: 'Accessible Canada Act', required: false },
-                                            { id: 'aoda', label: 'AODA', desc: 'Ontario Disability Act', required: false },
                                         ].map((std) => (
                                             <label
                                                 key={std.id}
@@ -522,7 +538,10 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 isOpen={isResultModalOpen}
                 onClose={() => {
                     setIsResultModalOpen(false);
-                    router.refresh();
+                    // Add the completed scan to local state instead of full refresh
+                    if (completedScanResult) {
+                        setLocalScans(prev => [completedScanResult, ...prev.filter(s => s.id !== completedScanResult.id)]);
+                    }
                 }}
                 scanResult={completedScanResult}
             />

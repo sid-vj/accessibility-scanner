@@ -5,14 +5,36 @@ import { useState } from "react";
 
 export function WaitlistHero() {
     const [email, setEmail] = useState("");
+    const [name, setName] = useState("");
+    const [company, setCompany] = useState("");
     const [submitted, setSubmitted] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
-    // Using a generic form action, user should replace with their own
     const handleSubmit = async (e: React.FormEvent) => {
-        // This is a client-side only simulation if no backend URL is provided yet
-        // In reality, this form would post to Formspree or similar
-        // e.preventDefault(); 
-        // setSubmitted(true);
+        e.preventDefault();
+        setLoading(true);
+        setError(null);
+
+        try {
+            const res = await fetch('/api/waitlist', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, company }),
+            });
+
+            if (res.ok) {
+                setSubmitted(true);
+            } else if (res.status === 409) {
+                setSubmitted(true); // Treat duplicate as success for UX
+            } else {
+                throw new Error('Something went wrong. Please try again.');
+            }
+        } catch (err) {
+            setError('Failed to join waitlist. Please try again.');
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -40,24 +62,30 @@ export function WaitlistHero() {
                     {/* Waitlist Form */}
                     <div className="max-w-md mx-auto mb-16">
                         {submitted ? (
-                            <div className="p-6 bg-green-50 rounded-xl border border-green-100 text-center">
+                            <div className="p-6 bg-green-50 rounded-xl border border-green-100 text-center animate-in fade-in zoom-in-95 duration-300">
+                                <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <CheckCircle2 className="w-6 h-6 text-green-600" />
+                                </div>
                                 <h3 className="text-lg font-semibold text-green-800 mb-2">You're on the list!</h3>
-                                <p className="text-green-600">We'll let you know as soon as spots open up.</p>
+                                <p className="text-green-600">We'll let you know as soon as spots open up for early access.</p>
                             </div>
                         ) : (
                             <form
-                                action="https://formsubmit.co/siddarth.vijayanand.7@gmail.com"
-                                method="POST"
+                                onSubmit={handleSubmit}
                                 className="flex flex-col gap-4 p-6 bg-white rounded-2xl shadow-xl border border-slate-100"
                             >
-                                <input type="hidden" name="_subject" value="New Waitlist Signup" />
-                                <input type="hidden" name="_captcha" value="false" />
+                                {error && (
+                                    <div className="p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100">
+                                        {error}
+                                    </div>
+                                )}
                                 <div className="text-left">
                                     <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
                                     <input
                                         type="text"
-                                        name="name"
                                         id="name"
+                                        value={name}
+                                        onChange={(e) => setName(e.target.value)}
                                         required
                                         className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
                                         placeholder="Jane Doe"
@@ -67,8 +95,9 @@ export function WaitlistHero() {
                                     <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1">Work Email</label>
                                     <input
                                         type="email"
-                                        name="email"
                                         id="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
                                         required
                                         className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
                                         placeholder="jane@company.com"
@@ -78,8 +107,9 @@ export function WaitlistHero() {
                                     <label htmlFor="company" className="block text-sm font-medium text-slate-700 mb-1">Company (Optional)</label>
                                     <input
                                         type="text"
-                                        name="company"
                                         id="company"
+                                        value={company}
+                                        onChange={(e) => setCompany(e.target.value)}
                                         className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
                                         placeholder="Acme Inc."
                                     />
@@ -87,10 +117,11 @@ export function WaitlistHero() {
 
                                 <button
                                     type="submit"
-                                    className="w-full mt-2 inline-flex items-center justify-center gap-2 px-8 py-4 bg-[#0071E3] text-white rounded-lg font-semibold hover:bg-[#0077ED] transition-colors shadow-sm hover:shadow-md"
+                                    disabled={loading}
+                                    className="w-full mt-2 inline-flex items-center justify-center gap-2 px-8 py-4 bg-[#0071E3] text-white rounded-lg font-semibold hover:bg-[#0077ED] transition-colors shadow-sm hover:shadow-md disabled:opacity-70 disabled:cursor-not-allowed"
                                 >
-                                    Join the Waitlist
-                                    <ArrowRight className="w-4 h-4" />
+                                    {loading ? 'Joining...' : 'Join the Waitlist'}
+                                    {!loading && <ArrowRight className="w-4 h-4" />}
                                 </button>
                             </form>
                         )}

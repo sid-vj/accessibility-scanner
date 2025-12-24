@@ -62,7 +62,7 @@ export async function POST(req: Request) {
         const dbUser = await prisma.user.findUnique({ where: { id: userId } });
         if (dbUser) {
             const { getPlanLimits } = await import('@/lib/plans');
-            const limits = getPlanLimits(dbUser.plan);
+            const limits = getPlanLimits(dbUser.plan, dbUser.email);
 
             // Approximate check: if current count + requested count > limit
             // For now, we just check if they are already at limit
