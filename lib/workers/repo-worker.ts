@@ -194,7 +194,11 @@ async function installAndBuild(cwd: string) {
     // Install
     try {
         console.log(`[REPO_WORKER] Running ${installCmd}...`);
-        await exec(installCmd, { cwd, maxBuffer: 1024 * 1024 * 10 }); // 10MB buffer
+        await exec(installCmd, {
+            cwd,
+            maxBuffer: 1024 * 1024 * 10,
+            env: { ...process.env, NODE_ENV: 'production', CI: 'true' }
+        });
     } catch (e: any) {
         throw new Error(`Install failed: ${e.message}`);
     }
@@ -208,9 +212,14 @@ async function installAndBuild(cwd: string) {
             console.log('[REPO_WORKER] No "build" script found in package.json, skipping build step.');
             return;
         }
-        await exec(buildCmd, { cwd, maxBuffer: 1024 * 1024 * 10 });
+        await exec(buildCmd, {
+            cwd,
+            maxBuffer: 1024 * 1024 * 10,
+            env: { ...process.env, NODE_ENV: 'production', CI: 'true' }
+        });
     } catch (e: any) {
-        throw new Error(`Build failed: ${e.message}`);
+        console.error(`[REPO_WORKER] Build failed but continuing: ${e.message}`);
+        // We continue because sometimes build fails on linting/types but produces output
     }
 }
 

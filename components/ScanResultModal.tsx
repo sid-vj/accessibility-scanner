@@ -507,26 +507,41 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                     {activeTab === 'checklist' && (
                         <div className="p-6">
                             {/* Auto-test banner */}
-                            <div className="flex items-center justify-between mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100">
+                            {/* Auto-test banner */}
+                            <div className={cn(
+                                "flex items-center justify-between mb-6 p-4 rounded-xl border",
+                                scanResult.targetUrl
+                                    ? "bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-100"
+                                    : "bg-gray-50 border-gray-200"
+                            )}>
                                 <div className="flex items-center gap-3">
-                                    <div className="p-2 bg-blue-100 rounded-lg">
-                                        <Bot className="w-5 h-5 text-blue-600" />
+                                    <div className={cn("p-2 rounded-lg", scanResult.targetUrl ? "bg-blue-100" : "bg-gray-200")}>
+                                        <Bot className={cn("w-5 h-5", scanResult.targetUrl ? "text-blue-600" : "text-gray-500")} />
                                     </div>
                                     <div>
-                                        <p className="font-medium text-blue-900">
-                                            {autoTestScore !== null
-                                                ? `Automated pre-check: ${autoTestScore}% score`
-                                                : 'Run automated tests to pre-fill results'}
+                                        <p className={cn("font-medium", scanResult.targetUrl ? "text-blue-900" : "text-gray-700")}>
+                                            {scanResult.targetUrl
+                                                ? (autoTestScore !== null
+                                                    ? `Automated pre-check: ${autoTestScore}% score`
+                                                    : 'Run automated tests to pre-fill results')
+                                                : "Automated tests unavailable for Repo scans"}
                                         </p>
-                                        <p className="text-sm text-blue-600/70">
-                                            {completedItems} of {totalItems} items verified
+                                        <p className={cn("text-sm", scanResult.targetUrl ? "text-blue-600/70" : "text-gray-500")}>
+                                            {scanResult.targetUrl
+                                                ? `${completedItems} of ${totalItems} items verified`
+                                                : "Automated verification is only available for live website URL scans."}
                                         </p>
                                     </div>
                                 </div>
                                 <button
                                     onClick={runAutomatedTests}
-                                    disabled={runningAutoTests}
-                                    className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50"
+                                    disabled={runningAutoTests || !scanResult.targetUrl}
+                                    className={cn(
+                                        "inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors text-sm",
+                                        scanResult.targetUrl
+                                            ? "bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+                                            : "bg-gray-200 text-gray-500 cursor-not-allowed"
+                                    )}
                                 >
                                     {runningAutoTests ? (
                                         <>
@@ -536,7 +551,9 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                                     ) : (
                                         <>
                                             <Zap className="w-4 h-4" />
-                                            {autoTestScore !== null ? 'Re-run' : 'Run Tests'}
+                                            {scanResult.targetUrl
+                                                ? (autoTestScore !== null ? 'Re-run' : 'Run Tests')
+                                                : 'Not Available'}
                                         </>
                                     )}
                                 </button>
