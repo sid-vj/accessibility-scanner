@@ -10,8 +10,7 @@ import { Plus, ChevronDown, Folder, Globe, Github, RefreshCw } from "lucide-reac
 import { ScanResultModal } from "@/components/ScanResultModal";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { isAdminEmail } from "@/lib/plans";
-import Link from "next/link";
+import { useProject } from "@/lib/contexts/ProjectContext";
 
 interface Stats {
     totalScans: number;
@@ -30,12 +29,20 @@ interface DashboardClientProps {
 }
 
 export function DashboardClient({ scans, stats, projects: initialProjects, githubConnection, githubClientId, userEmail }: DashboardClientProps) {
-    const isAdmin = isAdminEmail(userEmail);
+    const { projects: contextProjects, selectedProjectId, selectedProject, refreshProjects, setSelectedProjectId } = useProject();
+
+    const handleProjectCreated = async (newProject: any) => {
+        await refreshProjects();
+        setSelectedProjectId(newProject.id);
+    };
+
+    // Use context projects if available, otherwise fallback (though context should be primary)
+    const projects = contextProjects.length > 0 ? contextProjects : initialProjects;
+
     const router = useRouter();
-    const [projects, setProjects] = useState(initialProjects);
-    const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-    const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    // Removed local state: projects, selectedProjectId, isProjectModalOpen, isDropdownOpen
+
+    const [isProjectModalOpen, setIsProjectModalOpen] = useState(false); // Kept for empty state button
 
     const [url, setUrl] = useState('');
     const [message, setMessage] = useState('');
@@ -47,28 +54,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
     const [completedScanResult, setCompletedScanResult] = useState<any>(null);
     const [localScans, setLocalScans] = useState(scans);
 
-    // Initialize selected project
-    useEffect(() => {
-        if (projects.length > 0 && !selectedProjectId) {
-            const savedId = localStorage.getItem('activeProjectId');
-            const projectExists = projects.find(p => p.id === savedId);
-
-            if (savedId && projectExists) {
-                setSelectedProjectId(savedId);
-            } else {
-                setSelectedProjectId(projects[0].id);
-            }
-        }
-    }, [projects, selectedProjectId]);
-
-    // Save selected project to localStorage
-    useEffect(() => {
-        if (selectedProjectId) {
-            localStorage.setItem('activeProjectId', selectedProjectId);
-        }
-    }, [selectedProjectId]);
-
-    const selectedProject = projects.find(p => p.id === selectedProjectId);
+    // Removed useEffects for local storage and selection init as they are in context
 
     // Filter scans for selected project
     const projectScans = selectedProjectId
@@ -129,10 +115,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
         return () => clearInterval(interval);
     }, [activeScanId]);
 
-    const handleProjectCreated = (newProject: any) => {
-        setProjects([newProject, ...projects]);
-        setSelectedProjectId(newProject.id);
-    };
+    // Removed handleProjectCreated as global selector handles it or context refreshes
 
     const handleRepoScan = async () => {
         if (!selectedRepoId) return;
@@ -205,83 +188,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
 
     return (
         <div className="min-h-screen pb-12">
-            {/* Project Header */}
-            <div className="glass border-b border-border/40 sticky top-16 z-40">
-                <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-                    <div className="flex items-center gap-4">
-                        {isAdmin && (
-                            <Link
-                                href="/admin/waitlist"
-                                className="text-sm font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors border border-blue-200"
-                            >
-                                Waitlist Admin
-                            </Link>
-                        )}
-                        <div className="relative">
-                            <button
-                                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                className="flex items-center gap-2 px-4 py-2 bg-background/50 hover:bg-background/80 rounded-lg transition-all shadow-sm border border-border/50 backdrop-blur-md"
-                            >
-                                <Folder className="w-4 h-4 text-primary" />
-                                <span className="font-medium text-sm text-foreground">
-                                    {selectedProject ? selectedProject.name : 'Select Project'}
-                                </span>
-                                <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
-                            </button>
-
-                            {isDropdownOpen && (
-                                <>
-                                    <div
-                                        className="fixed inset-0 z-[9998] bg-transparent"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setIsDropdownOpen(false);
-                                        }}
-                                    />
-                                    <div className="absolute top-full left-0 mt-2 w-64 bg-white/95 backdrop-blur-xl rounded-xl overflow-hidden z-[9999] animate-in fade-in zoom-in-95 duration-200 border border-black/10 shadow-2xl ring-1 ring-black/5">
-                                        <div className="p-2 max-h-96 overflow-y-auto">
-                                            {projects.map(project => (
-                                                <button
-                                                    key={project.id}
-                                                    onClick={(e) => {
-                                                        e.preventDefault();
-                                                        e.stopPropagation();
-                                                        setSelectedProjectId(project.id);
-                                                        setIsDropdownOpen(false);
-                                                    }}
-                                                    className={cn(
-                                                        "w-full text-left px-4 py-2 rounded-lg text-sm transition-colors flex items-center justify-between",
-                                                        selectedProjectId === project.id
-                                                            ? "bg-primary/10 text-primary"
-                                                            : "hover:bg-muted text-foreground"
-                                                    )}
-                                                >
-                                                    <span className="truncate">{project.name}</span>
-                                                    {selectedProjectId === project.id && (
-                                                        <div className="w-2 h-2 rounded-full bg-primary flex-shrink-0 ml-2" />
-                                                    )}
-                                                </button>
-                                            ))}
-                                            <div className="h-px bg-border my-2" />
-                                            <button
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    e.stopPropagation();
-                                                    setIsDropdownOpen(false);
-                                                    setTimeout(() => setIsProjectModalOpen(true), 0);
-                                                }}
-                                                className="w-full text-left px-4 py-2 rounded-lg text-sm hover:bg-muted text-primary flex items-center gap-2 cursor-pointer font-medium"
-                                            >
-                                                <Plus className="w-4 h-4" /> Create New Project
-                                            </button>
-                                        </div>
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </div>
+            {/* Removed Project Header (sub-header) entirely */}
 
             <main className="max-w-7xl mx-auto px-6 py-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                 {/* Message Banner */}

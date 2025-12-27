@@ -18,6 +18,7 @@ export const metadata: Metadata = {
 
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { ProjectProvider } from "@/lib/contexts/ProjectContext";
 
 export default function RootLayout({
   children,
@@ -29,12 +30,15 @@ export default function RootLayout({
       <html lang="en">
         <body
           className={`${inter.variable} font-sans antialiased flex flex-col min-h-screen`}
+          suppressHydrationWarning={true}
         >
-          <Header />
-          <main className="flex-grow">
-            {children}
-          </main>
-          <Footer />
+          <ProjectProvider>
+            <Header />
+            <main className="flex-grow">
+              {children}
+            </main>
+            <Footer />
+          </ProjectProvider>
         </body>
       </html>
     </ClerkProvider>
