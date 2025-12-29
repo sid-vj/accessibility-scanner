@@ -12,8 +12,10 @@ async function test() {
         // Log all categories
         const categories = ['wcag22', 'assistiveTech', 'contentFocus', 'screenReader'];
         categories.forEach(cat => {
+            // @ts-ignore
             if (report.categories[cat]) {
                 console.log(`\n=== ${cat.toUpperCase()} ===`);
+                // @ts-ignore
                 console.log(JSON.stringify(report.categories[cat], null, 2));
             }
         });

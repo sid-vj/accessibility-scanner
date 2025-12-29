@@ -1,20 +1,23 @@
-
 import { Suspense } from "react";
 import { ContactForm } from "./ContactForm";
 
 export default function ContactPage() {
     return (
-        <div className="min-h-screen bg-[#F5F5F7] py-12">
-            <div className="container mx-auto max-w-2xl px-4">
-                <div className="mb-8 text-center">
-                    <h1 className="text-3xl font-bold text-[#1D1D1F]">Contact Us</h1>
-                    <p className="mt-2 text-gray-500">We'd love to hear from you. Send us a message and we'll respond as soon as possible.</p>
-                </div>
+        <div className="min-h-screen bg-[#F5F5F7] py-24">
+            <div className="container mx-auto px-4">
+                <div className="max-w-2xl mx-auto">
+                    <div className="mb-12 text-center">
+                        <h1 className="text-4xl font-bold tracking-tight text-[#1D1D1F] sm:text-5xl mb-4">Contact Us</h1>
+                        <p className="text-lg text-slate-500">
+                            Have questions? Send us a message and we'll respond as soon as possible.
+                        </p>
+                    </div>
 
-                <div className="glass-card rounded-2xl p-8">
-                    <Suspense fallback={<div>Loading form...</div>}>
-                        <ContactForm />
-                    </Suspense>
+                    <div className="bg-white rounded-3xl shadow-sm border border-slate-200/60 p-8 sm:p-12">
+                        <Suspense fallback={<div className="h-96 animate-pulse bg-slate-50 rounded-lg"></div>}>
+                            <ContactForm />
+                        </Suspense>
+                    </div>
                 </div>
             </div>
         </div>

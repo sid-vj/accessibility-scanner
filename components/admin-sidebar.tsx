@@ -10,7 +10,8 @@ import {
     BarChart3,
     Settings,
     LogOut,
-    FileText
+    FileText,
+    MessageSquare
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SignOutButton } from '@clerk/nextjs'
@@ -40,6 +41,11 @@ const sidebarItems = [
         title: 'Settings',
         href: '/admin/settings',
         icon: Settings,
+    },
+    {
+        title: 'Contacts',
+        href: '/admin/contacts',
+        icon: MessageSquare,
     },
 ]
 

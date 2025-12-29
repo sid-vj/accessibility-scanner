@@ -2,6 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { COST_PER_AI_FIX, TOKENS_PER_FIX } from '@/lib/cost-constants';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
@@ -146,6 +147,16 @@ Provide a JSON response with:
             await prisma.user.update({
                 where: { id: userId },
                 data: { fixCount: { increment: successfulFixesCount } }
+            });
+
+            // Log Token Usage
+            await prisma.tokenLog.create({
+                data: {
+                    userId: userId,
+                    tokens: TOKENS_PER_FIX * successfulFixesCount,
+                    cost: COST_PER_AI_FIX * successfulFixesCount,
+                    model: 'gemini-2.5-flash-lite'
+                }
             });
         }
 

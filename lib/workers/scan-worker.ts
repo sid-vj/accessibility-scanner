@@ -4,6 +4,7 @@ import { getAxeTagsForStandards } from '../standards-map';
 import { customAxeRules } from '../axe-custom-rules';
 import * as fs from 'fs';
 import * as path from 'path';
+import { COST_PER_PAGE_SCAN } from '../cost-constants';
 
 /**
  * Run a web compliance scan using Playwright and Axe-Core
@@ -123,6 +124,17 @@ export async function runWebComplianceScan(scanId: string): Promise<void> {
                     failedComponents: failedComponents,
                     reportJson: axeResults as any, // Store full Axe results
                 },
+            });
+
+            // Log Token Usage (Cost Calculation)
+            await prisma.tokenLog.create({
+                data: {
+                    userId: scan.userId,
+                    scanId: scan.id,
+                    tokens: 0, // Web Scans don't use LLM tokens directly yet
+                    cost: COST_PER_PAGE_SCAN,
+                    model: 'web-crawler'
+                }
             });
 
             console.log(`[SCAN_WORKER] Scan ${scanId} completed successfully`);

@@ -164,6 +164,10 @@ model ContactForm {
   id        String   @id @default(cuid())
   name      String
   email     String
+  company   String?
+  phone     String?
+  jobTitle  String?
+  inquiryType String?
   message   String
   status    String   @default("New") // 'New', 'Read', 'Replied'
   createdAt DateTime @default(now())

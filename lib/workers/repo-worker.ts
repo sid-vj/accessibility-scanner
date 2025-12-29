@@ -10,6 +10,7 @@ import * as http from 'http';
 import * as net from 'net';
 import * as mime from 'mime-types';
 import { promisify } from 'util';
+import { COST_PER_PAGE_SCAN } from '../cost-constants';
 
 const exec = promisify(child_process.exec);
 
@@ -151,6 +152,17 @@ export async function runRepoComplianceScan(scanId: string): Promise<void> {
                     totalViolations,
                     standards
                 } as any
+            }
+        });
+
+        // Log Token Usage (Cost Calculation)
+        await prisma.tokenLog.create({
+            data: {
+                userId: scan.userId,
+                scanId: scan.id,
+                tokens: 0,
+                cost: COST_PER_PAGE_SCAN * results.length, // Cost based on number of pages scanned
+                model: 'repo-crawler'
             }
         });
 

@@ -1,10 +1,21 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
+
+type ContactFormData = {
+    name: string;
+    email: string;
+    company: string;
+    phone: string;
+    jobTitle: string;
+    inquiryType: string;
+    message: string;
+    scanId?: string;
+    project?: string;
+};
 
 export function ContactForm() {
     const searchParams = useSearchParams();
@@ -14,10 +25,14 @@ export function ContactForm() {
     const [isLoading, setIsLoading] = useState(false);
     const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-    const { register, handleSubmit, setValue } = useForm({
+    const { register, handleSubmit, setValue, formState: { errors } } = useForm<ContactFormData>({
         defaultValues: {
             name: "",
             email: "",
+            company: "",
+            phone: "",
+            jobTitle: "",
+            inquiryType: "General",
             message: "",
             scanId: scanId || "",
             project: project || "",
@@ -29,7 +44,7 @@ export function ContactForm() {
         if (project) setValue("project", project);
     }, [scanId, project, setValue]);
 
-    const onSubmit = async (data: any) => {
+    const onSubmit = async (data: ContactFormData) => {
         setIsLoading(true);
         setMessage(null);
 
@@ -42,7 +57,7 @@ export function ContactForm() {
 
             if (!res.ok) throw new Error("Failed to send message");
 
-            setMessage({ type: "success", text: "Message sent successfully. We'll get back to you soon." });
+            setMessage({ type: "success", text: "Message sent successfully. We'll get back to you shortly." });
         } catch (error) {
             setMessage({ type: "error", text: "Something went wrong. Please try again." });
         } finally {
@@ -63,33 +78,73 @@ export function ContactForm() {
 
             <div className="grid gap-6 md:grid-cols-2">
                 <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Name</label>
-                    <input {...register("name", { required: true })} className="glass-input w-full rounded-lg px-4 py-2" placeholder="Jane Doe" />
+                    <label className="text-sm font-medium text-slate-700">Full Name <span className="text-red-500">*</span></label>
+                    <input {...register("name", { required: "Name is required" })} className={cn("glass-input w-full rounded-lg px-4 py-2.5 bg-slate-50 border-transparent focus:bg-white transition-all", errors.name && "border-red-300 ring-1 ring-red-300")} placeholder="Jane Doe" />
+                    {errors.name && <p className="text-xs text-red-500">{errors.name.message}</p>}
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Email</label>
-                    <input {...register("email", { required: true })} type="email" className="glass-input w-full rounded-lg px-4 py-2" placeholder="jane@example.com" />
+                    <label className="text-sm font-medium text-slate-700">Work Email <span className="text-red-500">*</span></label>
+                    <input {...register("email", { required: "Email is required", pattern: { value: /^\S+@\S+$/i, message: "Invalid email" } })} type="email" className={cn("glass-input w-full rounded-lg px-4 py-2.5 bg-slate-50 border-transparent focus:bg-white transition-all", errors.email && "border-red-300 ring-1 ring-red-300")} placeholder="jane@company.com" />
+                    {errors.email && <p className="text-xs text-red-500">{errors.email.message}</p>}
+                </div>
+
+                <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-700">Company Name</label>
+                    <input {...register("company")} className="glass-input w-full rounded-lg px-4 py-2.5 bg-slate-50 border-transparent focus:bg-white transition-all" placeholder="Acme Inc." />
+                </div>
+
+                <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-700">Job Title</label>
+                    <input {...register("jobTitle")} className="glass-input w-full rounded-lg px-4 py-2.5 bg-slate-50 border-transparent focus:bg-white transition-all" placeholder="Product Manager" />
+                </div>
+
+                <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-700">Phone Number</label>
+                    <input {...register("phone")} className="glass-input w-full rounded-lg px-4 py-2.5 bg-slate-50 border-transparent focus:bg-white transition-all" placeholder="+1 (555) 000-0000" />
+                </div>
+
+                <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-700">Inquiry Type</label>
+                    <select {...register("inquiryType")} className="glass-input w-full rounded-lg px-4 py-2.5 bg-slate-50 border-transparent focus:bg-white transition-all">
+                        <option value="General">General Inquiry</option>
+                        <option value="Sales">Enterprise Sales</option>
+                        <option value="Support">Technical Support</option>
+                        <option value="Billing">Billing Question</option>
+                        <option value="Partnership">Partnership</option>
+                    </select>
                 </div>
             </div>
 
             <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">Reference Scan ID (Optional)</label>
-                <input {...register("scanId")} className="glass-input w-full rounded-lg px-4 py-2 placeholder-muted-foreground/50" placeholder="e.g. user-project-date-id" />
+                <label className="text-sm font-medium text-slate-700">Message <span className="text-red-500">*</span></label>
+                <textarea {...register("message", { required: "Message is required" })} rows={5} className={cn("glass-input w-full rounded-lg px-4 py-2.5 bg-slate-50 border-transparent focus:bg-white transition-all", errors.message && "border-red-300 ring-1 ring-red-300")} placeholder="How can we help you?" />
+                {errors.message && <p className="text-xs text-red-500">{errors.message.message}</p>}
             </div>
 
-            <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">Message</label>
-                <textarea {...register("message", { required: true })} rows={5} className="glass-input w-full rounded-lg px-4 py-2" placeholder="How can we help you?" />
-            </div>
+            {(scanId || project) && (
+                <div className="p-4 bg-blue-50 rounded-lg text-sm text-blue-700 flex items-center gap-2">
+                    <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>Including context from scan <strong>{scanId}</strong></span>
+                </div>
+            )}
 
-            <div className="flex justify-end">
+            <div className="flex justify-end pt-4">
                 <button
                     type="submit"
                     disabled={isLoading}
-                    className="rounded-lg bg-[#0071E3] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#0077ED] hover:shadow-md disabled:opacity-50"
+                    className="w-full sm:w-auto rounded-lg bg-[#0F172A] px-8 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-slate-800 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                    {isLoading ? "Sending..." : "Send Message"}
+                    {isLoading ? (
+                        <>
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                            Sending...
+                        </>
+                    ) : (
+                        "Send Message"
+                    )}
                 </button>
             </div>
         </form>
