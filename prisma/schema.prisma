@@ -37,7 +37,48 @@ model User {
   githubConnection       GitHubConnection?
   tokenLogs              TokenLog[]
 
+  subscription   Subscription?
+  payments       Payment[]
+
   @@map("users")
+}
+
+model Subscription {
+  id              String   @id @default(cuid())
+  userId          String   @unique @map("user_id")
+  user            User     @relation(fields: [userId], references: [id])
+  paypalSubId     String   @unique @map("paypal_sub_id")
+  status          String   // ACTIVE, SUSPENDED, CANCELLED, EXPIRED
+  planId          String   // References internal plan ID (STARTER, PRO)
+  currentPeriodEnd DateTime @map("current_period_end")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("subscriptions")
+}
+
+model Payment {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  user            User     @relation(fields: [userId], references: [id])
+  paypalOrderId   String   @unique @map("paypal_order_id")
+  amount          Float
+  currency        String   @default("USD")
+  status          String   // COMPLETED, FAILED, REFUNDED
+  createdAt       DateTime @default(now())
+
+  @@map("payments")
+}
+
+model WebhookEvent {
+  id              String   @id @default(cuid())
+  paypalEventId   String   @unique @map("paypal_event_id")
+  eventType       String   // PAYMENT.SALE.COMPLETED, etc.
+  payload         Json
+  processed       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@map("webhook_events")
 }
 
 model Project {

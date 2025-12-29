@@ -14,16 +14,16 @@ export const PLANS = {
     Starter: {
         name: 'Starter',
         price: '$29',
-        maxScans: 5,
+        maxScans: 10,
         maxFixes: 50,
-        features: ['5 Repository Scans / mo', '50 AI Fix Generations / mo', 'Max 20 pages per scan', 'Standard Web Report', 'Email Support']
+        features: ['10 Repository Scans / mo', '50 AI Fix Generations / mo', 'Max 20 pages per scan', 'Standard Web Report', 'Email Support']
     },
     Pro: {
         name: 'Pro',
         price: '$79',
-        maxScans: 20,
+        maxScans: 30,
         maxFixes: 500,
-        features: ['20 Repository Scans / mo', '500 AI Fix Generations / mo', 'Max 100 pages per scan', 'PDF Report Export (Resellable)', 'Priority Scan Queue', 'Priority Support']
+        features: ['30 Repository Scans / mo', '500 AI Fix Generations / mo', 'Max 100 pages per scan', 'PDF Report Export (Resellable)', 'Priority Scan Queue', 'Priority Support']
     },
     Enterprise: {
         name: 'Enterprise',

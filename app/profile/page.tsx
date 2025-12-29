@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { ProfileForm } from "./ProfileForm";
 import { UsageOverview } from "@/components/UsageOverview";
+import { PayPalProvider } from "@/components/providers/PayPalProvider";
+import { PricingCard } from "@/components/billing/PricingCard";
 
 export default async function ProfilePage() {
     const { userId } = await auth();
@@ -43,20 +45,31 @@ export default async function ProfilePage() {
                         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
                             <h2 className="text-lg font-bold text-slate-900 mb-4">Subscription</h2>
                             <p className="text-sm text-slate-500 mb-6">
-                                Manage your payment method, billing history, and plan details safely via Clerk.
+                                Manage your plan and billing details.
                             </p>
-                            <div className="flex flex-col gap-3">
-                                <Link
-                                    href={process.env.NEXT_PUBLIC_CLERK_PAYMENT_LINK_PRO || '/pricing'}
-                                    target={process.env.NEXT_PUBLIC_CLERK_PAYMENT_LINK_PRO ? "_blank" : undefined}
-                                    className="w-full inline-flex justify-center items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
-                                >
-                                    Manage Subscription
-                                </Link>
-                                <p className="text-xs text-center text-slate-400">
-                                    Secured by Clerk & Stripe
-                                </p>
-                            </div>
+                            {/* PayPal Subscription Management */}
+                            <PayPalProvider>
+                                <div className="space-y-4">
+                                    <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Available Plans</h3>
+                                    <div className="grid grid-cols-1 gap-4">
+                                        <PricingCard
+                                            userId={user.id}
+                                            planName="Starter"
+                                            price="$29"
+                                            features={['10 Repo Scans', '50 AI Fixes']}
+                                            currentPlan={user.plan === 'Starter' ? 'Starter' : undefined}
+                                        />
+                                        <PricingCard
+                                            userId={user.id}
+                                            planName="Pro"
+                                            price="$79"
+                                            features={['30 Repo Scans', '500 AI Fixes', 'PDF Export']}
+                                            currentPlan={user.plan === 'Pro' ? 'Pro' : undefined}
+                                        />
+                                        {/* Enterprise CTA could go here */}
+                                    </div>
+                                </div>
+                            </PayPalProvider>
                         </div>
                     </div>
 
