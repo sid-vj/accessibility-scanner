@@ -9,6 +9,13 @@ import { runKeyboardTests } from './keyboard-tests';
 import { runScreenReaderTests } from './screen-reader-tests';
 import { runAssistiveTechTests } from './assistive-tech-tests';
 import { runContentFocusTests } from './content-focus-tests';
+import { testFocusObscured } from './focus-obscured';
+import { testDraggingMovements } from './dragging-movements';
+import { testTargetSize } from './target-size';
+import { testAccessibleAuth, testConsistentHelp } from './wcag22-heuristics';
+import { testTextResizing } from './resize-text';
+import { testStatusMessages } from './status-messages';
+import { testLandmarks, testListStructure } from './structure-tests';
 import {
     type ManualTestReport,
     type CategoryResult,
@@ -45,9 +52,24 @@ export async function runManualTestSuite(url: string): Promise<ManualTestReport>
 
         // Run all test categories
         const keyboardResults = await runKeyboardTests(page);
-        const screenReaderResults = await runScreenReaderTests(page);
-        const assistiveTechResults = await runAssistiveTechTests(page);
-        const contentFocusResults = await runContentFocusTests(page);
+
+        let screenReaderResults = await runScreenReaderTests(page);
+        screenReaderResults = [...screenReaderResults, await testStatusMessages(page)]; // Add Status Messages to SR category? Or Assistive?
+
+        let assistiveTechResults = await runAssistiveTechTests(page);
+        assistiveTechResults = [...assistiveTechResults, await testTextResizing(page)];
+
+        let contentFocusResults = await runContentFocusTests(page);
+        contentFocusResults = [...contentFocusResults, await testLandmarks(page), await testListStructure(page)];
+
+        // Run WCAG 2.2 Tests
+        const wcag22Results = [
+            await testFocusObscured(page),
+            await testDraggingMovements(page),
+            await testTargetSize(page),
+            await testAccessibleAuth(page),
+            await testConsistentHelp(page)
+        ];
 
         // Build category results
         const categories = {
@@ -55,10 +77,11 @@ export async function runManualTestSuite(url: string): Promise<ManualTestReport>
             screenReader: buildCategoryResult('screenReader', 'Screen Reader Testing', screenReaderResults),
             assistiveTech: buildCategoryResult('assistiveTech', 'Assistive Tech Compatibility', assistiveTechResults),
             contentFocus: buildCategoryResult('contentFocus', 'Content & Focus Order', contentFocusResults),
+            wcag22: buildCategoryResult('wcag22', 'WCAG 2.2 New Rules', wcag22Results),
         };
 
         // Calculate overall metrics
-        const allTests = [...keyboardResults, ...screenReaderResults, ...assistiveTechResults, ...contentFocusResults];
+        const allTests = [...keyboardResults, ...screenReaderResults, ...assistiveTechResults, ...contentFocusResults, ...wcag22Results];
         const summary = {
             totalTests: allTests.length,
             passedTests: allTests.filter(t => t.status === 'pass').length,
@@ -69,10 +92,11 @@ export async function runManualTestSuite(url: string): Promise<ManualTestReport>
 
         // Calculate overall score (weighted by category)
         const categoryScores = [
-            categories.keyboardNavigation.score * 0.3,  // 30% weight
-            categories.screenReader.score * 0.25,       // 25% weight
-            categories.assistiveTech.score * 0.2,       // 20% weight
-            categories.contentFocus.score * 0.25,       // 25% weight
+            categories.keyboardNavigation.score * 0.25,
+            categories.screenReader.score * 0.20,
+            categories.assistiveTech.score * 0.15,
+            categories.contentFocus.score * 0.20,
+            categories.wcag22.score * 0.20 // 20% weight for new standard
         ];
         const overallScore = Math.round(categoryScores.reduce((a, b) => a + b, 0));
 

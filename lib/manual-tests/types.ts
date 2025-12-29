@@ -9,7 +9,7 @@ export type TestStatus = 'pass' | 'fail' | 'partial' | 'unable';
 export interface TestResult {
     id: string;
     name: string;
-    category: 'keyboardNavigation' | 'screenReader' | 'assistiveTech' | 'contentFocus';
+    category: 'keyboardNavigation' | 'screenReader' | 'assistiveTech' | 'contentFocus' | 'wcag22';
     status: TestStatus;
     automationAccuracy: number;  // 0-100, how reliable this automated test is
     details: string;
@@ -36,6 +36,7 @@ export interface ManualTestReport {
         screenReader: CategoryResult;
         assistiveTech: CategoryResult;
         contentFocus: CategoryResult;
+        wcag22: CategoryResult;
     };
     summary: {
         totalTests: number;
