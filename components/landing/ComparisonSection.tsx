@@ -99,7 +99,7 @@ export function ComparisonSection() {
                                 </td>
                                 <td className="p-6 bg-blue-50/30 align-top border-l border-blue-100">
                                     <div className="font-bold text-blue-600">Starts at $29/mo</div>
-                                    <div className="text-xs text-blue-600/80 mt-1">Less than 1 hr of manual auditing</div>
+                                    <div className="text-xs text-blue-700 mt-1">Less than 1 hr of manual auditing</div>
                                 </td>
                             </tr>
                         </tbody>
