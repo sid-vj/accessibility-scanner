@@ -2,8 +2,10 @@
 
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export function WaitlistHero() {
+    const router = useRouter();
     const [email, setEmail] = useState("");
     const [name, setName] = useState("");
     const [company, setCompany] = useState("");

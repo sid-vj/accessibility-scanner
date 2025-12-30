@@ -37,7 +37,7 @@ export function Hero() {
                                 <ArrowRight className="w-4 h-4" />
                             </Link>
                             <Link
-                                href="/contact"
+                                href="/book-demo"
                                 className="inline-flex items-center gap-2 px-8 py-4 bg-white text-[#0F172A] border border-slate-200 rounded-lg font-semibold hover:bg-slate-50 transition-colors shadow-sm"
                             >
                                 Book a Demo

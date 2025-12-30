@@ -1,34 +1,33 @@
 {
-    "rewrites": [
-        {
-            "source": "/",
-            "destination": "/waitlist"
-        }
-    ],
     "redirects": [
         {
             "source": "/dashboard",
-            "destination": "/waitlist",
+            "destination": "/",
             "permanent": false
         },
         {
             "source": "/pricing",
-            "destination": "/waitlist",
+            "destination": "/",
             "permanent": false
         },
         {
             "source": "/profile",
-            "destination": "/waitlist",
+            "destination": "/",
             "permanent": false
         },
         {
             "source": "/sign-up",
-            "destination": "/waitlist",
+            "destination": "/",
             "permanent": false
         },
         {
             "source": "/sign-in",
-            "destination": "/waitlist",
+            "destination": "/",
+            "permanent": false
+        },
+        {
+            "source": "/waitlist",
+            "destination": "/",
             "permanent": false
         }
     ]

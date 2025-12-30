@@ -43,6 +43,11 @@ const sidebarItems = [
         icon: Settings,
     },
     {
+        title: 'Waitlist',
+        href: '/admin/waitlist',
+        icon: Users,
+    },
+    {
         title: 'Contacts',
         href: '/admin/contacts',
         icon: MessageSquare,
