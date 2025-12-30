@@ -23,11 +23,11 @@ const nextConfig: NextConfig = {
         destination: "/",
         permanent: false,
       },
-      {
-        source: "/sign-in",
-        destination: "/",
-        permanent: false,
-      },
+      // {
+      //   source: "/sign-in",
+      //   destination: "/",
+      //   permanent: false,
+      // },
       {
         source: "/waitlist",
         destination: "/",
