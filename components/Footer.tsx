@@ -19,7 +19,7 @@ export function Footer() {
                     <span className="font-semibold text-foreground">Accessify AI</span>
                 </div>
                 <p className="text-xs text-muted-foreground">© {currentYear} Accessify AI. All rights reserved.</p>
-                <p className="text-xs text-muted-foreground/80">Built in Chennai 🇮🇳 for global accessibility.</p>
+                <p className="text-xs text-muted-foreground">Built in Chennai 🇮🇳 for global accessibility.</p>
             </div>
         </footer>
     );
