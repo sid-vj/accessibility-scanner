@@ -20,8 +20,7 @@ export function ComparisonSection() {
                         The Smartest Way to Manage Accessibility
                     </h2>
                     <p className="text-lg text-slate-600">
-                        Don't settle for manual audits that expire or risky overlays that don't fix code.
-                        Accessify AI provides continuous, code-level compliance.
+                        Move beyond surface-level fixes, address accessibility issues at the code level.
                     </p>
                 </div>
 
@@ -32,12 +31,12 @@ export function ComparisonSection() {
                             <tr className="bg-slate-50 border-b border-slate-200">
                                 <th className="p-6 text-sm font-semibold text-slate-500 uppercase tracking-wider w-1/4">Capability</th>
                                 <th className="p-6 text-sm font-semibold text-slate-900 w-1/4">
-                                    Manual Auditors
-                                    <span className="block text-xs text-slate-500 font-normal mt-1">Agencies & Consultants</span>
-                                </th>
-                                <th className="p-6 text-sm font-semibold text-slate-900 w-1/4">
                                     Widgets
                                     <span className="block text-xs text-slate-500 font-normal mt-1">Overlays & Toolbars</span>
+                                </th>
+                                <th className="p-6 text-sm font-semibold text-slate-900 w-1/4">
+                                    Manual Auditors
+                                    <span className="block text-xs text-slate-500 font-normal mt-1">Agencies & Consultants</span>
                                 </th>
                                 <th className="p-6 text-sm font-bold text-blue-600 w-1/4 bg-blue-50/50">
                                     Accessify AI
@@ -55,12 +54,12 @@ export function ComparisonSection() {
                             <ComparisonRow
                                 feature="Continuous monitoring"
                                 manual="cross"
-                                widget="warning"
+                                widget="check"
                                 accessify="check"
                             />
                             <ComparisonRow
                                 feature="Code-level remediation"
-                                manual="warning"
+                                manual="check"
                                 widget="cross"
                                 accessify="check"
                             />
@@ -72,13 +71,13 @@ export function ComparisonSection() {
                             />
                             <ComparisonRow
                                 feature="WCAG beyond basics"
-                                manual="warning"
+                                manual="check"
                                 widget="cross"
                                 accessify="check"
                             />
                             <ComparisonRow
                                 feature="Developer trust"
-                                manual="warning"
+                                manual="check"
                                 widget="cross"
                                 accessify="check"
                             />
@@ -90,12 +89,12 @@ export function ComparisonSection() {
                                     <p className="text-xs text-slate-500 font-normal mt-1">Annual estimate per site</p>
                                 </td>
                                 <td className="p-6 align-top">
-                                    <div className="font-bold text-slate-900">$10,000+</div>
-                                    <div className="text-xs text-slate-500 mt-1">One-time audit</div>
-                                </td>
-                                <td className="p-6 align-top">
                                     <div className="font-bold text-slate-900">$360 - $600</div>
                                     <div className="text-xs text-slate-500 mt-1">Does not fix code</div>
+                                </td>
+                                <td className="p-6 align-top">
+                                    <div className="font-bold text-slate-900">$10,000+</div>
+                                    <div className="text-xs text-slate-500 mt-1">One-time audit</div>
                                 </td>
                                 <td className="p-6 bg-blue-50/30 align-top border-l border-blue-100">
                                     <div className="font-bold text-blue-600">Starts at $29/mo</div>
@@ -136,10 +135,10 @@ function ComparisonRow({ feature, manual, widget, accessify }: {
         <tr className="hover:bg-slate-50/50 transition-colors">
             <td className="p-6 text-sm font-medium text-slate-700">{feature}</td>
             <td className="p-6">
-                <StatusIcon status={manual} />
+                <StatusIcon status={widget} />
             </td>
             <td className="p-6">
-                <StatusIcon status={widget} />
+                <StatusIcon status={manual} />
             </td>
             <td className="p-6 bg-blue-50/10 border-l border-blue-50">
                 <StatusIcon status={accessify} />

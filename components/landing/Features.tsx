@@ -25,12 +25,12 @@ const features = [
     },
     {
         title: "CI/CD Integration",
-        description: "Block failing builds before they reach production. Fits seamlessly into GitHub Actions.",
+        description: "Block inaccessibility at code level to prevent lawsuits that burn deep",
         icon: FileCode,
     },
     {
         title: "Audit & Reporting",
-        description: "Generate boardroom-ready PDF reports and track compliance trends over time.",
+        description: "Generate accessibility reports to track compliance & keep yourself updated on compliance efforts.",
         icon: BarChart3,
     }
 ];
