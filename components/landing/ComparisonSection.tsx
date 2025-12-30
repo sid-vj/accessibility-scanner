@@ -109,11 +109,9 @@ export function ComparisonSection() {
                 <div className="mt-12 text-center">
                     <button
                         onClick={() => {
-                            if (pathname === '/waitlist') {
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                            } else {
-                                router.push('/waitlist');
-                            }
+                            // In Waitlist-Only mode, we are usually on '/' or '/waitlist' (which redirects to /).
+                            // So we should always just scroll to top to show the form.
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                         className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20 hover:shadow-blue-600/30 hover:-translate-y-0.5"
                     >
