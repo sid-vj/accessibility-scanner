@@ -10,12 +10,13 @@ import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { ProjectSelector } from "@/components/ProjectSelector";
 import { Logo } from "@/components/Logo";
+import { isAdminEmail } from "@/lib/plans";
 
 export function Header() {
     const pathname = usePathname();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const { user } = useUser();
-    const isAdmin = user?.primaryEmailAddress?.emailAddress === 'siddarth.vijayanand.7@gmail.com';
+    const isAdmin = isAdminEmail(user?.primaryEmailAddress?.emailAddress);
 
     const navLinks = [
         { href: "/pricing", label: "Pricing" },
