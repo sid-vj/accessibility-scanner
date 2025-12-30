@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@axe-core/playwright": "^4.11.0",
-    "@clerk/nextjs": "^6.35.4",
+    "@clerk/nextjs": "^6.36.5",
     "@google/generative-ai": "^0.24.1",
     "@paypal/paypal-server-sdk": "^2.1.0",
     "@paypal/react-paypal-js": "^8.9.2",
