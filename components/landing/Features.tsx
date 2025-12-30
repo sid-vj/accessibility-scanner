@@ -41,10 +41,10 @@ export function Features() {
             <div className="container-enterprise">
                 <div className="text-center max-w-3xl mx-auto mb-16">
                     <h2 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl mb-6">
-                        The complete platform for web accessibility.
+                        Identify, Audit and Track Web Accessibility Issues at Scale.
                     </h2>
                     <p className="text-lg text-slate-500 mb-10">
-                        Everything you need to audit, fix, and maintain accessible software at scale.
+                        Everything you need to audit, fix, and maintain accessible web applications at scale.
                     </p>
 
                     {/* Stats */}
