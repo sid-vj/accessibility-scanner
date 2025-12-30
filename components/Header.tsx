@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { ProjectSelector } from "@/components/ProjectSelector";
-import { Logo } from "@/components/Logo";
 import { isAdminEmail } from "@/lib/plans";
 
 export function Header() {
@@ -33,7 +32,14 @@ export function Header() {
             <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl transition-all supports-[backdrop-filter]:bg-background/60">
                 <div className="container mx-auto flex h-16 items-center justify-center px-4 sm:px-8">
                     <Link href="/waitlist" className="flex items-center gap-2 font-semibold text-lg tracking-tight text-[#1D1D1F]">
-                        <Logo className="h-8 w-8 shadow-sm rounded-full overflow-hidden" />
+                        <div className="relative h-8 w-8 overflow-hidden rounded-lg shadow-sm">
+                            <Image
+                                src="/aailogo.png"
+                                alt="Accessify AI Logo"
+                                fill
+                                className="object-cover"
+                            />
+                        </div>
                         Accessify AI
                     </Link>
                 </div>
@@ -47,7 +53,14 @@ export function Header() {
             <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl transition-all supports-[backdrop-filter]:bg-background/60">
                 <div className="container mx-auto flex h-16 items-center justify-center px-4 sm:px-8">
                     <div className="flex items-center gap-2 font-semibold text-lg tracking-tight text-[#1D1D1F]">
-                        <Logo className="h-8 w-8 shadow-sm rounded-full overflow-hidden" />
+                        <div className="relative h-8 w-8 overflow-hidden rounded-lg shadow-sm">
+                            <Image
+                                src="/aailogo.png"
+                                alt="Accessify AI Logo"
+                                fill
+                                className="object-cover"
+                            />
+                        </div>
                         Accessify AI
                     </div>
                 </div>
@@ -60,7 +73,14 @@ export function Header() {
             <div className="container mx-auto flex h-16 items-center justify-between px-4 sm:px-8">
                 {/* Logo */}
                 <Link href={pathname === "/waitlist" ? "/waitlist" : "/"} className="flex items-center gap-2 font-semibold text-lg tracking-tight text-[#1D1D1F]">
-                    <Logo className="h-8 w-8 shadow-sm rounded-full overflow-hidden" />
+                    <div className="relative h-8 w-8 overflow-hidden rounded-lg shadow-sm">
+                        <Image
+                            src="/aailogo.png"
+                            alt="Accessify AI Logo"
+                            fill
+                            className="object-cover"
+                        />
+                    </div>
                     Accessify AI
                 </Link>
 

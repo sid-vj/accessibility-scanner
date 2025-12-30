@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "Accessify AI - Accessibility Compliance Scanner",
   description: "Automated WCAG compliance testing for websites and repositories.",
   icons: {
-    icon: "/icon.svg",
+    icon: "/aailogo.png",
   },
 };
 
