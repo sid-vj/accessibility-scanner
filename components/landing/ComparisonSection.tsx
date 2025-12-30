@@ -41,7 +41,7 @@ export function ComparisonSection() {
                                 </th>
                                 <th className="p-6 text-sm font-bold text-blue-600 w-1/4 bg-blue-50/50">
                                     Accessify AI
-                                    <span className="block text-xs text-blue-600/80 font-normal mt-1">Continuous Compliance</span>
+                                    <span className="block text-xs text-blue-700 font-normal mt-1">Continuous Compliance</span>
                                 </th>
                             </tr>
                         </thead>

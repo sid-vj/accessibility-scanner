@@ -34,9 +34,9 @@ export default function RootLayout({
         >
           <ProjectProvider>
             <Header />
-            <main className="flex-grow">
+            <div className="flex-grow">
               {children}
-            </main>
+            </div>
             <Footer />
           </ProjectProvider>
         </body>
