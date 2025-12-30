@@ -1,21 +1,27 @@
-import checkoutNodeJssdk from '@paypal/checkout-server-sdk';
+import { Client, Environment, LogLevel } from '@paypal/paypal-server-sdk';
 import { prisma } from './prisma';
 
-// 1. Setup PayPal Environment
-function environment() {
+// 1. Setup PayPal Environment & Client
+export function client() {
     const clientId = process.env.PAYPAL_CLIENT_ID || '';
     const clientSecret = process.env.PAYPAL_CLIENT_SECRET || '';
 
-    if (process.env.NODE_ENV === 'production') {
-        return new checkoutNodeJssdk.core.LiveEnvironment(clientId, clientSecret);
-    } else {
-        return new checkoutNodeJssdk.core.SandboxEnvironment(clientId, clientSecret);
-    }
-}
+    const environment = process.env.NODE_ENV === 'production'
+        ? Environment.Production
+        : Environment.Sandbox;
 
-// 2. PayPal Client
-export function client() {
-    return new checkoutNodeJssdk.core.PayPalHttpClient(environment());
+    return new Client({
+        clientCredentialsAuthCredentials: {
+            oAuthClientId: clientId,
+            oAuthClientSecret: clientSecret,
+        },
+        environment: environment,
+        logging: {
+            logLevel: LogLevel.Info,
+            logRequest: { logBody: true },
+            logResponse: { logHeaders: true },
+        },
+    });
 }
 
 /**
