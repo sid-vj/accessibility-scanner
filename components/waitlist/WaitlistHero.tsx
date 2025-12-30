@@ -130,17 +130,17 @@ export function WaitlistHero() {
                     </div>
 
                     {/* Trust Signals */}
-                    <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 text-sm text-slate-500 font-medium">
+                    <div className="flex flex-col md:flex-row items-start md:items-center justify-center gap-4 md:gap-8 text-sm text-slate-500 font-medium w-fit mx-auto">
                         <div className="flex items-center gap-2">
-                            <CheckCircle2 className="w-5 h-5 text-blue-600" />
+                            <CheckCircle2 className="w-5 h-5 text-blue-600 flex-shrink-0" />
                             <span>Priority Access</span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <CheckCircle2 className="w-5 h-5 text-blue-600" />
+                            <CheckCircle2 className="w-5 h-5 text-blue-600 flex-shrink-0" />
                             <span>Founder Onboarding</span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <CheckCircle2 className="w-5 h-5 text-blue-600" />
+                            <CheckCircle2 className="w-5 h-5 text-blue-600 flex-shrink-0" />
                             <span>Lock-in Early Pricing</span>
                         </div>
                     </div>
