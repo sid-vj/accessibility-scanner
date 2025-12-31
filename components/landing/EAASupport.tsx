@@ -12,7 +12,7 @@ export function EAASupport() {
                         <span>European Accessibility Act (EAA) Compliance</span>
                     </div>
                     <h2 className="text-4xl font-bold text-slate-900 mb-6">
-                        Complete EAA Support for Web Applications
+                        EAA Compliance Solutions for Web Applications
                     </h2>
                     <p className="text-lg text-slate-600 leading-relaxed mb-6">
                         The European Accessibility Act (EAA) mandates businesses to ensure web applications meet <strong className="text-slate-900">WCAG 2.1 Level AA standards via EN 301 549</strong>.
@@ -31,21 +31,21 @@ export function EAASupport() {
                             <Scale className="w-6 h-6 text-blue-600" />
                         </div>
                         <h3 className="text-xl font-bold text-slate-900 mb-3 min-h-[3.5rem]">
-                            Bulletproof Legal Compliance
+                            Legal Compliance
                         </h3>
-                        <p className="text-slate-600 mb-8 text-sm flex-grow">
-                            Eliminate legal risk with a platform built strictly on EU regulatory standards. We don't just "improve" accessibility; we validate it against the law.
+                        <p className="text-slate-600 mb-8 text-sm min-h-[4rem]">
+                            We don't just flag issues, we validate against regulatory standards
                         </p>
-                        <ul className="space-y-3 mt-auto">
-                            <li className="flex items-start gap-2 text-sm text-slate-700 font-medium">
+                        <ul className="space-y-3">
+                            <li className="flex items-start gap-2 text-sm text-slate-700">
                                 <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
                                 <span>EN 301 549 Standard Validation</span>
                             </li>
-                            <li className="flex items-start gap-2 text-sm text-slate-700 font-medium">
+                            <li className="flex items-start gap-2 text-sm text-slate-700">
                                 <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
                                 <span>WCAG 2.1 Level AA Guaranteed</span>
                             </li>
-                            <li className="flex items-start gap-2 text-sm text-slate-700 font-medium">
+                            <li className="flex items-start gap-2 text-sm text-slate-700">
                                 <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
                                 <span>EU-Compliant Accessibility Statement</span>
                             </li>
@@ -59,19 +59,19 @@ export function EAASupport() {
                             <GitBranch className="w-6 h-6 text-green-600" />
                         </div>
                         <h3 className="text-xl font-bold text-slate-900 mb-3 min-h-[3.5rem]">
-                            Prevent Violations in CI/CD
+                            CI/CD Integration
                         </h3>
-                        <p className="text-slate-600 mb-8 text-sm flex-grow">
-                            Stop non-compliant code from ever reaching production. Our automated pipelines act as a firewall against accessibility lawsuits.
+                        <p className="text-slate-600 mb-8 text-sm min-h-[4rem]">
+                            Identify non-compliant code before it reaches production
                         </p>
-                        <ul className="space-y-3 mt-auto">
+                        <ul className="space-y-3">
                             <li className="flex items-start gap-2 text-sm text-slate-700">
                                 <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
-                                <span>Scan every PR automatically</span>
+                                <span>Automated scanning on every code change</span>
                             </li>
                             <li className="flex items-start gap-2 text-sm text-slate-700">
                                 <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
-                                <span>Block builds on critical errors</span>
+                                <span>Gate deployments on critical findings</span>
                             </li>
                             <li className="flex items-start gap-2 text-sm text-slate-700">
                                 <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
@@ -87,23 +87,23 @@ export function EAASupport() {
                             <FileText className="w-6 h-6 text-purple-600" />
                         </div>
                         <h3 className="text-xl font-bold text-slate-900 mb-3 min-h-[3.5rem]">
-                            Audit-Ready Documentation
+                            Audit & Reporting
                         </h3>
-                        <p className="text-slate-600 mb-8 text-sm flex-grow">
-                            Generate legally binding documentation instantly. Prove your ongoing compliance efforts to regulators and enterprise clients.
+                        <p className="text-slate-600 mb-8 text-sm min-h-[4rem]">
+                            Generate accessibility reports to track compliance & keep yourself updated on compliance efforts.
                         </p>
-                        <ul className="space-y-3 mt-auto">
+                        <ul className="space-y-3">
                             <li className="flex items-start gap-2 text-sm text-slate-700">
                                 <CheckCircle2 className="w-5 h-5 text-purple-600 shrink-0" />
-                                <span>Automated VPAT & ACRs</span>
+                                <span>Generate VPAT & ACR Drafts</span>
                             </li>
                             <li className="flex items-start gap-2 text-sm text-slate-700">
                                 <CheckCircle2 className="w-5 h-5 text-purple-600 shrink-0" />
-                                <span>Detailed Audit Trails</span>
+                                <span>Complete Audit History</span>
                             </li>
                             <li className="flex items-start gap-2 text-sm text-slate-700">
                                 <CheckCircle2 className="w-5 h-5 text-purple-600 shrink-0" />
-                                <span>Remediation Progress Certs</span>
+                                <span>Remediation Progress Reports</span>
                             </li>
                         </ul>
                     </div>

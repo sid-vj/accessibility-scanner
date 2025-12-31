@@ -15,7 +15,7 @@ const features = [
     },
     {
         title: "Compliance Standards",
-        description: "Built-in rule sets for WCAG 2.1, 2.2, and Section 508.",
+        description: "Built-in rule sets for WCAG 2.1, 2.2, Section 508, EN 301 549 and EAA.",
         icon: ShieldCheck,
     },
     {
@@ -44,7 +44,7 @@ export function Features() {
                         Identify, Audit and Track Web Accessibility Issues at Scale.
                     </h2>
                     <p className="text-lg text-slate-500 mb-10">
-                        Everything you need to audit, fix, and maintain accessible web applications at scale.
+                        Discover accessibility gaps to help your team fix and maintain web applications at scale
                     </p>
 
                     {/* Stats */}
