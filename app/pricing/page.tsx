@@ -61,6 +61,12 @@ export default async function PricingPage() {
                         </PayPalProvider>
                     </div>
                 </div>
+
+                <div className="mt-16 text-center">
+                    <p className="text-lg text-slate-600">
+                        Looking for Enterprise or have questions? Email us at <a href="mailto:support@accessify-ai.com" className="text-blue-600 font-medium hover:underline">support@accessify-ai.com</a>
+                    </p>
+                </div>
             </main>
         </div>
     );

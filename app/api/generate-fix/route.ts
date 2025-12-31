@@ -17,16 +17,32 @@ async function generateWithRetry(model: any, prompt: string, retries = 3, delay 
                 responseSchema: {
                     type: "OBJECT" as any,
                     properties: {
-                        explanation: {
-                            type: "STRING" as any,
-                            description: "Brief explanation of the fix"
+                        changes: {
+                            type: "ARRAY" as any,
+                            items: {
+                                type: "OBJECT" as any,
+                                properties: {
+                                    instanceIndex: { type: "INTEGER" as any },
+                                    explanation: { type: "STRING" as any },
+                                    originalCode: { type: "STRING" as any },
+                                    suggestedCode: { type: "STRING" as any }
+                                }
+                            }
                         },
-                        suggestedCode: {
-                            type: "STRING" as any,
-                            description: "The corrected code snippet"
+                        generalExplanation: {
+                            type: "OBJECT" as any,
+                            properties: {
+                                issueDescription: { type: "STRING" as any, description: "Simple explanation of the technical issue" },
+                                disabilityImpact: { type: "STRING" as any, description: "Specific explanation of how it affects disabled users" },
+                                whyItMatters: { type: "STRING" as any, description: "Business and UX importance" },
+                                affectedGroups: {
+                                    type: "ARRAY" as any,
+                                    items: { type: "STRING" as any },
+                                    description: "List of affected user groups: 'Visual', 'Auditory', 'Motor', 'Cognitive'"
+                                }
+                            }
                         }
-                    },
-                    required: ["explanation", "suggestedCode"]
+                    }
                 }
             }
         });
@@ -59,17 +75,22 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Invalid violations data' }, { status: 400 });
         }
 
+        // Calculate total requested instances (each instance is a fix credit)
+        const totalRequestedFixes = violations.reduce((acc: number, v: any) => {
+            // Cap at 10 instances per violation as per our processing logic
+            const instanceCount = v.nodes ? Math.min(v.nodes.length, 10) : 0;
+            return acc + instanceCount;
+        }, 0);
+
         // Check Plan Limits
         const dbUser = await prisma.user.findUnique({ where: { id: userId } });
         if (dbUser) {
             const { getPlanLimits } = await import('@/lib/plans');
             const limits = getPlanLimits(dbUser.plan, dbUser.email);
 
-            // Approximate check: if current count + requested count > limit
-            // For now, we just check if they are already at limit
-            if (dbUser.fixCount >= limits.maxFixes) {
+            if (dbUser.fixCount + totalRequestedFixes > limits.maxFixes) {
                 return NextResponse.json(
-                    { error: 'AI Fix limit reached for your plan.', code: 'LIMIT_REACHED' },
+                    { error: `Insufficient AI credits. This request requires ${totalRequestedFixes} credits.`, code: 'LIMIT_REACHED' },
                     { status: 403 }
                 );
             }
@@ -77,7 +98,6 @@ export async function POST(req: Request) {
 
         const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' });
 
-        // Chunk violations to avoid hitting rate limits or overwhelming the server
         const CHUNK_SIZE = 3;
         const fixes: any[] = [];
         let successfulFixesCount = 0;
@@ -85,71 +105,103 @@ export async function POST(req: Request) {
         for (let i = 0; i < violations.length; i += CHUNK_SIZE) {
             const chunk = violations.slice(i, i + CHUNK_SIZE);
             const chunkPromises = chunk.map(async (violation: any) => {
+                const instanceCount = violation.nodes ? Math.min(violation.nodes.length, 10) : 0;
+
                 try {
+                    const failingInstances = violation.nodes
+                        ? violation.nodes
+                            .slice(0, 10)
+                            .map((node: any, idx: number) => `Instance ${idx + 1}:\n${node.html}`)
+                            .join('\n\n')
+                        : 'N/A';
+
                     const prompt = `You are a world-class Web Compliance and Accessibility (WCAG 2.1 AA) expert.
-Analyze the following accessibility violation and provide the best, most concise code fix.
+Analyze the following accessibility violation instances (grouped by rule) and provide the best, most concise code fix for EACH instance.
 
 Violation Rule: ${violation.id}
 Impact: ${violation.impact}
 Help Text: ${violation.help}
-Failing HTML: ${violation.nodes[0]?.html || 'N/A'}
 
-Provide a JSON response with:
-- explanation: A brief explanation of the fix (1-2 sentences)
-- suggestedCode: The corrected HTML/CSS code snippet`;
+Failing HTML Instances:
+${failingInstances}
+
+Provide a JSON response with a "changes" array and a structured "generalExplanation" object.
+
+Structure:
+{
+  "changes": [
+    {
+      "instanceIndex": 1, 
+      "explanation": "Brief explanation for this specific instance",
+      "originalCode": "The original failing HTML code (verbatim)",
+      "suggestedCode": "The corrected HTML code"
+    }
+  ],
+  "generalExplanation": {
+    "issueDescription": "A simplified, jargon-free explanation of what is technically wrong.",
+    "disabilityImpact": "A specific vivid description of how this barrier affects users with disabilities (e.g. 'Screen reader users will hear Silence instead of the button name').",
+    "whyItMatters": "A persuasive reason to fix this, focusing on user independence or business compliance.",
+    "affectedGroups": ["Visual", "Auditory", "Motor", "Cognitive"] // List of affected groups
+  }
+}
+Ensure you provide a fix for every instance listed above.`;
 
                     const result = await generateWithRetry(model, prompt);
 
                     const response = result.response;
                     const text = response.text();
-                    // console.log(`[GEMINI] Response for ${violation.id}:`, text);
                     const fixData = JSON.parse(text);
 
                     return {
                         ...violation,
                         fix: fixData,
-                        success: true
+                        success: true,
+                        instanceCount: instanceCount
                     };
                 } catch (err: any) {
                     console.error(`[GEMINI_ERROR] Error generating fix for ${violation.id}:`, err);
                     return {
                         ...violation,
                         fix: {
-                            explanation: `Unable to generate fix at this time: ${err.message || 'Service overloaded'}. Please try again.`,
-                            suggestedCode: "<!-- AI Fix Unavailable -->"
+                            generalExplanation: {
+                                issueDescription: `Unable to generate fix at this time: ${err.message || 'Service overloaded'}`,
+                                disabilityImpact: "N/A",
+                                whyItMatters: "N/A",
+                                affectedGroups: []
+                            },
+                            changes: []
                         },
-                        success: false
+                        success: false,
+                        instanceCount: 0
                     };
                 }
             });
 
             const chunkResults = await Promise.all(chunkPromises);
 
-            // Count successes
             chunkResults.forEach((res: any) => {
                 if (res.success) {
-                    successfulFixesCount++;
-                    delete res.success; // Cleanup
+                    successfulFixesCount += res.instanceCount;
+                    delete res.success;
+                    delete res.instanceCount;
                 } else {
                     delete res.success;
+                    delete res.instanceCount;
                 }
                 fixes.push(res);
             });
 
-            // Small delay between chunks to be nice to the API
             if (i + CHUNK_SIZE < violations.length) {
                 await sleep(500);
             }
         }
 
-        // Increment fix usage
         if (successfulFixesCount > 0) {
             await prisma.user.update({
                 where: { id: userId },
                 data: { fixCount: { increment: successfulFixesCount } }
             });
 
-            // Log Token Usage
             await prisma.tokenLog.create({
                 data: {
                     userId: userId,

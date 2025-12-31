@@ -20,6 +20,10 @@ export function Footer() {
                 </div>
                 <p className="text-xs text-muted-foreground">© {currentYear} Accessify AI. All rights reserved.</p>
                 <p className="text-xs text-muted-foreground">Built in Chennai 🇮🇳 for global accessibility.</p>
+                <a href="mailto:support@accessify-ai.com" className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+                    Support: support@accessify-ai.com
+                </a>
+
             </div>
         </footer>
     );

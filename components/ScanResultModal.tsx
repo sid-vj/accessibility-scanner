@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { X, AlertTriangle, Wand2, ClipboardCheck, Keyboard, Volume2, Mic, Eye, CheckCircle2, Circle, Save, Loader2, Zap, Bot, AlertCircle, ExternalLink, ChevronRight } from 'lucide-react';
+import { X, AlertTriangle, Wand2, ClipboardCheck, Keyboard, Volume2, Mic, Eye, CheckCircle2, Circle, Save, Loader2, Zap, Bot, AlertCircle, ExternalLink, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
 interface ScanResultModalProps {
@@ -100,6 +100,101 @@ function getInitialChecklistState(): ChecklistState {
     return state;
 }
 
+function ViolationCard({ violation, index }: { violation: any, index: number }) {
+    const [isExpanded, setIsExpanded] = useState(false);
+
+    return (
+        <div
+            className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow"
+        >
+            <div className="flex items-start justify-between gap-4 mb-3">
+                <div className="flex-1">
+                    <h4 className="font-mono text-sm font-semibold text-gray-900">
+                        {violation.id}
+                    </h4>
+                    <p className="text-sm text-gray-600 mt-1">
+                        {violation.help}
+                    </p>
+                </div>
+                <div className="flex items-center gap-2">
+                    {/* WCAG Version Tags */}
+                    {violation.tags && (
+                        <div className="flex gap-1">
+                            {violation.tags.some((t: string) => t.includes('wcag22')) && (
+                                <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-semibold rounded-full border border-purple-200">
+                                    2.2
+                                </span>
+                            )}
+                            {violation.tags.some((t: string) => t.includes('wcag21')) && !violation.tags.some((t: string) => t.includes('wcag22')) && (
+                                <span className="px-2 py-0.5 bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-full border border-indigo-200">
+                                    2.1
+                                </span>
+                            )}
+                            {violation.tags.some((t: string) => (t === 'wcag2a' || t === 'wcag2aa')) && !violation.tags.some((t: string) => t.includes('wcag21') || t.includes('wcag22')) && (
+                                <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-semibold rounded-full border border-blue-200">
+                                    2.0
+                                </span>
+                            )}
+                        </div>
+                    )}
+                    <span className={cn(
+                        "px-3 py-1 rounded-full text-xs font-bold border",
+                        impactBadgeColors[violation.impact as keyof typeof impactBadgeColors] || impactBadgeColors.minor
+                    )}>
+                        {violation.impact?.charAt(0).toUpperCase() + violation.impact?.slice(1)}
+                    </span>
+                </div>
+            </div>
+
+            {violation.nodes && violation.nodes.length > 0 && (
+                <div className="mb-3">
+                    <p className="text-xs text-gray-500 font-medium mb-2 uppercase tracking-wide">Failing Element:</p>
+                    <code className="block bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs text-gray-700 overflow-x-auto font-mono">
+                        {violation.nodes[0].html}
+                    </code>
+
+                    {isExpanded && violation.nodes.slice(1).map((node: any, idx: number) => (
+                        <code key={idx} className="block mt-2 bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs text-gray-700 overflow-x-auto font-mono animate-in fade-in slide-in-from-top-1">
+                            {node.html}
+                        </code>
+                    ))}
+
+                    {violation.nodes.length > 1 && (
+                        <button
+                            onClick={() => setIsExpanded(!isExpanded)}
+                            className="text-xs text-blue-600 hover:text-blue-800 mt-2 font-medium flex items-center gap-1 transition-colors p-1 -ml-1 rounded hover:bg-blue-50"
+                        >
+                            {isExpanded ? (
+                                <>
+                                    Hide {violation.nodes.length - 1} instances
+                                    <ChevronUp className="w-3 h-3" />
+                                </>
+                            ) : (
+                                <>
+                                    + {violation.nodes.length - 1} more {violation.nodes.length - 1 === 1 ? 'instance' : 'instances'}
+                                    <ChevronDown className="w-3 h-3" />
+                                </>
+                            )}
+                        </button>
+                    )}
+                </div>
+            )}
+
+            {violation.helpUrl && (
+                <a
+                    href={violation.helpUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 font-medium transition-colors"
+                >
+                    Learn how to fix this
+                    <ExternalLink className="w-3 h-3" />
+                </a>
+            )}
+        </div>
+    );
+}
+
 export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModalProps) {
     const [activeTab, setActiveTab] = useState<'issues' | 'checklist' | 'fixes'>('issues');
 
@@ -139,6 +234,10 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
 
     const violations = getViolations();
     const score = scanResult?.score;
+
+    // Calculate total issues
+    const totalIssues = violations.reduce((acc: number, v: any) => acc + (v.nodes?.length || 0), 0);
+    const uniqueIssues = violations.length;
 
     // Load checklist data when opened
     useEffect(() => {
@@ -404,10 +503,15 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                                 </div>
                             ) : (
                                 <div className="space-y-4">
-                                    <div className="flex items-center justify-between mb-6">
-                                        <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">
-                                            {violations.length} {violations.length === 1 ? 'Violation' : 'Violations'} Found
-                                        </h3>
+                                    <div className="flex items-end justify-between mb-6">
+                                        <div>
+                                            <h3 className="text-lg font-bold text-gray-900">
+                                                {uniqueIssues} Unique Accessibility {uniqueIssues === 1 ? 'Issue' : 'Issues'}
+                                            </h3>
+                                            <p className="text-sm text-gray-500 mt-1">
+                                                {totalIssues} Total {totalIssues === 1 ? 'Issue' : 'Issues'} Detected
+                                            </p>
+                                        </div>
                                         <button
                                             onClick={generateFixes}
                                             disabled={generatingFixes}
@@ -428,75 +532,11 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                                     </div>
 
                                     {violations.map((violation: any, index: number) => (
-                                        <div
+                                        <ViolationCard
                                             key={`${violation.id}-${index}`}
-                                            className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow"
-                                        >
-                                            <div className="flex items-start justify-between gap-4 mb-3">
-                                                <div className="flex-1">
-                                                    <h4 className="font-mono text-sm font-semibold text-gray-900">
-                                                        {violation.id}
-                                                    </h4>
-                                                    <p className="text-sm text-gray-600 mt-1">
-                                                        {violation.help}
-                                                    </p>
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    {/* WCAG Version Tags */}
-                                                    {violation.tags && (
-                                                        <div className="flex gap-1">
-                                                            {violation.tags.some((t: string) => t.includes('wcag22')) && (
-                                                                <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-semibold rounded-full border border-purple-200">
-                                                                    2.2
-                                                                </span>
-                                                            )}
-                                                            {violation.tags.some((t: string) => t.includes('wcag21')) && !violation.tags.some((t: string) => t.includes('wcag22')) && (
-                                                                <span className="px-2 py-0.5 bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-full border border-indigo-200">
-                                                                    2.1
-                                                                </span>
-                                                            )}
-                                                            {violation.tags.some((t: string) => (t === 'wcag2a' || t === 'wcag2aa')) && !violation.tags.some((t: string) => t.includes('wcag21') || t.includes('wcag22')) && (
-                                                                <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-semibold rounded-full border border-blue-200">
-                                                                    2.0
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                    )}
-                                                    <span className={cn(
-                                                        "px-3 py-1 rounded-full text-xs font-bold border",
-                                                        impactBadgeColors[violation.impact as keyof typeof impactBadgeColors] || impactBadgeColors.minor
-                                                    )}>
-                                                        {violation.impact?.charAt(0).toUpperCase() + violation.impact?.slice(1)}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            {violation.nodes && violation.nodes.length > 0 && (
-                                                <div className="mb-3">
-                                                    <p className="text-xs text-gray-500 font-medium mb-2 uppercase tracking-wide">Failing Element:</p>
-                                                    <code className="block bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs text-gray-700 overflow-x-auto font-mono">
-                                                        {violation.nodes[0].html}
-                                                    </code>
-                                                    {violation.nodes.length > 1 && (
-                                                        <p className="text-xs text-gray-500 mt-2">
-                                                            + {violation.nodes.length - 1} more {violation.nodes.length - 1 === 1 ? 'instance' : 'instances'}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            )}
-
-                                            {violation.helpUrl && (
-                                                <a
-                                                    href={violation.helpUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 font-medium transition-colors"
-                                                >
-                                                    Learn how to fix this
-                                                    <ExternalLink className="w-3 h-3" />
-                                                </a>
-                                            )}
-                                        </div>
+                                            violation={violation}
+                                            index={index}
+                                        />
                                     ))}
                                 </div>
                             )}
@@ -507,7 +547,7 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                     {activeTab === 'checklist' && (
                         <div className="p-6">
                             {/* Auto-test banner */}
-                            {/* Auto-test banner */}
+
                             <div className={cn(
                                 "flex items-center justify-between mb-6 p-4 rounded-xl border",
                                 scanResult.targetUrl

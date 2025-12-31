@@ -9,7 +9,7 @@ export default function ContactPage() {
                     <div className="mb-12 text-center">
                         <h1 className="text-4xl font-bold tracking-tight text-[#1D1D1F] sm:text-5xl mb-4">Contact Us</h1>
                         <p className="text-lg text-slate-500">
-                            Have questions? Send us a message and we'll respond as soon as possible.
+                            Have questions? Send us a message at <a href="mailto:support@accessify-ai.com" className="text-blue-600 hover:text-blue-800 font-medium">support@accessify-ai.com</a> or use the form below.
                         </p>
                     </div>
 
