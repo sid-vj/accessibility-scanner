@@ -29,47 +29,114 @@ const impactBadgeColors = {
 const CHECKLIST_CATEGORIES = [
     {
         id: 'keyboardNavigation',
-        title: 'Keyboard Navigation',
+        title: 'Keyboard & Focus Navigation',
         icon: <Keyboard className="w-4 h-4" />,
         items: [
-            { id: 'tabOrder', label: 'Tab order follows visual layout', description: 'Press Tab and verify focus moves in a logical order' },
-            { id: 'focusVisible', label: 'Focus indicator visible on all elements', description: 'Ensure focus ring is clearly visible on every interactive element' },
-            { id: 'skipLinks', label: 'Skip links function correctly', description: 'Test "Skip to content" links if present' },
-            { id: 'modalFocusTrap', label: 'Modal dialogs trap focus', description: 'When a modal opens, Tab should cycle within the modal' },
-            { id: 'noKeyboardTraps', label: 'No keyboard traps exist', description: 'Verify you can Tab away from all elements' },
+            { id: 'tabOrder', label: 'Logical tab order', description: 'Tab order follows visual layout' },
+            { id: 'focusVisible', label: 'Focus indicator visible', description: 'Clearly visible on all interactive elements' },
+            { id: 'noKeyboardTraps', label: 'No keyboard traps', description: 'Focus never gets stuck in an element' },
+            { id: 'skipLinks', label: 'Skip to content links', description: 'Mechanism to bypass repeated blocks exists' },
+            { id: 'modalFocusTrap', label: 'Modal focus management', description: 'Focus stays within open modals' },
         ],
     },
     {
         id: 'screenReader',
-        title: 'Screen Reader Testing',
+        title: 'Screen Reader & Semantics',
         icon: <Volume2 className="w-4 h-4" />,
         items: [
-            { id: 'pageTitle', label: 'Page title announces correctly', description: 'Screen reader should announce a meaningful page title' },
-            { id: 'headingStructure', label: 'Headings provide clear structure', description: 'Navigate by headings (H key in NVDA/JAWS)' },
-            { id: 'formLabels', label: 'Form labels read correctly', description: 'Each form field should announce its label' },
-            { id: 'errorAnnouncements', label: 'Errors announced when they occur', description: 'Submit invalid forms and verify errors are announced' },
-            { id: 'liveRegions', label: 'Live regions update appropriately', description: 'Dynamic content updates should be announced' },
+            { id: 'pageTitle', label: 'Page title is meaningful', description: 'Describes topic or purpose' },
+            { id: 'headingStructure', label: 'Logical heading hierarchy', description: 'H1-H6 follow visual structure' },
+            { id: 'formLabels', label: 'Forms have accessible names', description: 'Labels or aria-label present' },
+            { id: 'errorAnnouncements', label: 'Errors are announced', description: 'Alert roles or live regions used' },
+            { id: 'liveRegions', label: 'Dynamic content announced', description: 'Live regions for updates' },
+        ],
+    },
+    {
+        id: 'visual',
+        title: 'Visual & Perceptual',
+        icon: <Eye className="w-4 h-4" />,
+        items: [
+            { id: 'colorDependence', label: 'No color-only info', description: 'Information not conveyed by color alone' },
+            { id: 'textContrast', label: 'Sufficient text contrast', description: 'Ratio meets 4.5:1 (AA)' },
+            { id: 'errorVisuals', label: 'Error states visible', description: 'Errors clearly distinguished visually' },
+            { id: 'placeholderLabel', label: 'Placeholders not used as labels', description: 'Real labels present' },
+        ],
+    },
+    {
+        id: 'reflow',
+        title: 'Reflow & Zoom',
+        icon: <Zap className="w-4 h-4" />,
+        items: [
+            { id: 'zoom200', label: 'Usable at 200% zoom', description: 'No loss of functionality' },
+            { id: 'reflow320', label: 'Reflows at 320px', description: 'No horizontal scrolling (except maps/diagrams)' },
+        ],
+    },
+    {
+        id: 'motion',
+        title: 'Motion & Sensory',
+        icon: <Zap className="w-4 h-4" />, // Reusing Zap or use another icon
+        items: [
+            { id: 'reduceMotion', label: 'Respects reduced motion', description: 'Animations disabled/simplified' },
+            { id: 'autoPlay', label: 'Auto-play can be paused', description: 'Controls for moving content' },
+        ],
+    },
+    {
+        id: 'forms',
+        title: 'Forms & Error Prevention',
+        icon: <ClipboardCheck className="w-4 h-4" />,
+        items: [
+            { id: 'formInstructions', label: 'Instructions provided', description: 'Clear guidance before inputs' },
+            { id: 'requiredFields', label: 'Required fields indicated', description: 'Visible and programmatic indicator' },
+            { id: 'errorAssociation', label: 'Errors linked to fields', description: 'Aria-describedby used' },
+            { id: 'reviewData', label: 'Review before submit', description: 'For critical transactions' },
+        ],
+    },
+    {
+        id: 'timing',
+        title: 'Timing & Interruptions',
+        icon: <Bot className="w-4 h-4" />,
+        items: [
+            { id: 'sessionTimeout', label: 'Session timeout warning', description: 'User warned before data loss' },
+        ],
+    },
+    {
+        id: 'pointer',
+        title: 'Pointer & Touch',
+        icon: <CheckCircle2 className="w-4 h-4" />,
+        items: [
+            { id: 'touchTargets', label: 'Touch targets > 24px', description: 'Adequate size for tapping' },
+        ],
+    },
+    {
+        id: 'cognitive',
+        title: 'Cognitive & Predictability',
+        icon: <Bot className="w-4 h-4" />,
+        items: [
+            { id: 'consistentNav', label: 'Consistent navigation', description: 'Same order across pages' },
+        ],
+    },
+    {
+        id: 'media',
+        title: 'Media Content',
+        icon: <Volume2 className="w-4 h-4" />,
+        items: [
+            { id: 'mediaCaptions', label: 'Captions provided', description: 'For all pre-recorded video' },
         ],
     },
     {
         id: 'assistiveTech',
-        title: 'Assistive Tech Compatibility',
+        title: 'Assistive Tech (Voice/Zoom)',
         icon: <Mic className="w-4 h-4" />,
         items: [
-            { id: 'voiceControl', label: 'Voice commands work for buttons', description: 'Say "click [button name]" with voice control software' },
-            { id: 'zoomUsable', label: 'Usable at 200% zoom', description: 'Zoom to 200% and verify all content is accessible' },
-            { id: 'highContrast', label: 'High contrast mode works', description: 'Enable OS high contrast and check visibility' },
+            { id: 'voiceControl', label: 'Voice control labels', description: 'Visual text in accessible name' },
         ],
     },
     {
-        id: 'contentFocus',
-        title: 'Content & Focus Order',
-        icon: <Eye className="w-4 h-4" />,
+        id: 'taskFlow',
+        title: 'Task Flows',
+        icon: <ClipboardCheck className="w-4 h-4" />,
         items: [
-            { id: 'focusIndicatorVisible', label: 'Focus indicators are clearly visible', description: 'Focus styling has sufficient contrast' },
-            { id: 'labelsMatch', label: 'Visible labels match accessible names', description: 'What you see should match what screen readers announce' },
-            { id: 'errorMessagesClear', label: 'Error messages are clear and helpful', description: 'Errors explain how to fix the issue' },
-            { id: 'instructionsClear', label: 'Instructions appear before forms', description: 'Required field indicators and format hints are visible' },
+            { id: 'criticalFlows', label: 'Critical flows work', description: 'Signup, checkout, etc. tested' },
         ],
     },
 ];

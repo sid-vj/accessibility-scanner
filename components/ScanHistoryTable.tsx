@@ -3,8 +3,9 @@
 import React, { useState } from 'react';
 import { ScanErrorDetails } from './ScanErrorDetails';
 import { FixSuggestionModal } from './FixSuggestionModal';
+import { ScanResultModal } from './ScanResultModal';
 import { cn } from "@/lib/utils";
-import { ChevronDown, AlertCircle, Wand2, ClipboardCheck } from "lucide-react";
+import { ChevronDown, AlertCircle, Wand2, ClipboardCheck, ExternalLink } from "lucide-react";
 
 interface ScanResult {
     id: string;
@@ -30,6 +31,9 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
     const [selectedViolations, setSelectedViolations] = useState<any[]>([]);
     const [isFixModalOpen, setIsFixModalOpen] = useState(false);
 
+    const [selectedScan, setSelectedScan] = useState<ScanResult | null>(null);
+    const [isResultModalOpen, setIsResultModalOpen] = useState(false);
+
     if (scans.length === 0) {
         return (
             <div className="glass-card rounded-xl overflow-hidden p-12 text-center">
@@ -45,6 +49,11 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
     const openFixModal = (violations: any[]) => {
         setSelectedViolations(violations);
         setIsFixModalOpen(true);
+    };
+
+    const openResultModal = (scan: ScanResult) => {
+        setSelectedScan(scan);
+        setIsResultModalOpen(true);
     };
 
     const formatDate = (date: Date) => {
@@ -181,7 +190,17 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
 
                                                         return (
                                                             <>
-                                                                <div className="p-4 border-b border-black/5 flex justify-end bg-white/50 backdrop-blur-sm">
+                                                                <div className="p-4 border-b border-black/5 flex justify-end gap-3 bg-white/50 backdrop-blur-sm">
+                                                                    <button
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            openResultModal(scan);
+                                                                        }}
+                                                                        className="flex items-center gap-2 px-5 py-2.5 bg-white border border-black/10 hover:bg-gray-50 text-foreground rounded-xl transition-all shadow-sm text-sm font-semibold"
+                                                                    >
+                                                                        <ClipboardCheck className="w-4 h-4" />
+                                                                        Manual Checklist
+                                                                    </button>
                                                                     <button
                                                                         onClick={(e) => {
                                                                             e.stopPropagation();
@@ -214,6 +233,12 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
                 isOpen={isFixModalOpen}
                 onClose={() => setIsFixModalOpen(false)}
                 violations={selectedViolations}
+            />
+
+            <ScanResultModal
+                isOpen={isResultModalOpen}
+                onClose={() => setIsResultModalOpen(false)}
+                scanResult={selectedScan}
             />
         </>
     );

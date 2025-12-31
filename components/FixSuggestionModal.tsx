@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Zap, CheckCircle, AlertTriangle, ExternalLink, ArrowRight, ChevronDown, ChevronUp, Eye, EyeOff, Ear, Hand, Brain, User } from 'lucide-react';
 import { getUniqueStandards } from '@/lib/standards-map';
+import { getIssueDetails } from '@/lib/accessibility-data';
+import { AccessibilityEducation } from './AccessibilityEducation';
 
 interface FixChange {
     instanceIndex: number;
@@ -203,6 +205,11 @@ export function FixSuggestionModal({ isOpen, onClose, violations }: FixSuggestio
                                 </p>
                             </div>
 
+                            {/* Educational Content (Before Fix Generation) */}
+                            {!currentFix.fix && (
+                                <AccessibilityEducation details={getIssueDetails(currentFix.id)} />
+                            )}
+
                             {/* Fix Area */}
                             <div className="bg-white border border-black/5 rounded-xl overflow-hidden shadow-sm">
                                 {!currentFix.fix ? (
@@ -324,8 +331,8 @@ export function FixSuggestionModal({ isOpen, onClose, violations }: FixSuggestio
                                                                         <button
                                                                             onClick={() => handleCopy(fix.suggestedCode, index)}
                                                                             className={`text-xs px-2 py-0.5 rounded transition-colors ${copiedIndex === index
-                                                                                    ? 'bg-emerald-600 text-white'
-                                                                                    : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                                                                                ? 'bg-emerald-600 text-white'
+                                                                                : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
                                                                                 }`}
                                                                         >
                                                                             {copiedIndex === index ? 'Copied!' : 'Copy Fix'}

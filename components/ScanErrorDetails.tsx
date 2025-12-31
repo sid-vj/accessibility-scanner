@@ -26,8 +26,12 @@ const impactColors = {
     minor: 'text-blue-500 bg-blue-500/10 border-blue-500/30',
 };
 
+import { getIssueDetails } from '@/lib/accessibility-data';
+import { AccessibilityEducation } from './AccessibilityEducation';
+
 function ViolationItem({ violation, index }: { violation: Violation, index: number }) {
     const [isExpanded, setIsExpanded] = useState(false);
+    const details = getIssueDetails(violation.id);
 
     return (
         <div
@@ -47,6 +51,10 @@ function ViolationItem({ violation, index }: { violation: Violation, index: numb
                     {violation.impact.charAt(0).toUpperCase() + violation.impact.slice(1)}
                 </span>
             </div>
+
+            {/* Built-in Educational Content */}
+            <AccessibilityEducation details={details} />
+
 
             {/* Failing Element */}
             {violation.nodes && violation.nodes.length > 0 && (

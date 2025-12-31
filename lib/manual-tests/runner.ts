@@ -16,6 +16,17 @@ import { testAccessibleAuth, testConsistentHelp } from './wcag22-heuristics';
 import { testTextResizing } from './resize-text';
 import { testStatusMessages } from './status-messages';
 import { testLandmarks, testListStructure } from './structure-tests';
+// New Imports
+import { runVisualTests } from './visual-perceptual';
+import { runReflowTests } from './reflow-zoom';
+import { runMotionTests } from './motion-sensory';
+import { runFormTests } from './forms-errors';
+import { runTimingTests } from './timing-interruptions';
+import { runPointerTests } from './pointer-touch';
+import { runCognitiveTests } from './cognitive-predictability';
+import { runMediaTests } from './media-content';
+import { runTaskFlowTests } from './task-flow';
+
 import {
     type ManualTestReport,
     type CategoryResult,
@@ -54,7 +65,7 @@ export async function runManualTestSuite(url: string): Promise<ManualTestReport>
         const keyboardResults = await runKeyboardTests(page);
 
         let screenReaderResults = await runScreenReaderTests(page);
-        screenReaderResults = [...screenReaderResults, await testStatusMessages(page)]; // Add Status Messages to SR category? Or Assistive?
+        screenReaderResults = [...screenReaderResults, await testStatusMessages(page)];
 
         let assistiveTechResults = await runAssistiveTechTests(page);
         assistiveTechResults = [...assistiveTechResults, await testTextResizing(page)];
@@ -71,6 +82,17 @@ export async function runManualTestSuite(url: string): Promise<ManualTestReport>
             await testConsistentHelp(page)
         ];
 
+        // New Categories
+        const visualResults = await runVisualTests(page);
+        const reflowResults = await runReflowTests(page);
+        const motionResults = await runMotionTests(page);
+        const formResults = await runFormTests(page);
+        const timingResults = await runTimingTests(page);
+        const pointerResults = await runPointerTests(page);
+        const cognitiveResults = await runCognitiveTests(page);
+        const mediaResults = await runMediaTests(page);
+        const taskFlowResults = await runTaskFlowTests(page);
+
         // Build category results
         const categories = {
             keyboardNavigation: buildCategoryResult('keyboardNavigation', 'Keyboard Navigation', keyboardResults),
@@ -78,10 +100,26 @@ export async function runManualTestSuite(url: string): Promise<ManualTestReport>
             assistiveTech: buildCategoryResult('assistiveTech', 'Assistive Tech Compatibility', assistiveTechResults),
             contentFocus: buildCategoryResult('contentFocus', 'Content & Focus Order', contentFocusResults),
             wcag22: buildCategoryResult('wcag22', 'WCAG 2.2 New Rules', wcag22Results),
+            // New
+            visual: buildCategoryResult('visual', 'Visual & Perceptual', visualResults),
+            reflow: buildCategoryResult('reflow', 'Reflow, Zoom & Responsive', reflowResults),
+            motion: buildCategoryResult('motion', 'Motion & Sensory', motionResults),
+            forms: buildCategoryResult('forms', 'Forms & Errors', formResults),
+            timing: buildCategoryResult('timing', 'Timing & Interruptions', timingResults),
+            pointer: buildCategoryResult('pointer', 'Pointer & Touch', pointerResults),
+            cognitive: buildCategoryResult('cognitive', 'Cognitive & Predictability', cognitiveResults),
+            media: buildCategoryResult('media', 'Media Content', mediaResults),
+            taskFlow: buildCategoryResult('taskFlow', 'Task User Flow', taskFlowResults),
         };
 
         // Calculate overall metrics
-        const allTests = [...keyboardResults, ...screenReaderResults, ...assistiveTechResults, ...contentFocusResults, ...wcag22Results];
+        const allTests = [
+            ...keyboardResults, ...screenReaderResults, ...assistiveTechResults,
+            ...contentFocusResults, ...wcag22Results,
+            ...visualResults, ...reflowResults, ...motionResults, ...formResults,
+            ...timingResults, ...pointerResults, ...cognitiveResults,
+            ...mediaResults, ...taskFlowResults
+        ];
         const summary = {
             totalTests: allTests.length,
             passedTests: allTests.filter(t => t.status === 'pass').length,
@@ -91,14 +129,8 @@ export async function runManualTestSuite(url: string): Promise<ManualTestReport>
         };
 
         // Calculate overall score (weighted by category)
-        const categoryScores = [
-            categories.keyboardNavigation.score * 0.25,
-            categories.screenReader.score * 0.20,
-            categories.assistiveTech.score * 0.15,
-            categories.contentFocus.score * 0.20,
-            categories.wcag22.score * 0.20 // 20% weight for new standard
-        ];
-        const overallScore = Math.round(categoryScores.reduce((a, b) => a + b, 0));
+        const categoryScores = Object.values(categories).map(cat => cat.score);
+        const overallScore = Math.round(categoryScores.reduce((a, b) => a + b, 0) / categoryScores.length);
 
         // Calculate automation coverage
         const ableTested = allTests.filter(t => t.status !== 'unable').length;

@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { ProjectProvider } from "@/lib/contexts/ProjectContext";
 
 export default async function DashboardLayout({
     children,
@@ -22,5 +23,9 @@ export default async function DashboardLayout({
         redirect("/onboarding/profile");
     }
 
-    return <>{children}</>;
+    return (
+        <ProjectProvider>
+            {children}
+        </ProjectProvider>
+    );
 }

@@ -231,6 +231,16 @@ export async function testFocusVisible(page: Page): Promise<TestResult> {
  * 
  * ACCURACY: ~95% - Skip links are straightforward to test
  */
+/**
+ * Test 3: Skip links function correctly
+ * 
+ * HOW WE SOLVE THIS:
+ * - Find elements with href="#main", "#content", or similar skip patterns
+ * - Click the skip link and verify focus moves to the target
+ * - Check that the target exists and is focusable
+ * 
+ * ACCURACY: ~95% - Skip links are straightforward to test
+ */
 export async function testSkipLinks(page: Page): Promise<TestResult> {
     try {
         // Find skip links
@@ -262,17 +272,31 @@ export async function testSkipLinks(page: Page): Promise<TestResult> {
             if (!href || !href.startsWith('#')) continue;
 
             const targetId = href.slice(1);
-            const target = await page.$(`#${targetId}`);
+            // Escape special characters in ID for selector manually since CSS.escape is not available in Node
+            const safeTargetId = targetId.replace(/([!"#$%&'()*+,.\/:;<=>?@[\\\]^`{|}~])/g, "\\$1");
+            const target = await page.$(`#${safeTargetId}`);
 
             if (target) {
                 // Try clicking and check if focus moves
-                await link.click();
+                // Fix: Focus first, then force click if needed to avoid timeouts on hidden links
+                try {
+                    await link.focus();
+                    await link.click({ timeout: 2000, force: true });
+                } catch (e) {
+                    console.log(`Error clicking skip link: ${e}`);
+                    // If click fails, try one more time with simple js click
+                    await page.evaluate((el) => (el as HTMLElement).click(), link);
+                }
+
+                // Allow a small delay for focus to move
+                await page.waitForTimeout(100);
+
                 const focusedElement = await page.evaluate(() => document.activeElement?.id);
 
                 if (focusedElement === targetId || focusedElement) {
                     workingSkipLinks++;
                 } else {
-                    evidence.push(`Skip link to #${targetId} doesn't move focus`);
+                    evidence.push(`Skip link to #${targetId} doesn't move focus (Found focus on: ${focusedElement || 'body'})`);
                 }
             } else {
                 evidence.push(`Skip link target #${targetId} not found`);
@@ -308,7 +332,7 @@ export async function testSkipLinks(page: Page): Promise<TestResult> {
                 status: 'fail',
                 automationAccuracy: 95,
                 details: 'Skip links not working correctly',
-                evidence,
+                evidence: evidence.length > 0 ? evidence : ['Skip links found but failed to move focus'],
                 humanVerificationNeeded: true,
             };
         }
