@@ -48,7 +48,7 @@ export function Header() {
     }
 
     // Minimal header for home page and auth pages (Logo + Name, no links)
-    if (pathname === "/" || pathname?.startsWith("/sign-in") || pathname?.startsWith("/sign-up")) {
+    if (pathname === "/" || pathname === "/terms-us" || pathname?.startsWith("/sign-in") || pathname?.startsWith("/sign-up")) {
         return (
             <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl transition-all supports-[backdrop-filter]:bg-background/60">
                 <div className="container mx-auto flex h-16 items-center justify-center px-4 sm:px-8">
@@ -72,7 +72,10 @@ export function Header() {
         <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl transition-all supports-[backdrop-filter]:bg-background/60">
             <div className="container mx-auto flex h-16 items-center justify-between px-4 sm:px-8">
                 {/* Logo */}
-                <Link href={pathname === "/waitlist" ? "/waitlist" : "/"} className="flex items-center gap-2 font-semibold text-lg tracking-tight text-[#1D1D1F]">
+                <Link
+                    href={pathname === "/waitlist" ? "/waitlist" : (user ? "/dashboard" : "/")}
+                    className="flex items-center gap-2 font-semibold text-lg tracking-tight text-[#1D1D1F]"
+                >
                     <div className="relative h-8 w-8 overflow-hidden rounded-lg shadow-sm">
                         <Image
                             src="/aailogo.png"

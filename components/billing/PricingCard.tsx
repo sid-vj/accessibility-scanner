@@ -9,9 +9,12 @@ interface PricingCardProps {
     features: string[];
     currentPlan?: string;
     userId: string;
+    billingCycle?: 'monthly' | 'annual';
+    period?: string;
+    caption?: string;
 }
 
-export function PricingCard({ planName, price, features, currentPlan, userId }: PricingCardProps) {
+export function PricingCard({ planName, price, features, currentPlan, userId, billingCycle = 'monthly', period = '/month', caption }: PricingCardProps) {
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<boolean>(false);
 
@@ -20,9 +23,12 @@ export function PricingCard({ planName, price, features, currentPlan, userId }: 
     return (
         <div className={`p-6 bg-white rounded-2xl border ${isCurrentPlan ? 'border-blue-500 ring-1 ring-blue-500' : 'border-slate-100'} shadow-sm`}>
             <h3 className="text-xl font-bold text-slate-900">{planName}</h3>
-            <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-3xl font-bold text-slate-900">{price}</span>
-                <span className="text-sm text-slate-500">/month</span>
+            <div className="mt-2 text-slate-900">
+                <div className="flex items-baseline gap-1">
+                    <span className="text-3xl font-bold">{price}</span>
+                    <span className="text-sm text-slate-500">{period}</span>
+                </div>
+                {caption && <p className="text-sm text-slate-500 mt-1 font-medium text-green-600">{caption}</p>}
             </div>
             <ul className="mt-6 space-y-4">
                 {features.map((feature) => (
@@ -48,7 +54,7 @@ export function PricingCard({ planName, price, features, currentPlan, userId }: 
                                 return fetch('/api/paypal/create-subscription', {
                                     method: 'POST',
                                     headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ planName })
+                                    body: JSON.stringify({ planName, billingCycle })
                                 })
                                     .then(res => res.json())
                                     .then(data => {

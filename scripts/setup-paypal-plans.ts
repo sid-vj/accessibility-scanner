@@ -60,9 +60,16 @@ async function main() {
     const plans = [
         {
             name: 'Starter',
-            description: '5 Repository Scans / mo',
+            description: '10 Repository Scans / mo',
             price: '29',
             interval_unit: 'MONTH',
+            interval_count: 1
+        },
+        {
+            name: 'Starter Annual',
+            description: '10 Repository Scans / mo (Billed Annually)',
+            price: '300',
+            interval_unit: 'YEAR',
             interval_count: 1
         },
         {
@@ -70,6 +77,13 @@ async function main() {
             description: '30 Repository Scans / mo + PDF Export',
             price: '79',
             interval_unit: 'MONTH',
+            interval_count: 1
+        },
+        {
+            name: 'Pro Annual',
+            description: '30 Repository Scans / mo + PDF Export (Billed Annually)',
+            price: '800',
+            interval_unit: 'YEAR',
             interval_count: 1
         }
     ];

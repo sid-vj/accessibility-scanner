@@ -1,8 +1,7 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
-import { PayPalProvider } from "@/components/providers/PayPalProvider";
-import { PricingCard } from "@/components/billing/PricingCard";
+import { PricingSection } from "@/components/billing/PricingSection";
 
 export default async function PricingPage() {
     const { userId } = await auth();
@@ -30,36 +29,7 @@ export default async function PricingPage() {
                     </div>
 
                     {/* Custom Pricing Table */}
-                    <div className="flex flex-col md:flex-row gap-8 justify-center items-start">
-                        <PayPalProvider>
-                            <PricingCard
-                                userId={userId || ''}
-                                planName="Starter"
-                                price="$29"
-                                features={[
-                                    '10 Repository Scans / mo',
-                                    '50 AI Fix Generations / mo',
-                                    'Max 20 pages per scan',
-                                    'Standard Web Report',
-                                    'Email Support'
-                                ]}
-                                currentPlan={userPlan === 'Starter' ? 'Starter' : undefined}
-                            />
-                            <PricingCard
-                                userId={userId || ''}
-                                planName="Pro"
-                                price="$79"
-                                features={[
-                                    '30 Repository Scans / mo',
-                                    '500 AI Fix Generations / mo',
-                                    'Max 100 pages per scan',
-                                    'PDF Report Export',
-                                    'Priority Support'
-                                ]}
-                                currentPlan={userPlan === 'Pro' ? 'Pro' : undefined}
-                            />
-                        </PayPalProvider>
-                    </div>
+                    <PricingSection userId={userId} userPlan={userPlan} />
                 </div>
 
                 <div className="mt-16 text-center">

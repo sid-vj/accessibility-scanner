@@ -1,4 +1,3 @@
-
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -7,6 +6,7 @@ import { ProfileForm } from "./ProfileForm";
 import { UsageOverview } from "@/components/UsageOverview";
 import { PayPalProvider } from "@/components/providers/PayPalProvider";
 import { PricingCard } from "@/components/billing/PricingCard";
+import { CancelSubscriptionButton } from "@/components/billing/CancelSubscriptionButton";
 
 export default async function ProfilePage() {
     const { userId } = await auth();
@@ -22,6 +22,13 @@ export default async function ProfilePage() {
     if (!user) {
         redirect("/");
     }
+
+    // Fetch active subscription
+    const subscription = await prisma.subscription.findUnique({
+        where: { userId: user.id },
+    });
+
+    const hasActiveSubscription = subscription && subscription.status === 'ACTIVE';
 
     return (
         <div className="min-h-screen bg-[#F5F5F7] py-12">
@@ -68,6 +75,11 @@ export default async function ProfilePage() {
                                         />
                                         {/* Enterprise CTA could go here */}
                                     </div>
+
+                                    {/* Action to Cancel Subscription */}
+                                    {hasActiveSubscription && user.plan !== 'Free' && (
+                                        <CancelSubscriptionButton />
+                                    )}
                                 </div>
                             </PayPalProvider>
                         </div>
