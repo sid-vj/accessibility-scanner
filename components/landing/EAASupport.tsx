@@ -75,7 +75,7 @@ export function EAASupport() {
                             </li>
                             <li className="flex items-start gap-2 text-sm text-slate-700">
                                 <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
-                                <span>Full Git integration (GitHub/GitLab)</span>
+                                <span>Full Git integration (GitHub)</span>
                             </li>
                         </ul>
                     </div>
