@@ -9,9 +9,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Accessify AI - Accessibility Compliance Scanner",
-  description: "Automated WCAG compliance testing for websites and repositories.",
-
+  title: "Accessify AI | Fix Accessibility Issues Before Production",
+  description: "Stop manual auditing. Accessify AI automatically scans your code, detects WCAG violations, and generates instant one-click fixes. ensuring 100% compliance without the headache.",
+  openGraph: {
+    title: "Accessify AI | Automated Accessibility Compliance with AI",
+    description: "Don't just find issues—fix them. accessify AI is the first AI-powered accessibility engine that scans your repo, identifies WCAG errors, and writes the fix for you.",
+    type: "website",
+  }
 };
 
 import { Header } from "@/components/Header";
