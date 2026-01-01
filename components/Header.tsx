@@ -48,7 +48,7 @@ export function Header() {
     }
 
     // Minimal header for home page and auth pages (Logo + Name, no links)
-    if (pathname === "/" || pathname === "/terms-us" || pathname?.startsWith("/sign-in") || pathname?.startsWith("/sign-up")) {
+    if (pathname === "/" || pathname === "/terms-us" || pathname === "/privacy-policy-us" || pathname === "/cancellation-policy" || pathname?.startsWith("/sign-in") || pathname?.startsWith("/sign-up")) {
         return (
             <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl transition-all supports-[backdrop-filter]:bg-background/60">
                 <div className="container mx-auto flex h-16 items-center justify-center px-4 sm:px-8">
