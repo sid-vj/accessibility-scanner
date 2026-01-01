@@ -34,7 +34,7 @@ export function EAASupport() {
                             Legal Compliance
                         </h3>
                         <p className="text-slate-600 mb-8 text-sm min-h-[4rem]">
-                            We don't just flag issues, we validate against regulatory standards
+                            Don't just flag issues, validate it against regulatory standards
                         </p>
                         <ul className="space-y-3">
                             <li className="flex items-start gap-2 text-sm text-slate-700">
