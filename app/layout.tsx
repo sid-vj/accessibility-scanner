@@ -10,10 +10,10 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Accessify AI | Fix Accessibility Issues Before Production",
-  description: "Stop manual auditing. Accessify AI automatically scans your code, detects WCAG violations, and generates instant one-click fixes. ensuring 100% compliance without the headache.",
+  description: "Stop manual auditing. Accessify AI automatically scans your code for WCAG & EAA compliance violations, and generates instant one-click fixes. Ensure your app meets global accessibility standards without the headache.",
   openGraph: {
-    title: "Accessify AI | Automated Accessibility Compliance with AI",
-    description: "Don't just find issues—fix them. accessify AI is the first AI-powered accessibility engine that scans your repo, identifies WCAG errors, and writes the fix for you.",
+    title: "Accessify AI | Fix Accessibility Issues Before Production",
+    description: "Don't just find issues—fix them. Accessify AI is the first AI-powered engine that scans your repo, identifies WCAG 2.1 & EAA errors, and writes the code fix for you.",
     type: "website",
   }
 };
