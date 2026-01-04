@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { Download, Loader2 } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Download, Loader2, ChevronDown, FileText } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { VPATGenerator, VPATType } from "../lib/vpat-generator";
 
 interface PDFExportButtonProps {
     scanResult: any;
@@ -11,9 +12,24 @@ interface PDFExportButtonProps {
 
 export function PDFExportButton({ scanResult }: PDFExportButtonProps) {
     const [isGenerating, setIsGenerating] = useState(false);
+    const [showMenu, setShowMenu] = useState(false);
+    const menuRef = useRef<HTMLDivElement>(null);
 
-    const generatePDF = async () => {
+    useEffect(() => {
+        function handleClickOutside(event: MouseEvent) {
+            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+                setShowMenu(false);
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
+
+    const generateStandardPDF = async () => {
         setIsGenerating(true);
+        setShowMenu(false);
         try {
             const doc = new jsPDF();
 
@@ -66,6 +82,38 @@ export function PDFExportButton({ scanResult }: PDFExportButtonProps) {
                 }
             });
 
+            // EN 301 549 Section
+            if (scanResult.reportJson?.en301549) {
+                const enData = scanResult.reportJson.en301549;
+                const lastY = (doc as any).lastAutoTable.finalY + 15;
+
+                doc.setFontSize(14);
+                doc.setTextColor(0);
+                doc.text(`EN 301 549 Compliance (Risk: ${enData.summary.riskScore})`, 14, lastY);
+
+                const enRows = enData.clauses.map((c: any) => [
+                    c.id,
+                    c.title,
+                    c.status.replace('_', ' '),
+                    c.reasons?.join('; ') || '-'
+                ]);
+
+                autoTable(doc, {
+                    head: [['Clause', 'Title', 'Status', 'Notes']],
+                    body: enRows,
+                    startY: lastY + 5,
+                    theme: 'grid',
+                    headStyles: { fillColor: [70, 70, 70] }, // Darker grey for EU section
+                    styles: { fontSize: 8, cellPadding: 3 },
+                    columnStyles: {
+                        0: { cellWidth: 20 },
+                        1: { cellWidth: 40 },
+                        2: { cellWidth: 30 },
+                        3: { cellWidth: 'auto' }
+                    }
+                });
+            }
+
             // Footer
             const pageCount = (doc as any).internal.getNumberOfPages();
             for (let i = 1; i <= pageCount; i++) {
@@ -85,18 +133,63 @@ export function PDFExportButton({ scanResult }: PDFExportButtonProps) {
         }
     };
 
+    const generateVPAT = async (type: VPATType) => {
+        setIsGenerating(true);
+        setShowMenu(false);
+        try {
+            VPATGenerator.generate(scanResult, type);
+        } catch (error) {
+            console.error("Failed to generate VPAT", error);
+        } finally {
+            setIsGenerating(false);
+        }
+    };
+
     return (
-        <button
-            onClick={generatePDF}
-            disabled={isGenerating}
-            className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-200 transition-all hover:bg-gray-50 active:scale-95 disabled:opacity-50"
-        >
-            {isGenerating ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-                <Download className="w-4 h-4 text-blue-600" />
+        <div className="relative inline-block text-left" ref={menuRef}>
+            <button
+                onClick={() => setShowMenu(!showMenu)}
+                disabled={isGenerating}
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-200 transition-all hover:bg-gray-50 active:scale-95 disabled:opacity-50"
+            >
+                {isGenerating ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                    <Download className="w-4 h-4 text-blue-600" />
+                )}
+                Export Report
+                <ChevronDown className="w-4 h-4 text-gray-400" />
+            </button>
+
+            {showMenu && (
+                <div className="absolute right-0 z-10 mt-2 w-56 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none animate-in fade-in zoom-in-95 duration-100">
+                    <div className="py-1">
+                        <button
+                            onClick={generateStandardPDF}
+                            className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        >
+                            <FileText className="mr-2 h-4 w-4 text-blue-600" />
+                            Standard PDF Report
+                        </button>
+                        <div className="border-t border-gray-100 my-1"></div>
+                        <button
+                            onClick={() => generateVPAT('EU')}
+                            className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        >
+                            <span className="mr-2 text-xs font-bold text-gray-500 border border-gray-300 rounded px-1">EU</span>
+                            Generate EU VPAT
+                        </button>
+                        <button
+                            onClick={() => generateVPAT('US')}
+                            className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        >
+                            <span className="mr-2 text-xs font-bold text-gray-500 border border-gray-300 rounded px-1">US</span>
+                            Generate US VPAT (508)
+                        </button>
+                    </div>
+                </div>
             )}
-            Export PDF
-        </button>
+        </div>
     );
 }
+

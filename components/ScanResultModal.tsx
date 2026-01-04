@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { X, AlertTriangle, Wand2, ClipboardCheck, Keyboard, Volume2, Mic, Eye, CheckCircle2, Circle, Save, Loader2, Zap, Bot, AlertCircle, ExternalLink, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, AlertTriangle, Wand2, ClipboardCheck, Keyboard, Volume2, Mic, Eye, CheckCircle2, Circle, Save, Loader2, Zap, Bot, AlertCircle, ExternalLink, ChevronRight, ChevronDown, ChevronUp, Globe } from 'lucide-react';
 import { cn } from "@/lib/utils";
+import { PDFExportButton } from './PDFExportButton';
 
 interface ScanResultModalProps {
     isOpen: boolean;
@@ -263,7 +264,7 @@ function ViolationCard({ violation, index }: { violation: any, index: number }) 
 }
 
 export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModalProps) {
-    const [activeTab, setActiveTab] = useState<'issues' | 'checklist' | 'fixes'>('issues');
+    const [activeTab, setActiveTab] = useState<'issues' | 'checklist' | 'fixes' | 'eu'>('issues');
 
     // Checklist state
     const [checklistState, setChecklistState] = useState<ChecklistState>(getInitialChecklistState);
@@ -322,7 +323,12 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                 .catch(console.error)
                 .finally(() => setChecklistLoading(false));
         }
-    }, [isOpen, scanResult?.id]);
+
+        // Auto-switch to EU tab if EN data exists
+        if (isOpen && scanResult?.reportJson?.en301549) {
+            setActiveTab('eu');
+        }
+    }, [isOpen, scanResult?.id, scanResult?.reportJson?.en301549]);
 
     // Auto-run automated tests when checklist tab is opened
     useEffect(() => {
@@ -468,28 +474,39 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
         return 'bg-red-50 border-red-200';
     };
 
+    const isEnScan = !!scanResult?.reportJson?.en301549;
+    const displayScore = isEnScan ? scanResult.reportJson.en301549.summary.score : scanResult?.score;
+    const isCritical = isEnScan && scanResult.reportJson.en301549.summary.riskScore === 'CRITICAL';
+
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-md p-4 animate-in fade-in duration-200">
             <div className="bg-white rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-in zoom-in-95 duration-200 border border-gray-200/50">
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
                     <div className="flex items-center gap-4">
-                        <div className={cn("px-4 py-2 rounded-xl border-2 font-bold text-2xl", getScoreBg(score), getScoreColor(score))}>
-                            {score !== null ? score : '--'}
+                        <div className={cn("px-4 py-2 rounded-xl border-2 font-bold text-2xl",
+                            isCritical ? 'bg-red-50 border-red-200 text-red-600' : getScoreBg(displayScore),
+                            isCritical ? 'text-red-700' : getScoreColor(displayScore)
+                        )}>
+                            {displayScore !== null && displayScore !== undefined ? displayScore : '--'}
                         </div>
                         <div>
-                            <h2 className="text-lg font-bold text-gray-900">Scan Results</h2>
+                            <h2 className="text-lg font-bold text-gray-900">
+                                {isEnScan ? 'EU Readiness Assessment' : 'Scan Results'}
+                            </h2>
                             <p className="text-sm text-gray-500 truncate max-w-md">
                                 {scanResult.repoName || scanResult.targetUrl || 'Unknown Target'}
                             </p>
                         </div>
                     </div>
-                    <button
-                        onClick={onClose}
-                        className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-gray-600"
-                    >
-                        <X className="w-6 h-6" />
-                    </button>
+                    <div className="flex items-center gap-3">
+                        <button
+                            onClick={onClose}
+                            className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-gray-600"
+                        >
+                            <X className="w-6 h-6" />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Tab Navigation */}
@@ -543,6 +560,29 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                             </span>
                         )}
                     </button>
+
+                    {scanResult?.reportJson?.en301549 && (
+                        <button
+                            onClick={() => setActiveTab('eu')}
+                            className={cn(
+                                "flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors -mb-px",
+                                activeTab === 'eu'
+                                    ? "border-blue-600 text-blue-600"
+                                    : "border-transparent text-gray-500 hover:text-gray-700"
+                            )}
+                        >
+                            <Globe className="w-4 h-4" />
+                            EU Compliance
+                            <span className={cn(
+                                "px-2 py-0.5 text-xs font-bold rounded-full",
+                                scanResult.reportJson.en301549.summary.complianceStatus === 'Compliant' ? "bg-green-100 text-green-700" :
+                                    scanResult.reportJson.en301549.summary.complianceStatus === 'Non-Compliant' ? "bg-red-100 text-red-700" :
+                                        "bg-amber-100 text-amber-700"
+                            )}>
+                                {scanResult.reportJson.en301549.summary.riskScore}
+                            </span>
+                        </button>
+                    )}
                 </div>
 
                 {/* Tab Content */}
@@ -832,6 +872,74 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                                     ))}
                                 </div>
                             )}
+                        </div>
+                    )}
+                    {/* EU Compliance Tab */}
+                    {activeTab === 'eu' && scanResult?.reportJson?.en301549 && (
+                        <div className="p-6">
+                            {/* Summary Card */}
+                            <div className="flex items-center justify-between p-6 bg-slate-50 border border-slate-200 rounded-xl mb-6">
+                                <div>
+                                    <h3 className="text-lg font-bold text-slate-900 mb-1">EN 301 549 Compliance Report</h3>
+                                    <div className="flex items-center gap-3 mt-2">
+                                        <div className={cn(
+                                            "flex items-center gap-2 px-3 py-1 rounded-full text-sm font-semibold border",
+                                            scanResult.reportJson.en301549.summary.riskScore === 'CRITICAL' ? "bg-red-100 text-red-700 border-red-200" :
+                                                scanResult.reportJson.en301549.summary.riskScore === 'HIGH' ? "bg-orange-100 text-orange-700 border-orange-200" :
+                                                    "bg-green-100 text-green-700 border-green-200"
+                                        )}>
+                                            <AlertTriangle className="w-4 h-4" />
+                                            Risk: {scanResult.reportJson.en301549.summary.riskScore}
+                                        </div>
+                                        <div className={cn(
+                                            "px-3 py-1 rounded-full text-sm font-semibold border bg-white border-slate-200 text-slate-600"
+                                        )}>
+                                            Status: {scanResult.reportJson.en301549.summary.complianceStatus}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <div className="text-3xl font-bold text-slate-900">{scanResult.reportJson.en301549.summary.score}%</div>
+                                    <div className="text-sm text-slate-500">Compliance Score</div>
+                                </div>
+                            </div>
+
+                            {/* Clauses List */}
+                            <div className="space-y-4">
+                                {scanResult.reportJson.en301549.clauses.map((clause: any) => (
+                                    <div key={clause.id} className="border border-slate-200 rounded-xl overflow-hidden bg-white hover:shadow-sm transition-shadow">
+                                        <div className="p-4 flex items-start justify-between gap-4">
+                                            <div>
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    <h4 className="font-semibold text-slate-900">Clause {clause.id}: {clause.title}</h4>
+                                                    <span className={cn(
+                                                        "text-xs px-2 py-0.5 rounded-full font-bold border",
+                                                        clause.status === 'PASS_VERIFIED' ? "bg-green-100 text-green-700 border-green-200" :
+                                                            clause.status === 'PASS_INHERITED' ? "bg-blue-100 text-blue-700 border-blue-200" :
+                                                                clause.status === 'FAIL' ? "bg-red-100 text-red-700 border-red-200" :
+                                                                    "bg-amber-100 text-amber-700 border-amber-200"
+                                                    )}>
+                                                        {clause.status.replace('_', ' ')}
+                                                    </span>
+                                                </div>
+                                                <p className="text-sm text-slate-600">{clause.description}</p>
+
+                                                {/* Reasons / Details */}
+                                                {clause.reasons && clause.reasons.length > 0 && (
+                                                    <div className="mt-3 p-3 bg-slate-50 rounded-lg text-sm border border-slate-100">
+                                                        {clause.reasons.map((reason: string, i: number) => (
+                                                            <div key={i} className="flex items-start gap-2 text-slate-700 mb-1 last:mb-0">
+                                                                <Circle className="w-1.5 h-1.5 mt-2 fill-slate-400 text-slate-400" />
+                                                                <span>{reason}</span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
                     )}
                 </div>

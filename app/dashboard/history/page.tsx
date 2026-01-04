@@ -16,7 +16,10 @@ export default async function HistoryPage() {
         take: 100,
         include: {
             manualChecklist: {
-                select: { completedAt: true }
+                select: {
+                    completedAt: true,
+                    checklistData: true
+                }
             }
         }
     });

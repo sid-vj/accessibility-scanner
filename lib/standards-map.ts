@@ -18,6 +18,12 @@ export function getStandardLabel(tag: string): string | null {
     if (tag === 'best-practice') {
         return 'Best Practice';
     }
+    if (tag === 'us-compliance') {
+        return 'US Compliance';
+    }
+    if (tag.includes('en-301-549') || tag.includes('en301549') || tag === 'eu-compliance') {
+        return 'EU Compliance (EN 301 549)';
+    }
     return null;
 }
 
@@ -63,6 +69,25 @@ export function getAxeTagsForStandards(standards: string[]): string[] {
 
         if (s.includes('508') || s === 'section508') {
             tags.add('section508');
+        }
+
+        // US Compliance Bundle
+        if (s === 'us-compliance') {
+            tags.add('wcag2a');
+            tags.add('wcag2aa');
+            tags.add('wcag21a');
+            tags.add('wcag21aa');
+            tags.add('wcag22aa');
+            tags.add('section508');
+        }
+
+        // EU Compliance Bundle (EN 301 549)
+        if (s.includes('en-301-549') || s.includes('en301549') || s === 'eu-compliance') {
+            tags.add('wcag2a');
+            tags.add('wcag2aa');
+            tags.add('wcag21a');
+            tags.add('wcag21aa');
+            // Note: EN specific checks are handled in post-processing
         }
 
         if (s === 'best-practice' || s === 'best-practices') {

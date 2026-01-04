@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ScanErrorDetails } from './ScanErrorDetails';
 import { FixSuggestionModal } from './FixSuggestionModal';
 import { ScanResultModal } from './ScanResultModal';
+import { PDFExportButton } from './PDFExportButton';
 import { cn } from "@/lib/utils";
 import { ChevronDown, AlertCircle, Wand2, ClipboardCheck, ExternalLink } from "lucide-react";
 
@@ -199,8 +200,11 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
                                                                         className="flex items-center gap-2 px-5 py-2.5 bg-white border border-black/10 hover:bg-gray-50 text-foreground rounded-xl transition-all shadow-sm text-sm font-semibold"
                                                                     >
                                                                         <ClipboardCheck className="w-4 h-4" />
-                                                                        Manual Checklist
+                                                                        View Results
                                                                     </button>
+                                                                    <div onClick={(e) => e.stopPropagation()}>
+                                                                        <PDFExportButton scanResult={scan} />
+                                                                    </div>
                                                                     <button
                                                                         onClick={(e) => {
                                                                             e.stopPropagation();
@@ -219,7 +223,7 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
                                                         );
                                                     })()
                                                 ) : null}
-                                            </td>
+                                            </td >
                                         </tr>
                                     )}
                                 </React.Fragment>

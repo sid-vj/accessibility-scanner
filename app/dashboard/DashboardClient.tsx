@@ -71,7 +71,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
     useEffect(() => {
         if (selectedProject) {
             // @ts-ignore
-            setSelectedStandards(selectedProject.standards || ['wcag2a', 'wcag2aa']);
+            setSelectedStandards(selectedProject.standards || ['us-compliance']);
         }
     }, [selectedProject]);
 
@@ -278,35 +278,34 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                                         <Globe className="w-4 h-4 text-primary" />
                                         Compliance Standards
                                     </label>
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         {[
-                                            { id: 'wcag21', label: 'WCAG 2.1', desc: 'Web Content Accessibility Guidelines 2.1', required: true },
-                                            { id: 'wcag22', label: 'WCAG 2.2', desc: 'Latest WCAG Standard (2023)', required: false },
-                                            { id: 'section508', label: 'Section 508', desc: 'US Federal Procurement', required: false },
+                                            { id: 'us-compliance', label: 'US Compliance Readiness', desc: 'WCAG 2.1, 2.2 & Section 508 (ADA/508)', required: false },
+                                            { id: 'eu-compliance', label: 'EU Readiness', desc: 'EN 301 549 & WCAG 2.1 (EAA)', required: false },
                                         ].map((std) => (
                                             <label
                                                 key={std.id}
                                                 className={cn(
                                                     "relative flex flex-col p-4 rounded-xl border cursor-pointer transition-all duration-200 hover:shadow-md",
-                                                    std.required
-                                                        ? "bg-primary/5 border-primary/20"
-                                                        : selectedStandards.includes(std.id)
-                                                            ? "bg-primary/5 border-primary/20 ring-1 ring-primary/20"
-                                                            : "bg-white border-black/5 hover:border-primary/30 hover:bg-white"
+                                                    selectedStandards.includes(std.id)
+                                                        ? "bg-primary/5 border-primary/20 ring-1 ring-primary/20"
+                                                        : "bg-white border-black/5 hover:border-primary/30 hover:bg-white"
                                                 )}
                                             >
                                                 <div className="flex items-start justify-between mb-2">
                                                     <span className={cn(
                                                         "font-semibold text-sm",
-                                                        (std.required || selectedStandards.includes(std.id)) ? "text-primary" : "text-foreground"
+                                                        selectedStandards.includes(std.id) ? "text-primary" : "text-foreground"
                                                     )}>{std.label}</span>
                                                     <input
                                                         type="checkbox"
-                                                        checked={std.required || selectedStandards.includes(std.id)}
-                                                        disabled={std.required}
+                                                        checked={selectedStandards.includes(std.id)}
                                                         onChange={(e) => {
-                                                            if (std.required) return;
                                                             if (e.target.checked) {
+                                                                // Toggle logic: If they pick US, maybe uncheck EU? Or allow both?
+                                                                // User said "instead of separate buttons", suggesting distinct choices. 
+                                                                // But usually compliance is multiselect. Let's allow multiselect but distinct bundles.
+                                                                // Actually, to keep it simple and avoid logic clashes, let's just append.
                                                                 setSelectedStandards([...selectedStandards, std.id]);
                                                             } else {
                                                                 setSelectedStandards(selectedStandards.filter(s => s !== std.id));

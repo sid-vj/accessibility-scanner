@@ -9,12 +9,13 @@ export type TestStatus = 'pass' | 'fail' | 'partial' | 'unable';
 export interface TestResult {
     id: string;
     name: string;
-    category: 'keyboardNavigation' | 'screenReader' | 'visual' | 'reflow' | 'motion' | 'forms' | 'timing' | 'pointer' | 'cognitive' | 'media' | 'assistiveTech' | 'taskFlow' | 'contentFocus' | 'wcag22';
+    category: 'keyboardNavigation' | 'screenReader' | 'visual' | 'reflow' | 'motion' | 'forms' | 'timing' | 'pointer' | 'cognitive' | 'media' | 'assistiveTech' | 'taskFlow' | 'contentFocus' | 'wcag22' | 'en301549';
     status: TestStatus;
     automationAccuracy: number;  // 0-100, how reliable this automated test is
     details: string;
     evidence?: string[];  // CSS selectors or descriptions of issues found
     humanVerificationNeeded: boolean;
+    enClause?: string; // e.g. "9.1.1.1" or "12.1.2"
 }
 
 export interface CategoryResult {
@@ -46,6 +47,7 @@ export interface ManualTestReport {
         taskFlow: CategoryResult;
         contentFocus: CategoryResult; // Legacy, merge into others where appropriate or keep
         wcag22: CategoryResult; // Legacy
+        en301549?: CategoryResult;
     };
     summary: {
         totalTests: number;

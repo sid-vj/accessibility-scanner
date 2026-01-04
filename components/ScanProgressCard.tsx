@@ -12,8 +12,8 @@ interface ScanProgressCardProps {
 
 const SCAN_STEPS = [
     { id: 'loading', label: 'Loading page', description: 'Fetching content & structure' },
-    { id: 'analyzing', label: 'Analyzing accessibility', description: 'Running WCAG compliance checks' },
-    { id: 'checking', label: 'Checking standards', description: 'Validating against selected standards' },
+    { id: 'analyzing', label: 'Analyzing accessibility', description: 'Running WCAG & EN 301 549 checks' },
+    { id: 'checking', label: 'Checking standards', description: 'Validating against US & EU standards' },
     { id: 'generating', label: 'Generating report', description: 'Compiling results & suggestions' },
 ];
 
@@ -154,14 +154,14 @@ export function ScanProgressCard({ scanId, targetUrl, onComplete }: ScanProgress
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <p className={`font-medium text-sm ${isStepComplete ? 'text-green-700' :
-                                            isCurrentStep ? 'text-blue-700' :
-                                                'text-gray-500'
+                                        isCurrentStep ? 'text-blue-700' :
+                                            'text-gray-500'
                                         }`}>
                                         {step.label}
                                     </p>
                                     <p className={`text-xs mt-0.5 ${isStepComplete ? 'text-green-600/70' :
-                                            isCurrentStep ? 'text-blue-600/70' :
-                                                'text-gray-400'
+                                        isCurrentStep ? 'text-blue-600/70' :
+                                            'text-gray-400'
                                         }`}>
                                         {step.description}
                                     </p>

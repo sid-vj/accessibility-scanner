@@ -26,6 +26,7 @@ import { runPointerTests } from './pointer-touch';
 import { runCognitiveTests } from './cognitive-predictability';
 import { runMediaTests } from './media-content';
 import { runTaskFlowTests } from './task-flow';
+import { checkEnDocumentation } from './en-301-549/documentation';
 
 import {
     type ManualTestReport,
@@ -92,6 +93,7 @@ export async function runManualTestSuite(url: string): Promise<ManualTestReport>
         const cognitiveResults = await runCognitiveTests(page);
         const mediaResults = await runMediaTests(page);
         const taskFlowResults = await runTaskFlowTests(page);
+        const enResults = await checkEnDocumentation(page);
 
         // Build category results
         const categories = {
@@ -110,6 +112,7 @@ export async function runManualTestSuite(url: string): Promise<ManualTestReport>
             cognitive: buildCategoryResult('cognitive', 'Cognitive & Predictability', cognitiveResults),
             media: buildCategoryResult('media', 'Media Content', mediaResults),
             taskFlow: buildCategoryResult('taskFlow', 'Task User Flow', taskFlowResults),
+            en301549: buildCategoryResult('en301549', 'EN 301 549 Specifics', enResults),
         };
 
         // Calculate overall metrics
@@ -118,7 +121,7 @@ export async function runManualTestSuite(url: string): Promise<ManualTestReport>
             ...contentFocusResults, ...wcag22Results,
             ...visualResults, ...reflowResults, ...motionResults, ...formResults,
             ...timingResults, ...pointerResults, ...cognitiveResults,
-            ...mediaResults, ...taskFlowResults
+            ...mediaResults, ...taskFlowResults, ...enResults
         ];
         const summary = {
             totalTests: allTests.length,

@@ -115,6 +115,25 @@ export async function runWebComplianceScan(scanId: string): Promise<void> {
 
             console.log(`[SCAN_WORKER] Analysis complete. Score: ${score}, Violations: ${totalViolations}`);
 
+            // Process EN 301 549 Compliance if applicable
+            let finalResults = axeResults as any;
+            if (standards.some(s => s.toLowerCase().includes('en-301-549') || s.toLowerCase().includes('en301549') || s === 'eu-compliance')) {
+                try {
+                    const { EnComplianceEngine } = await import('../en-301-549/engine');
+                    console.log('[SCAN_WORKER] Running Deep EN 301 549 Compliance Engine...');
+
+                    // Pass the Playwright Page object for Layer 2 Structural Analysis
+                    const enCompliance = await EnComplianceEngine.evaluate(axeResults, page);
+
+                    finalResults = {
+                        ...axeResults,
+                        en301549: enCompliance
+                    };
+                } catch (err) {
+                    console.error('[SCAN_WORKER] Failed to run EN engine:', err);
+                }
+            }
+
             // Update database
             await prisma.scanResult.update({
                 where: { id: scanId },
@@ -122,7 +141,7 @@ export async function runWebComplianceScan(scanId: string): Promise<void> {
                     status: 'Completed',
                     score: score,
                     failedComponents: failedComponents,
-                    reportJson: axeResults as any, // Store full Axe results
+                    reportJson: finalResults, // Store full Axe results + EN Data
                 },
             });
 
