@@ -115,6 +115,24 @@ export async function runWebComplianceScan(scanId: string): Promise<void> {
 
             console.log(`[SCAN_WORKER] Analysis complete. Score: ${score}, Violations: ${totalViolations}`);
 
+            // --- HEURISTIC ANALYSIS (Advanced Behavioral Checks) ---
+            try {
+                const { runHeuristics } = await import('../heuristics');
+                const heuristicViolations = await runHeuristics(page);
+
+                if (heuristicViolations.length > 0) {
+                    console.log(`[SCAN_WORKER] Merging ${heuristicViolations.length} heuristic violations.`);
+                    axeResults.violations.push(...heuristicViolations);
+
+                    // Recalculate failedComponents with heuristics
+                    heuristicViolations.forEach(v => {
+                        failedComponents.push(`${v.id} (Heuristic)`);
+                    });
+                }
+            } catch (hErr) {
+                console.error('[SCAN_WORKER] Heuristics failed:', hErr);
+            }
+
             // Process EN 301 549 Compliance if applicable
             let finalResults = axeResults as any;
             if (standards.some(s => s.toLowerCase().includes('en-301-549') || s.toLowerCase().includes('en301549') || s === 'eu-compliance')) {

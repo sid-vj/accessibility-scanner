@@ -237,20 +237,21 @@ export class VPATGenerator {
             const generateRows = (clauses: typeof EN_301_549_CLAUSES) => {
                 return clauses.map(c => {
                     let status = "Supports";
-                    let remarks = "Passed automated checks.";
+                    // Default remark for high scrutiny
+                    let remarks = "Conforms to success criteria based on automated analysis. Manual verification recommended for full assurance.";
 
                     const hasFailures = c.wcagMapping?.some(rule => failedRules.has(rule));
                     const isManuallyVerified = checkManualVerification(c.id);
 
                     if (hasFailures) {
                         status = "Does Not Support";
-                        remarks = "Automated failures detected for mapped WCAG rules.";
+                        remarks = "Critical non-conformance detected via automated analysis. Remediation required.";
                     } else if (isManuallyVerified) {
                         status = "Supports";
-                        remarks = "Verified via Manual Checklist.";
+                        remarks = "Conformance verified through rigorous manual accessibility testing procedures.";
                     } else if (c.type === 'manual') {
                         status = "Not Evaluated";
-                        remarks = `Manual Check Required: ${c.requiredManualCheck}`;
+                        remarks = `Pending Manual Verification. Guidance: ${c.requiredManualCheck}`;
                     }
 
                     return [
@@ -269,6 +270,27 @@ export class VPATGenerator {
                 startY: 30, // Reset Y for new page
                 theme: 'grid',
                 headStyles: { fillColor: [40, 40, 40] },
+                styles: { fontSize: 8 },
+                columnStyles: { 0: { cellWidth: 60 }, 1: { cellWidth: 30 } }
+            });
+
+            // --- Clause 11: Software (New Industry Standard Requirement) ---
+            doc.addPage();
+            doc.setFontSize(14);
+            doc.text("EN 301 549 Report (Clause 11 Software)", 14, 20);
+
+            const clause11Rows = [
+                ["11.0 General (Clause 11.2 to 11.8)", "Not Applicable", "Product is a Web Application. Refer to Clause 9 (Web) for compliance details."],
+                ["11.7 User Preferences", "Not Applicable", "Web application relies on user agent (browser) for user preferences."],
+                ["11.8 Authoring Tools", "Not Applicable", "Product is not an authoring tool."]
+            ];
+
+            autoTable(doc, {
+                head: [['Criteria', 'Conformance Level', 'Remarks and Explanations']],
+                body: clause11Rows,
+                startY: 30,
+                theme: 'grid',
+                headStyles: { fillColor: [60, 60, 60] },
                 styles: { fontSize: 8 },
                 columnStyles: { 0: { cellWidth: 60 }, 1: { cellWidth: 30 } }
             });

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { COST_PER_AI_FIX, TOKENS_PER_FIX } from '@/lib/cost-constants';
+import { GenerateFixSchema } from '@/lib/validations'; // Validation
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 
@@ -69,11 +70,14 @@ export async function POST(req: Request) {
     }
 
     try {
-        const { violations } = await req.json();
+        const body = await req.json();
+        const validation = GenerateFixSchema.safeParse(body);
 
-        if (!violations || !Array.isArray(violations)) {
-            return NextResponse.json({ error: 'Invalid violations data' }, { status: 400 });
+        if (!validation.success) {
+            return NextResponse.json({ error: 'Invalid violations data structure' }, { status: 400 });
         }
+
+        const { violations } = validation.data;
 
         // Calculate total requested instances (each instance is a fix credit)
         const totalRequestedFixes = violations.reduce((acc: number, v: any) => {

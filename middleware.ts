@@ -1,9 +1,51 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+import { NextResponse } from 'next/server'
+import { rateLimit } from '@/lib/rate-limit'
 
 const isProtectedRoute = createRouteMatcher(['/dashboard(.*)', '/admin(.*)'])
+const isApiRoute = createRouteMatcher(['/api(.*)'])
+
+// Initialize rate limiter: 20 requests per minute per IP
+const limiter = rateLimit({
+  interval: 60 * 1000, // 60 seconds
+  uniqueTokenPerInterval: 500, // Max 500 users per second
+})
 
 export default clerkMiddleware(async (auth, req) => {
+  // 1. Security Headers (OWASP)
+  const headers = new Headers(req.headers);
+  const response = NextResponse.next({
+    request: {
+      headers: headers,
+    },
+  });
+
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  // Basic CSP - can be tightened later based on need
+  response.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://clerk.browser.v8.dev https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://img.clerk.com; connect-src 'self' https://clerk.browser.v8.dev https://clerk.siddarthvijayanand.com; font-src 'self'; frame-src 'self' https://challenges.cloudflare.com");
+
+  // 2. Rate Limiting for API Routes
+  if (isApiRoute(req)) {
+    const ip = req.headers.get("x-forwarded-for") ?? "127.0.0.1";
+    const { isRateLimited, limit, currentUsage } = limiter.check(20, ip);
+
+    if (isRateLimited) {
+      return new NextResponse(JSON.stringify({ error: "Too Many Requests", retryAfter: 60 }), {
+        status: 429,
+        headers: {
+          "Content-Type": "application/json",
+          "X-RateLimit-Limit": limit.toString(),
+          "X-RateLimit-Remaining": Math.max(0, limit - currentUsage).toString(),
+        }
+      });
+    }
+  }
+
   if (isProtectedRoute(req)) await auth.protect()
+
+  return response;
 })
 
 export const config = {

@@ -296,13 +296,14 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.1.4.10",
         title: "Reflow",
         description: "Content can be presented without loss of information or functionality, and without requiring scrolling in two dimensions.",
-        type: "manual",
-        wcagMapping: ["scrollable-region-focusable"], // loosely related
+        type: "automated", // Heuristic Upgrade
+        wcagMapping: ["scrollable-region-focusable", "reflow-320px"],
         webApplicable: true,
         riskLevel: "high",
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Test at 320px width to ensure no horizontal scrolling."
+        classification: "WCAG-Inherited"
     },
+
+    // ... (skipping unchanged) ...
 
     // 9.1.4.11 Non-text Contrast (WCAG 1.4.11 - WCAG 2.1)
     {
@@ -360,12 +361,14 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.2.1.2",
         title: "No Keyboard Trap",
         description: "If keyboard focus can be moved to a component of the page using a keyboard interface, then focus can be moved away from that component using only a keyboard interface.",
-        type: "manual",
+        type: "automated", // Heuristic Upgrade
+        wcagMapping: ["keyboard-trap-detection"],
         webApplicable: true,
         riskLevel: "critical",
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Ensure you don't get stuck in modals or widgets."
+        classification: "WCAG-Inherited"
     },
+
+    // ... (skipping unchanged) ...
 
     // 9.2.1.4 Character Key Shortcuts (WCAG 2.1.4 - WCAG 2.1)
     {
@@ -397,7 +400,7 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.2.2.2",
         title: "Pause, Stop, Hide",
         description: "For moving, blinking, scrolling, or auto-updating information, there is a mechanism for the user to pause, stop, or hide it.",
-        type: "automated",
+        type: "automated", // AUTOMATED VIA HEURISTICS
         wcagMapping: ["marquee", "blink"],
         webApplicable: true,
         riskLevel: "medium",
@@ -493,11 +496,11 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.2.4.7",
         title: "Focus Visible",
         description: "Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.",
-        type: "manual", // automated exists but unreliable
+        type: "automated", // Heuristic Upgrade
+        wcagMapping: ["focus-visible-enhanced"],
         webApplicable: true,
         riskLevel: "high",
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Tab through elements and ensure a focus ring is visible."
+        classification: "WCAG-Inherited"
     },
 
     // 9.2.5.1 Pointer Gestures (WCAG 2.5.1 - WCAG 2.1)

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { runWebComplianceScan } from '@/lib/workers/scan-worker';
 import { generateScanId } from '@/lib/utils/scan-id';
+import { ScanUrlSchema } from '@/lib/validations'; // Import validation
 
 export async function POST(req: Request) {
     const { userId } = await auth();
@@ -12,11 +13,14 @@ export async function POST(req: Request) {
     }
 
     try {
-        const { url, projectId } = await req.json();
+        const body = await req.json();
+        const validation = ScanUrlSchema.safeParse(body);
 
-        if (!url) {
-            return NextResponse.json({ error: 'Missing URL' }, { status: 400 });
+        if (!validation.success) {
+            return NextResponse.json({ error: validation.error.errors[0].message }, { status: 400 });
         }
+
+        const { url, projectId } = validation.data;
 
         // Ensure user exists in database (create if first time)
         const user = await currentUser();
