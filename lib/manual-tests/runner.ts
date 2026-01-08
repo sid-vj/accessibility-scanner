@@ -27,6 +27,8 @@ import { runCognitiveTests } from './cognitive-predictability';
 import { runMediaTests } from './media-content';
 import { runTaskFlowTests } from './task-flow';
 import { checkEnDocumentation } from './en-301-549/documentation';
+import { runAudioVideoChecks } from './en-301-549/audio-video-checks';
+import { runMetaRefreshChecks } from './en-301-549/meta-refresh-checks';
 
 import {
     type ManualTestReport,
@@ -93,7 +95,12 @@ export async function runManualTestSuite(url: string): Promise<ManualTestReport>
         const cognitiveResults = await runCognitiveTests(page);
         const mediaResults = await runMediaTests(page);
         const taskFlowResults = await runTaskFlowTests(page);
-        const enResults = await checkEnDocumentation(page);
+        let enResults = await checkEnDocumentation(page);
+        enResults = [
+            ...enResults,
+            ...(await runAudioVideoChecks(page)),
+            ...(await runMetaRefreshChecks(page))
+        ];
 
         // Build category results
         const categories = {

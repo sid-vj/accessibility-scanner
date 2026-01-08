@@ -1,62 +1,9 @@
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { COST_PER_AI_FIX, TOKENS_PER_FIX } from '@/lib/cost-constants';
-import { GenerateFixSchema } from '@/lib/validations'; // Validation
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
-
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
-async function generateWithRetry(model: any, prompt: string, retries = 3, delay = 1000): Promise<any> {
-    try {
-        const result = await model.generateContent({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: {
-                responseMimeType: "application/json",
-                responseSchema: {
-                    type: "OBJECT" as any,
-                    properties: {
-                        changes: {
-                            type: "ARRAY" as any,
-                            items: {
-                                type: "OBJECT" as any,
-                                properties: {
-                                    instanceIndex: { type: "INTEGER" as any },
-                                    explanation: { type: "STRING" as any },
-                                    originalCode: { type: "STRING" as any },
-                                    suggestedCode: { type: "STRING" as any }
-                                }
-                            }
-                        },
-                        generalExplanation: {
-                            type: "OBJECT" as any,
-                            properties: {
-                                issueDescription: { type: "STRING" as any, description: "Simple explanation of the technical issue" },
-                                disabilityImpact: { type: "STRING" as any, description: "Specific explanation of how it affects disabled users" },
-                                whyItMatters: { type: "STRING" as any, description: "Business and UX importance" },
-                                affectedGroups: {
-                                    type: "ARRAY" as any,
-                                    items: { type: "STRING" as any },
-                                    description: "List of affected user groups: 'Visual', 'Auditory', 'Motor', 'Cognitive'"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        });
-        return result;
-    } catch (error: any) {
-        if (retries > 0 && (error.status === 503 || error.message.includes('503') || error.message.includes('overloaded'))) {
-            console.warn(`[GEMINI_RETRY] 503 received. Retrying in ${delay}ms... (${retries} retries left)`);
-            await sleep(delay);
-            return generateWithRetry(model, prompt, retries - 1, delay * 2);
-        }
-        throw error;
-    }
-}
+import { GenerateFixSchema } from '@/lib/validations';
+import { getGeminiModel, generateWithRetry, sleep } from '@/lib/ai-client';
 
 export async function POST(req: Request) {
     const { userId } = await auth();
@@ -100,26 +47,130 @@ export async function POST(req: Request) {
             }
         }
 
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' });
+        // Use requested model
+        const model = getGeminiModel('gemini-2.5-flash-lite');
 
         const CHUNK_SIZE = 3;
         const fixes: any[] = [];
         let successfulFixesCount = 0;
 
+        // Define Schema for Fixes
+        const fixSchema = {
+            type: "OBJECT" as any,
+            properties: {
+                changes: {
+                    type: "ARRAY" as any,
+                    items: {
+                        type: "OBJECT" as any,
+                        properties: {
+                            instanceIndex: { type: "INTEGER" as any },
+                            explanation: { type: "STRING" as any },
+                            originalCode: { type: "STRING" as any },
+                            suggestedCode: { type: "STRING" as any }
+                        }
+                    }
+                },
+                generalExplanation: {
+                    type: "OBJECT" as any,
+                    properties: {
+                        issueDescription: { type: "STRING" as any, description: "Simple explanation of the technical issue" },
+                        disabilityImpact: { type: "STRING" as any, description: "Specific explanation of how it affects disabled users" },
+                        whyItMatters: { type: "STRING" as any, description: "Business and UX importance" },
+                        affectedGroups: {
+                            type: "ARRAY" as any,
+                            items: { type: "STRING" as any },
+                            description: "List of affected user groups: 'Visual', 'Auditory', 'Motor', 'Cognitive'"
+                        }
+                    }
+                }
+            }
+        };
+
         for (let i = 0; i < violations.length; i += CHUNK_SIZE) {
+
             const chunk = violations.slice(i, i + CHUNK_SIZE);
             const chunkPromises = chunk.map(async (violation: any) => {
                 const instanceCount = violation.nodes ? Math.min(violation.nodes.length, 10) : 0;
 
                 try {
-                    const failingInstances = violation.nodes
-                        ? violation.nodes
-                            .slice(0, 10)
-                            .map((node: any, idx: number) => `Instance ${idx + 1}:\n${node.html}`)
-                            .join('\n\n')
-                        : 'N/A';
+                    // Logic for Image Alt Text using Vision
+                    const isImageViolation = ['image-alt', 'input-image-alt'].includes(violation.id);
+                    let prompt: any = '';
+                    let multimodalContents: any[] = [];
+                    let hasImage = false;
 
-                    const prompt = `You are a world-class Web Compliance and Accessibility (WCAG 2.1 AA) expert.
+                    // Helper to fetch image
+                    const fetchImageAsBase64 = async (src: string, baseUrl?: string): Promise<string | null> => {
+                        try {
+                            if (!src) return null;
+                            let fullUrl = src;
+                            if (!src.startsWith('http') && baseUrl) {
+                                try {
+                                    fullUrl = new URL(src, baseUrl).toString();
+                                } catch (e) { return null; }
+                            } else if (!src.startsWith('http')) {
+                                return null;
+                            }
+
+                            const response = await fetch(fullUrl, { signal: AbortSignal.timeout(3000) }); // 3s timeout
+                            if (!response.ok) return null;
+                            const buffer = await response.arrayBuffer();
+                            return Buffer.from(buffer).toString('base64');
+                        } catch (e) {
+                            return null;
+                        }
+                    };
+
+                    if (isImageViolation && body.pageUrl && violation.nodes?.[0]) {
+                        // Extract src from the first instance HTML (simple regex)
+                        const srcMatch = violation.nodes[0].html.match(/src=["']([^"']+)["']/);
+                        if (srcMatch && srcMatch[1]) {
+                            const base64Image = await fetchImageAsBase64(srcMatch[1], body.pageUrl);
+                            if (base64Image) {
+                                hasImage = true;
+                                multimodalContents = [
+                                    {
+                                        role: 'user',
+                                        parts: [
+                                            {
+                                                inlineData: {
+                                                    mimeType: "image/jpeg", // Assuming jpeg/png generic handling by Gemini
+                                                    data: base64Image
+                                                }
+                                            },
+                                            {
+                                                text: `You are an Accessibility Expert. Evaluate this image and the following code snippet.
+                                        
+Violation: ${violation.id} (Missing Alt Text)
+                                        
+The image provided is the actual image from the website.
+Generate a concise, descriptive 'alt' text for this image. 
+- If the image is decorative or spacer, suggest 'alt=""'.
+- If it contains text, includes the text.
+- If it's a chart, describe the trend.
+
+Failing HTML Instance:
+${violation.nodes[0].html}
+
+Provide the fix in strict JSON format as requested.`
+                                            }
+                                        ]
+                                    }
+                                ];
+                            }
+                        }
+                    }
+
+                    if (!hasImage) {
+                        // Standard Text-Only Prompt
+                        const failingInstances = violation.nodes
+                            ? violation.nodes
+                                .slice(0, 10)
+                                .map((node: any, idx: number) => `Instance ${idx + 1}:\n${node.html}`)
+                                .join('\n\n')
+                            : 'N/A';
+
+                        prompt = `You are a world-class Web Compliance and Accessibility (WCAG 2.1 AA) expert.
 Analyze the following accessibility violation instances (grouped by rule) and provide the best, most concise code fix for EACH instance.
 
 Violation Rule: ${violation.id}
@@ -130,27 +181,11 @@ Failing HTML Instances:
 ${failingInstances}
 
 Provide a JSON response with a "changes" array and a structured "generalExplanation" object.
-
-Structure:
-{
-  "changes": [
-    {
-      "instanceIndex": 1, 
-      "explanation": "Brief explanation for this specific instance",
-      "originalCode": "The original failing HTML code (verbatim)",
-      "suggestedCode": "The corrected HTML code"
-    }
-  ],
-  "generalExplanation": {
-    "issueDescription": "A simplified, jargon-free explanation of what is technically wrong.",
-    "disabilityImpact": "A specific vivid description of how this barrier affects users with disabilities (e.g. 'Screen reader users will hear Silence instead of the button name').",
-    "whyItMatters": "A persuasive reason to fix this, focusing on user independence or business compliance.",
-    "affectedGroups": ["Visual", "Auditory", "Motor", "Cognitive"] // List of affected groups
-  }
-}
 Ensure you provide a fix for every instance listed above.`;
+                    }
 
-                    const result = await generateWithRetry(model, prompt);
+                    // Call Gemini
+                    const result = await generateWithRetry(model, hasImage ? multimodalContents : prompt, fixSchema);
 
                     const response = result.response;
                     const text = response.text();

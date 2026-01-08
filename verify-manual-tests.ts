@@ -10,7 +10,7 @@ async function test() {
         console.log('Report generated successfully:');
 
         // Log all categories
-        const categories = ['wcag22', 'assistiveTech', 'contentFocus', 'screenReader'];
+        const categories = ['wcag22', 'assistiveTech', 'contentFocus', 'screenReader', 'en301549'];
         categories.forEach(cat => {
             // @ts-ignore
             if (report.categories[cat]) {

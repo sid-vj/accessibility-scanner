@@ -237,6 +237,7 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
                 isOpen={isFixModalOpen}
                 onClose={() => setIsFixModalOpen(false)}
                 violations={selectedViolations}
+                pageUrl={selectedScan?.targetUrl || undefined}
             />
 
             <ScanResultModal

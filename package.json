@@ -7,6 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "benchmark": "npx tsx scripts/benchmark.ts",
+    "benchmark:report": "npx tsx scripts/benchmark-report.ts",
+    "test-db": "npx tsx test-db.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

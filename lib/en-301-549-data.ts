@@ -209,12 +209,11 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.1.3.4",
         title: "Orientation",
         description: "Content does not restrict its view and operation to a single display orientation, such as portrait or landscape, unless a specific display orientation is essential.",
-        type: "manual", // css-orientation-lock can be checked but generally manual
-        wcagMapping: ["css-orientation-lock"],
+        type: "automated", // Heuristic Upgrade
+        wcagMapping: ["css-orientation-lock", "orientation-lock"],
         webApplicable: true,
         riskLevel: "medium",
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Test in both portrait and landscape modes."
+        classification: "WCAG-Inherited"
     },
 
     // 9.1.3.5 Identify Input Purpose (WCAG 1.3.5 - WCAG 2.1)
@@ -247,7 +246,7 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.1.4.2",
         title: "Audio Control",
         description: "If any audio on a Web page plays automatically for more than 3 seconds, either a mechanism is available to pause or stop the audio, or a mechanism is available to control audio volume independently from the overall system volume level.",
-        type: "manual",
+        type: "automated",
         webApplicable: true,
         riskLevel: "low",
         classification: "WCAG-Inherited",
@@ -271,12 +270,11 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.1.4.4",
         title: "Resize Text",
         description: "Except for captions and images of text, text can be resized without assistive technology up to 200 percent without loss of content or functionality.",
-        type: "manual", // meta-viewport checks possible but zooming is manual visualization
-        wcagMapping: ["meta-viewport", "meta-viewport-large"],
+        type: "automated", // Heuristic Upgrade
+        wcagMapping: ["meta-viewport", "meta-viewport-large", "resize-text-overflow"],
         webApplicable: true,
         riskLevel: "high",
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Zoom to 200% and verify no content overlap or loss."
+        classification: "WCAG-Inherited"
     },
 
     // 9.1.4.5 Images of Text (WCAG 1.4.5)
@@ -387,7 +385,7 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.2.2.1",
         title: "Timing Adjustable",
         description: "For each time limit that is set by the content, verify that the user can turn off, adjust, or extend the limit.",
-        type: "manual",
+        type: "automated",
         wcagMapping: ["meta-refresh"],
         webApplicable: true,
         riskLevel: "high",
@@ -460,8 +458,8 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.2.4.4",
         title: "Link Purpose (In Context)",
         description: "The purpose of each link can be determined from the link text alone or from the link text together with its programmatically determined link context.",
-        type: "automated",
-        wcagMapping: ["link-name"],
+        type: "automated", // AI Semantic Upgrade
+        wcagMapping: ["link-name", "ai-link-purpose"],
         webApplicable: true,
         riskLevel: "medium",
         classification: "WCAG-Inherited"
@@ -484,11 +482,11 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.2.4.6",
         title: "Headings and Labels",
         description: "Headings and labels describe topic or purpose.",
-        type: "manual",
+        type: "automated", // AI Semantic Upgrade
+        wcagMapping: ["ai-heading-descriptive"],
         webApplicable: true,
         riskLevel: "medium",
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Read headings and labels to ensure they are descriptive."
+        classification: "WCAG-Inherited"
     },
 
     // 9.2.4.7 Focus Visible (WCAG 2.4.7)
@@ -594,11 +592,11 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.3.2.2",
         title: "On Input",
         description: "Changing the setting of any user interface component does not automatically cause a change of context unless the user has been advised of the behavior before using the component.",
-        type: "manual",
+        type: "automated", // Heuristic Upgrade
+        wcagMapping: ["on-input-change"],
         webApplicable: true,
         riskLevel: "high",
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Ensure changing select dropdowns doesn't auto-submit unless expected."
+        classification: "WCAG-Inherited"
     },
 
     // 9.3.2.3 Consistent Navigation (WCAG 3.2.3)
@@ -654,11 +652,11 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.3.3.3",
         title: "Error Suggestion",
         description: "If an input error is automatically detected and suggestions for correction are known, then the suggestions are provided to the user, unless it would jeopardize the security or purpose of the content.",
-        type: "manual",
+        type: "automated", // AI Semantic Upgrade
+        wcagMapping: ["ai-error-suggestion"],
         webApplicable: true,
         riskLevel: "medium",
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Trigger form errors and verify that suggestions for correction are provided.",
+        classification: "WCAG-Inherited"
     },
 
     // 9.3.3.4 Error Prevention (Legal, Financial, Data) (WCAG 3.3.4)
@@ -704,11 +702,11 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.4.1.3",
         title: "Status Messages",
         description: "In content implemented using markup languages, status messages can be programmatically determined through role or properties such that they can be presented to the user by assistive technologies without receiving focus.",
-        type: "manual",
+        type: "automated", // Heuristic Upgrade
+        wcagMapping: ["status-messages-missing"],
         webApplicable: true,
         riskLevel: "medium",
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Trigger status updates (e.g. 'search saved') and check for role='status' or aria-live."
+        classification: "WCAG-Inherited"
     },
 
     // --- 12 Documentation & Support Services ---

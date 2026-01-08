@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hardcore Accessibility Benchmark "Trap" Suite</title>
+    <style>
+        body {
+            font-family: sans-serif;
+        }
+
+        .trap {
+            border: 1px solid #ccc;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .trap h2 {
+            margin-top: 0;
+        }
+
+        /* Trap 3: Visual vs DOM mismatch */
+        .fake-button {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        /* Trap 5: Pseudo-content */
+        .required-field::before {
+            content: "* Required";
+            color: red;
+            font-size: 0.8em;
+        }
+
+        /* Trap 6: Gradient Contrast */
+        .gradient-text {
+            background: linear-gradient(to right, #000, #fff);
+            color: #888;
+            /* Passes on one side, fails on other */
+            padding: 20px;
+            font-weight: bold;
+        }
+
+        /* Trap 8: Focus Order */
+        .flex-reverse {
+            display: flex;
+            flex-direction: row-reverse;
+            gap: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Hardcore Accessibility Benchmark</h1>
+    <p>This page contains 10 deliberate accessibility traps to test scanner depth.</p>
+
+    <!-- Trap 1: Dynamic Content Injection -->
+    <div id="trap-1" class="trap">
+        <h2>1. Dynamic Content Injection</h2>
+        <p>Content below appears after 3 seconds.</p>
+        <div id="dynamic-area"></div>
+    </div>
+    <script>
+        setTimeout(() => {
+            const img = document.createElement('img');
+            img.src = 'fake.jpg';
+            // Missing alt text, injected late
+            document.getElementById('dynamic-area').appendChild(img);
+        }, 3000); // 3s delay
+    </script>
+
+    <!-- Trap 2: Shadow DOM Traps -->
+    <div id="trap-2" class="trap">
+        <h2>2. Shadow DOM Traps</h2>
+        <div id="shadow-host"></div>
+    </div>
+    <script>
+        const host = document.getElementById('shadow-host');
+        const shadow = host.attachShadow({ mode: 'open' });
+        shadow.innerHTML = `
+            <button>I have no accessible name if I was an icon</button>
+            <img src="shadow-img.jpg" /> <!-- Missing alt in shadow DOM -->
+        `;
+    </script>
+
+    <!-- Trap 3: Visual vs DOM Mismatch -->
+    <div id="trap-3" class="trap">
+        <h2>3. Visual vs DOM Mismatch</h2>
+        <div class="fake-button" onclick="alert('clicked')">Submit Order</div>
+        <!-- Looks like a button, acts like a button, but is a div with no role -->
+    </div>
+
+    <!-- Trap 4: Keyboard Trap -->
+    <div id="trap-4" class="trap">
+        <h2>4. Keyboard Trap</h2>
+        <input type="text" id="trap-input" placeholder="Try to Tab away from me..." />
+    </div>
+    <script>
+        const trapInput = document.getElementById('trap-input');
+        trapInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                trapInput.value = "You are trapped!";
+            }
+        });
+    </script>
+
+    <!-- Trap 5: Pseudo-content Information -->
+    <div id="trap-5" class="trap">
+        <h2>5. Pseudo-content Info</h2>
+        <label class="required-field">Username</label>
+        <input type="text" />
+        <!-- Screen reader doesn't hear "Required" -->
+    </div>
+
+    <!-- Trap 6: Color Contrast in Gradients -->
+    <div id="trap-6" class="trap">
+        <h2>6. Gradient Field Contrast</h2>
+        <div class="gradient-text">
+            Can you read this text across the entire gradient?
+        </div>
+    </div>
+
+    <!-- Trap 7: ARIA Misuse -->
+    <div id="trap-7" class="trap">
+        <h2>7. ARIA Misuse</h2>
+        <h3 role="button">I am a Heading acting like a Button</h3>
+        <!-- Invalid semantics for a heading -->
+        <div role="img" aria-label="">I am an image with empty label</div>
+    </div>
+
+    <!-- Trap 8: Focus Order Manipulation -->
+    <div id="trap-8" class="trap">
+        <h2>8. CSS Flex Direction Reverse</h2>
+        <div class="flex-reverse">
+            <button>Third (Visual)</button>
+            <button>Second (Visual)</button>
+            <button>First (Visual)</button>
+        </div>
+        <!-- DOM order is 3, 2, 1 but visual is 1, 2, 3. Tabbing will feel backward. -->
+    </div>
+
+    <!-- Trap 9: Status Messages missing aria-live -->
+    <div id="trap-9" class="trap">
+        <h2>9. Status Message Check</h2>
+        <button id="params-btn">Update Status</button>
+        <div id="status-msg" style="padding: 10px; background: #eee; margin-top: 5px;">Ready</div>
+    </div>
+    <script>
+        document.getElementById('params-btn').addEventListener('click', () => {
+            document.getElementById('status-msg').innerText = "Critical Error: Database Full";
+            // No aria-live, screen reader stays silent
+        });
+    </script>
+
+    <!-- Trap 10: Reflow/Zoom Failure -->
+    <div id="trap-10" class="trap">
+        <h2>10. Reflow Failure</h2>
+        <div style="width: 800px; background: #ddd; padding: 10px;">
+            I am a fixed width container of 800px. I will cause scrollbars on mobile devices (320px).
+        </div>
+    </div>
+
+</body>
+
+</html>

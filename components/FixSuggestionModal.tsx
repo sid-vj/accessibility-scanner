@@ -37,6 +37,7 @@ interface FixSuggestionModalProps {
     isOpen: boolean;
     onClose: () => void;
     violations: Violation[];
+    pageUrl?: string;
 }
 
 const DisabilityIcon = ({ group }: { group: string }) => {
@@ -50,7 +51,7 @@ const DisabilityIcon = ({ group }: { group: string }) => {
     }
 };
 
-export function FixSuggestionModal({ isOpen, onClose, violations }: FixSuggestionModalProps) {
+export function FixSuggestionModal({ isOpen, onClose, violations, pageUrl }: FixSuggestionModalProps) {
     const [fixes, setFixes] = useState<Violation[]>([]);
     const [loadingFix, setLoadingFix] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -78,7 +79,10 @@ export function FixSuggestionModal({ isOpen, onClose, violations }: FixSuggestio
         fetch('/api/generate-fix', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ violations: [currentViolation] }),
+            body: JSON.stringify({
+                violations: [currentViolation],
+                pageUrl: pageUrl
+            }),
         })
             .then((res) => {
                 if (res.status === 403) {

@@ -433,7 +433,10 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
             const res = await fetch('/api/generate-fix', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ violations }),
+                body: JSON.stringify({
+                    violations,
+                    pageUrl: scanResult.targetUrl
+                }),
             });
 
             if (res.ok) {

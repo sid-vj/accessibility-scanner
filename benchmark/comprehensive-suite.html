@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html> <!-- 9.3.1.1 FAIL: Missing Lang -->
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <!-- 9.1.4.4 FAIL: user-scalable=no -->
+    <meta http-equiv="refresh" content="20"> <!-- 9.2.2.1 FAIL: refresh -->
+    <title></title> <!-- 9.2.4.2 FAIL: Empty title -->
+    <style>
+        .hidden-label {
+            display: none;
+        }
+
+        /* Used for 9.3.3.2 FAIL */
+
+        /* 9.1.4.3 FAIL: Low Contrast */
+        .low-contrast {
+            color: #ccc;
+            background: #fff;
+        }
+
+        /* 9.2.4.7 FAIL: Focus Visible */
+        .no-focus-outline:focus {
+            outline: none;
+        }
+
+        /* 9.1.4.10 FAIL: Reflow */
+        .fixed-width {
+            width: 600px;
+        }
+
+        .trap-section {
+            border: 1px solid red;
+            margin: 10px;
+            padding: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 9.2.4.1 FAIL: No Skip Link at top -->
+
+    <h1>Comprehensive Accessibility Benchmark</h1>
+
+    <!-- 9.1.1.1 Non-text Content -->
+    <div class="trap-section" data-clause="9.1.1.1">
+        <h3>9.1.1.1 Traps</h3>
+        <img src="fail.jpg" /> <!-- FAIL: Missing alt -->
+        <input type="image" src="submit.png" /> <!-- FAIL: input-image-alt -->
+        <div id="shadow-img-host"></div>
+        <script>
+            const host = document.getElementById('shadow-img-host');
+            const shadow = host.attachShadow({ mode: 'open' });
+            shadow.innerHTML = '<img src="shadow-fail.jpg">'; // FAIL: Shadow DOM missing alt
+        </script>
+    </div>
+
+    <!-- 9.1.3.1 Info & Relationships -->
+    <div class="trap-section" data-clause="9.1.3.1">
+        <h3>9.1.3.1 Traps</h3>
+        <p class="h1-style" style="font-size: 2em; font-weight: bold;">I look like a Heading</p>
+        <!-- FAIL: p-as-heading -->
+        <div role="presentation" aria-label="Conflict">Presentation with Label</div> <!-- FAIL: aria-allowed-attr -->
+        <ul role="navigation"> <!-- FAIL: list/listitem check might pass, but role usage is weird -->
+            <div role="listitem">Direct child div</div> <!-- FAIL: aria-required-parent/children ? -->
+        </ul>
+        <h1 role="button">Heading Button</h1> <!-- FAIL: aria-allowed-role -->
+    </div>
+
+    <!-- 9.1.3.5 Input Purpose -->
+    <div class="trap-section" data-clause="9.1.3.5">
+        <h3>9.1.3.5 Traps</h3>
+        <label>Email <input type="email" autocomplete="invalid-token" /></label> <!-- FAIL: autocomplete-valid -->
+    </div>
+
+    <!-- 9.1.4.3 Contrast -->
+    <div class="trap-section" data-clause="9.1.4.3">
+        <h3>9.1.4.3 Traps</h3>
+        <p class="low-contrast">This text has 1.2:1 contrast ratio.</p>
+        <div style="background: linear-gradient(to right, #fff, #000); color: #444;">Gradient Trap</div>
+        <!-- Hard to detect -->
+    </div>
+
+    <!-- 9.2.1.1 Keyboard -->
+    <div class="trap-section" data-clause="9.2.1.1">
+        <h3>9.2.1.1 Traps</h3>
+        <div onclick="alert('click')" style="cursor: pointer;">Clickable Div</div>
+        <!-- FAIL: keyboard-nav / interactive-element-affordance -->
+    </div>
+
+    <!-- 9.2.1.2 Keyboard Trap -->
+    <div class="trap-section" data-clause="9.2.1.2">
+        <h3>9.2.1.2 Traps</h3>
+        <input id="trap-input" placeholder="Try to leave me" />
+        <script>
+            document.getElementById('trap-input').addEventListener('keydown', e => {
+                if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); }
+            });
+        </script>
+    </div>
+
+    <!-- 9.2.2.2 Pause, Stop, Hide -->
+    <div class="trap-section" data-clause="9.2.2.2">
+        <h3>9.2.2.2 Traps</h3>
+        <marquee>Moving text for no reason</marquee> <!-- FAIL: marquee -->
+    </div>
+
+    <!-- 9.2.4.4 Link Purpose (AI) -->
+    <div class="trap-section" data-clause="9.2.4.4">
+        <h3>9.2.4.4 Traps</h3>
+        <a href="#">Click here</a> <!-- FAIL: link-name (weak context) -->
+        <a href="#">More info</a>
+    </div>
+
+    <!-- 9.2.4.6 Headings (AI) -->
+    <div class="trap-section" data-clause="9.2.4.6">
+        <h3>9.2.4.6 Traps</h3>
+        <h6>Untitled</h6> <!-- FAIL: ai-heading-descriptive -->
+    </div>
+
+    <!-- 9.2.4.7 Focus Visible -->
+    <div class="trap-section" data-clause="9.2.4.7">
+        <h3>9.2.4.7 Traps</h3>
+        <button class="no-focus-outline">Invisible Focus</button> <!-- FAIL: focus-visible-enhanced -->
+    </div>
+
+    <!-- 9.2.5.3 Label in Name -->
+    <div class="trap-section" data-clause="9.2.5.3">
+        <h3>9.2.5.3 Traps</h3>
+        <button aria-label="Submit Form">Send</button>
+        <!-- FAIL: label-content-name-mismatch ("Send" not in "Submit Form") -->
+    </div>
+
+    <!-- 9.3.3.1 Error Identification -->
+    <div class="trap-section" data-clause="9.3.3.1">
+        <h3>9.3.3.1 Traps</h3>
+        <form>
+            <label id="lbl-desc">Description (Required)</label>
+            <div role="textbox" contenteditable="true" aria-labelledby="lbl-desc" style="border: 1px solid red;"></div>
+            <!-- FAIL: aria-required-attr (Implicitly required by label text but missing programmatic attribute) -->
+            <!-- Actually Axe won't catch text->aria mapping automatically. Let's use role="slider" which REQUIRES valuenow -->
+            <div role="slider" aria-label="Volume"></div> <!-- FAIL: aria-required-attr (missing valuenow) -->
+        </form>
+    </div>
+
+    <!-- 9.3.3.2 Labels -->
+    <div class="trap-section" data-clause="9.3.3.2">
+        <h3>9.3.3.2 Traps</h3>
+        <input type="text" placeholder="No Label" /> <!-- FAIL: label -->
+        <label class="hidden-label" for="bad-input">Hidden Label</label>
+        <input id="bad-input" /> <!-- FAIL: Label hidden display:none -->
+    </div>
+
+    <!-- 9.3.3.3 Error Suggestion (AI) -->
+    <div class="trap-section" data-clause="9.3.3.3">
+        <h3>9.3.3.3 Traps</h3>
+        <div class="error-msg">Error 404</div> <!-- FAIL: ai-error-suggestion (Not helpful) -->
+    </div>
+
+    <!-- 9.4.1.1 Parsing -->
+    <div class="trap-section" data-clause="9.4.1.1">
+        <h3>9.4.1.1 Traps</h3>
+        <div id="duplicate">A</div>
+        <div id="duplicate">B</div> <!-- FAIL: duplicate-id -->
+    </div>
+
+    <!-- 9.4.1.2 Name, Role, Value -->
+    <div class="trap-section" data-clause="9.4.1.2">
+        <h3>9.4.1.2 Traps</h3>
+        <button></button> <!-- FAIL: button-name -->
+        <div aria-hidden="true" tabindex="0">Hidden Focus</div> <!-- FAIL: aria-hidden-focus -->
+    </div>
+
+    <!-- 9.4.1.3 Status Messages -->
+    <div class="trap-section" data-clause="9.4.1.3">
+        <h3>9.4.1.3 Traps</h3>
+        <div id="status-live"></div>
+        <button onclick="document.getElementById('status-live').innerText='Saved'">Save</button>
+        <!-- FAIL: status-messages-missing (No aria-live on injection) -->
+    </div>
+
+    <!-- 9.1.4.10 Reflow -->
+    <div class="trap-section" data-clause="9.1.4.10">
+        <h3>9.1.4.10 Traps</h3>
+        <div class="fixed-width">I am 600px wide</div> <!-- FAIL: reflow-320px -->
+    </div>
+
+    <!-- 9.2.4.3 Focus Order -->
+    <div class="trap-section" data-clause="9.2.4.3">
+        <h3>9.2.4.3 Traps</h3>
+        <button tabindex="5">Positive TabIndex Button</button> <!-- FAIL: focus-order-heuristic -->
+        <div style="display: flex;">
+            <div style="order: 2">Visual Second</div>
+            <div style="order: 1">Visual First</div> <!-- FAIL: focus-order-heuristic (CSS Order) -->
+        </div>
+    </div>
+
+    <!-- 9.3.1.2 Language of Parts -->
+    <div class="trap-section" data-clause="9.3.1.2">
+        <h3>9.3.1.2 Traps</h3>
+        <p>This is English text.</p>
+        <p>Bonjour tout le monde. Je m'appelle Claude.</p> <!-- FAIL: ai-language-of-parts (French without lang) -->
+    </div>
+
+    <!-- 9.1.3.3 Sensory Characteristics -->
+    <div class="trap-section" data-clause="9.1.3.3">
+        <h3>9.1.3.3 Traps</h3>
+        <p>To continue, click the green button on the right.</p> <!-- FAIL: ai-sensory-characteristics -->
+        <button style="background: green">Go</button>
+    </div>
+
+    <!-- Dynamic Injection Trap (9.1.1.1) -->
+    <div class="trap-section">
+        <h3>Dynamic Injection</h3>
+        <div id="dynamic-host"></div>
+        <script>
+            setTimeout(() => {
+                const i = document.createElement('img');
+                i.src = 'late.jpg'; // FAIL: image-alt
+                document.getElementById('dynamic-host').append(i);
+            }, 2500);
+        </script>
+    </div>
+
+</body>
+
+</html>
