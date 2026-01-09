@@ -50,8 +50,8 @@ export function Features() {
                     {/* Stats */}
                     <div className="flex flex-wrap items-center justify-center gap-8 md:gap-16">
                         <div className="text-center">
-                            <div className="text-3xl font-bold text-blue-600">WCAG 2.2</div>
-                            <div className="text-sm text-slate-500 mt-1">Compliance</div>
+                            <div className="text-3xl font-bold text-blue-600">WCAG & EN 301 549</div>
+                            <div className="text-sm text-slate-500 mt-1">Full Compliance</div>
                         </div>
                         <div className="text-center">
                             <div className="text-3xl font-bold text-blue-600">100+</div>

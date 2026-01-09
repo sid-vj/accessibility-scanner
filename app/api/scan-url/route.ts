@@ -17,7 +17,7 @@ export async function POST(req: Request) {
         const validation = ScanUrlSchema.safeParse(body);
 
         if (!validation.success) {
-            return NextResponse.json({ error: validation.error.errors[0].message }, { status: 400 });
+            return NextResponse.json({ error: validation.error.issues[0].message }, { status: 400 });
         }
 
         const { url, projectId } = validation.data;

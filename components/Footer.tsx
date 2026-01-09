@@ -44,7 +44,6 @@ export function Footer() {
                     {!isMinimalWrapper && (
                         <div className="flex flex-col gap-3">
                             <h3 className="font-semibold text-[#1D1D1F]">Product</h3>
-                            <Link href="/pricing" className="hover:text-blue-600 transition-colors">Pricing</Link>
                             <Link href="/dashboard" className="hover:text-blue-600 transition-colors">Dashboard</Link>
                             <Link href="/dashboard/history" className="hover:text-blue-600 transition-colors">Scan History</Link>
                         </div>

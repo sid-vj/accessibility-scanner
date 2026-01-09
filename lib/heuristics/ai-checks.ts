@@ -109,7 +109,7 @@ async function analyzeHeadings(page: Page): Promise<SemanticViolation | null> {
         const headings = await page.evaluate(() => {
             const data: any[] = [];
             document.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((h) => {
-                const text = (h.innerText || '').trim();
+                const text = ((h as HTMLElement).innerText || '').trim();
                 // Get next sibling text roughly
                 let next = h.nextElementSibling;
                 let content = '';

@@ -18,7 +18,6 @@ export function Header() {
     const isAdmin = isAdminEmail(user?.primaryEmailAddress?.emailAddress);
 
     const navLinks = [
-        { href: "/pricing", label: "Pricing" },
         { href: "/dashboard", label: "Dashboard" },
         { href: "/dashboard/history", label: "History" },
         { href: "/contact", label: "Contact" },
@@ -158,16 +157,7 @@ export function Header() {
                         >
                             How it Works
                         </Link>
-                        <Link
-                            href="/pricing"
-                            onClick={() => setIsMobileMenuOpen(false)}
-                            className={cn(
-                                "text-base font-medium px-4 py-3 rounded-lg transition-colors hover:bg-gray-50",
-                                pathname === "/pricing" ? "text-blue-600 bg-blue-50" : "text-gray-600"
-                            )}
-                        >
-                            Pricing
-                        </Link>
+
                         {navLinks.map((link) => (
                             <Link
                                 key={link.href}

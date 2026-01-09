@@ -8,11 +8,17 @@ interface PayPalProviderProps {
 }
 
 export function PayPalProvider({ children }: PayPalProviderProps) {
+    const clientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID?.trim();
+
+    if (!clientId) {
+        console.warn('PayPal Client ID is missing in environment variables.');
+    }
+
     const initialOptions = {
-        clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || 'test',
+        clientId: clientId || 'test',
         currency: "USD",
         intent: "subscription",
-        vault: true,
+        "data-namespace": "paypal_sdk"
     };
 
     return (
