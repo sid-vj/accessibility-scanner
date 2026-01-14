@@ -2,14 +2,39 @@
 
 import { useState } from "react";
 import { ScanHistoryTable } from "@/components/ScanHistoryTable";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-export function HistoryClient({ scans }: { scans: any[] }) {
+interface HistoryClientProps {
+    scans: any[];
+    totalCount: number;
+    pageSize: number;
+}
+
+export function HistoryClient({ scans: initialScans, totalCount, pageSize }: HistoryClientProps) {
+    const [scans, setScans] = useState(initialScans);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [sortOrder, setSortOrder] = useState('date-desc');
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+    const hasMore = scans.length < totalCount;
+
+    const handleLoadMore = async () => {
+        setIsLoadingMore(true);
+        try {
+            const res = await fetch(`/api/scan-status?skip=${scans.length}&take=${pageSize}`);
+            if (res.ok) {
+                const moreScans = await res.json();
+                setScans(prev => [...prev, ...moreScans]);
+            }
+        } catch (error) {
+            console.error('Failed to load more scans:', error);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    };
 
     const filteredScans = scans.filter(scan => {
         const matchesSearch = (
@@ -35,7 +60,6 @@ export function HistoryClient({ scans }: { scans: any[] }) {
                 method: 'POST',
             });
             if (response.ok) {
-                // Refresh data
                 router.refresh();
             }
         } catch (error) {
@@ -47,11 +71,14 @@ export function HistoryClient({ scans }: { scans: any[] }) {
         <div className="min-h-screen bg-background text-foreground p-8">
             <div className="max-w-7xl mx-auto space-y-8">
                 <div className="flex flex-col gap-6">
-                    <div className="flex items-center gap-4">
-                        <Link href="/dashboard" className="p-2 hover:bg-muted rounded-full transition-colors text-muted-foreground hover:text-foreground">
-                            <ArrowLeft className="w-6 h-6" />
-                        </Link>
-                        <h1 className="text-3xl font-bold tracking-tight">Scan History</h1>
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                            <Link href="/dashboard" className="p-2 hover:bg-muted rounded-full transition-colors text-muted-foreground hover:text-foreground">
+                                <ArrowLeft className="w-6 h-6" />
+                            </Link>
+                            <h1 className="text-3xl font-bold tracking-tight">Scan History</h1>
+                        </div>
+                        <span className="text-sm text-muted-foreground">{scans.length} of {totalCount} scans</span>
                     </div>
 
                     <div className="flex flex-col md:flex-row gap-4 glass-card p-2 rounded-2xl border border-black/5">
@@ -88,7 +115,27 @@ export function HistoryClient({ scans }: { scans: any[] }) {
                 </div>
 
                 <ScanHistoryTable scans={filteredScans} onCancel={handleCancelScan} />
+
+                {hasMore && (
+                    <div className="flex justify-center pt-4">
+                        <button
+                            onClick={handleLoadMore}
+                            disabled={isLoadingMore}
+                            className="px-6 py-3 bg-primary/10 hover:bg-primary/20 text-primary font-medium rounded-xl transition-colors disabled:opacity-50 flex items-center gap-2"
+                        >
+                            {isLoadingMore ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    Loading...
+                                </>
+                            ) : (
+                                `Load More (${totalCount - scans.length} remaining)`
+                            )}
+                        </button>
+                    </div>
+                )}
             </div>
         </div>
     );
 }
+

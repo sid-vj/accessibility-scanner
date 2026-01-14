@@ -28,6 +28,21 @@ export default async function Dashboard() {
             where: { userId },
             orderBy: { createdAt: 'desc' },
             take: 50,
+            select: {
+                id: true,
+                userId: true,
+                projectId: true,
+                targetUrl: true,
+                repoName: true,
+                scanType: true,
+                status: true,
+                score: true,
+                failedComponents: true,
+                customId: true,
+                standards: true,
+                createdAt: true,
+                // reportJson excluded - too large for list view
+            }
         });
 
         const githubConnection = await prisma.gitHubConnection.findUnique({
@@ -43,14 +58,9 @@ export default async function Dashboard() {
 
         const totalIssues = completedScans.reduce((sum, s) => sum + (s.failedComponents?.length || 0), 0);
 
-        const fixableIssues = completedScans.reduce((sum, s) => {
-            const report = s.reportJson as any;
-            if (!report?.violations) return sum;
-            const fixable = report.violations.filter((v: any) =>
-                v.impact === 'moderate' || v.impact === 'minor'
-            ).length;
-            return sum + fixable;
-        }, 0);
+        // Note: fixableIssues calculation requires reportJson, showing 0 in list view
+        // Full stats available when viewing individual scan details
+        const fixableIssues = 0;
 
         const stats = {
             totalScans,
