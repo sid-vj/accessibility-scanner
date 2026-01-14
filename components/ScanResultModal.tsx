@@ -189,7 +189,17 @@ function getInitialChecklistState(): ChecklistState {
 
 function ViolationCard({ violation, index, isEuScan }: { violation: any, index: number, isEuScan?: boolean }) {
     const [isExpanded, setIsExpanded] = useState(false);
-    const euClauseId = isEuScan ? getEnClauseForRule(violation.id) : null;
+    const euClauseId = violation.enClause || (isEuScan ? getEnClauseForRule(violation.id) : null);
+
+    // Extract WCAG criteria from the violation (new enhanced format) or from tags
+    const wcagCriteria = violation.wcagCriteria || [];
+    const wcagFromTags = violation.tags?.filter((t: string) => t.match(/wcag\d{3}/))
+        .map((t: string) => {
+            const match = t.match(/wcag(\d)(\d)(\d)/);
+            return match ? `${match[1]}.${match[2]}.${match[3]}` : null;
+        })
+        .filter(Boolean) || [];
+    const displayWcag = wcagCriteria.length > 0 ? wcagCriteria : wcagFromTags;
 
     return (
         <div
@@ -198,42 +208,13 @@ function ViolationCard({ violation, index, isEuScan }: { violation: any, index: 
             <div className="flex items-start justify-between gap-4 mb-3">
                 <div className="flex-1">
                     <h4 className="font-mono text-sm font-semibold text-gray-900">
-                        {euClauseId ? (
-                            <div className="flex items-center gap-2">
-                                <span>EN {euClauseId}</span>
-                                <span className="text-xs font-normal text-gray-500 px-1.5 py-0.5 bg-gray-100 rounded border border-gray-200">
-                                    WCAG {violation.id}
-                                </span>
-                            </div>
-                        ) : (
-                            violation.id
-                        )}
+                        {violation.id}
                     </h4>
                     <p className="text-sm text-gray-600 mt-1">
                         {violation.help}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
-                    {/* WCAG Version Tags */}
-                    {violation.tags && (
-                        <div className="flex gap-1">
-                            {violation.tags.some((t: string) => t.includes('wcag22')) && (
-                                <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-semibold rounded-full border border-purple-200">
-                                    2.2
-                                </span>
-                            )}
-                            {violation.tags.some((t: string) => t.includes('wcag21')) && !violation.tags.some((t: string) => t.includes('wcag22')) && (
-                                <span className="px-2 py-0.5 bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-full border border-indigo-200">
-                                    2.1
-                                </span>
-                            )}
-                            {violation.tags.some((t: string) => (t === 'wcag2a' || t === 'wcag2aa')) && !violation.tags.some((t: string) => t.includes('wcag21') || t.includes('wcag22')) && (
-                                <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-semibold rounded-full border border-blue-200">
-                                    2.0
-                                </span>
-                            )}
-                        </div>
-                    )}
                     <span className={cn(
                         "px-3 py-1 rounded-full text-xs font-bold border",
                         impactBadgeColors[violation.impact as keyof typeof impactBadgeColors] || impactBadgeColors.minor
@@ -243,17 +224,76 @@ function ViolationCard({ violation, index, isEuScan }: { violation: any, index: 
                 </div>
             </div>
 
+            {/* WCAG & EN Clause Information */}
+            <div className="flex flex-wrap gap-2 mb-3">
+                {/* WCAG Clause Badges */}
+                {displayWcag.length > 0 && (
+                    <div className="flex items-center gap-1">
+                        <span className="text-xs font-medium text-gray-500">WCAG:</span>
+                        {displayWcag.map((criterion: string, idx: number) => (
+                            <span key={idx} className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-semibold rounded border border-blue-200">
+                                {criterion}
+                            </span>
+                        ))}
+                    </div>
+                )}
+
+                {/* EN 301 549 Clause Badge */}
+                {euClauseId && (
+                    <div className="flex items-center gap-1">
+                        <span className="text-xs font-medium text-gray-500">EN:</span>
+                        <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-semibold rounded border border-purple-200">
+                            {euClauseId}
+                        </span>
+                        {violation.enClauseTitle && (
+                            <span className="text-xs text-gray-500 hidden sm:inline">
+                                {violation.enClauseTitle}
+                            </span>
+                        )}
+                    </div>
+                )}
+
+                {/* WCAG Level */}
+                {violation.wcagLevel && (
+                    <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded border border-gray-200">
+                        Level {violation.wcagLevel}
+                    </span>
+                )}
+            </div>
+
             {violation.nodes && violation.nodes.length > 0 && (
                 <div className="mb-3">
+                    {/* Location info for source analysis */}
+                    {violation.nodes[0].filePath && (
+                        <p className="text-xs text-purple-600 font-medium mb-1 flex items-center gap-1">
+                            <Globe className="w-3 h-3" />
+                            {violation.nodes[0].filePath}
+                            {violation.nodes[0].line && (
+                                <span className="text-purple-500">
+                                    :{violation.nodes[0].line}
+                                    {violation.nodes[0].column && `:${violation.nodes[0].column}`}
+                                </span>
+                            )}
+                        </p>
+                    )}
                     <p className="text-xs text-gray-500 font-medium mb-2 uppercase tracking-wide">Failing Element:</p>
                     <code className="block bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs text-gray-700 overflow-x-auto font-mono">
                         {violation.nodes[0].html}
                     </code>
 
                     {isExpanded && violation.nodes.slice(1).map((node: any, idx: number) => (
-                        <code key={idx} className="block mt-2 bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs text-gray-700 overflow-x-auto font-mono animate-in fade-in slide-in-from-top-1">
-                            {node.html}
-                        </code>
+                        <div key={idx} className="mt-2 animate-in fade-in slide-in-from-top-1">
+                            {node.filePath && (
+                                <p className="text-xs text-purple-600 font-medium mb-1">
+                                    📍 {node.filePath}
+                                    {node.line && `:${node.line}`}
+                                    {node.column && `:${node.column}`}
+                                </p>
+                            )}
+                            <code className="block bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs text-gray-700 overflow-x-auto font-mono">
+                                {node.html}
+                            </code>
+                        </div>
                     ))}
 
                     {violation.nodes.length > 1 && (
@@ -455,6 +495,11 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
     const [fixQueue, setFixQueue] = useState<any[]>([]);
     const [processingQueue, setProcessingQueue] = useState(false);
     const [fixError, setFixError] = useState<string | null>(null);
+
+    // Filter state
+    const [severityFilter, setSeverityFilter] = useState<string>('all');
+    const [levelFilter, setLevelFilter] = useState<string>('all');
+    const [standardFilter, setStandardFilter] = useState<string>('all');
 
     // Extract violations from the scan result
     const getViolations = () => {
@@ -847,14 +892,76 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                                         </button>
                                     </div>
 
-                                    {violations.map((violation: any, index: number) => (
-                                        <ViolationCard
-                                            key={`${violation.id}-${index}`}
-                                            violation={violation}
-                                            index={index}
-                                            isEuScan={isEnScan}
-                                        />
-                                    ))}
+                                    {/* Filtering Controls */}
+                                    <div className="flex flex-wrap gap-3 mb-6 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Filter By:</span>
+                                        </div>
+                                        <select
+                                            value={severityFilter}
+                                            onChange={(e) => setSeverityFilter(e.target.value)}
+                                            className="px-3 py-1.5 border border-gray-200 rounded-md text-sm bg-white hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-100 transition-colors"
+                                        >
+                                            <option value="all">All Severities</option>
+                                            <option value="critical">Critical Only</option>
+                                            <option value="serious">Serious Only</option>
+                                            <option value="moderate">Moderate Only</option>
+                                            <option value="minor">Minor Only</option>
+                                        </select>
+
+                                        <select
+                                            value={levelFilter}
+                                            onChange={(e) => setLevelFilter(e.target.value)}
+                                            className="px-3 py-1.5 border border-gray-200 rounded-md text-sm bg-white hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-100 transition-colors"
+                                        >
+                                            <option value="all">All WCAG Levels</option>
+                                            <option value="A">Level A</option>
+                                            <option value="AA">Level AA</option>
+                                            <option value="AAA">Level AAA</option>
+                                        </select>
+
+                                        <select
+                                            value={standardFilter}
+                                            onChange={(e) => setStandardFilter(e.target.value)}
+                                            className="px-3 py-1.5 border border-gray-200 rounded-md text-sm bg-white hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-100 transition-colors"
+                                        >
+                                            <option value="all">All Standards</option>
+                                            <option value="en">EN 301 549 Only</option>
+                                            <option value="wcag">WCAG Only</option>
+                                        </select>
+
+                                        {(severityFilter !== 'all' || levelFilter !== 'all' || standardFilter !== 'all') && (
+                                            <button
+                                                onClick={() => { setSeverityFilter('all'); setLevelFilter('all'); setStandardFilter('all'); }}
+                                                className="text-xs text-blue-600 hover:text-blue-800 font-medium px-2"
+                                            >
+                                                Reset Filters
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {/* Sort and Filter violations */}
+                                    {[...violations]
+                                        .filter((v: any) => severityFilter === 'all' || v.impact === severityFilter)
+                                        .filter((v: any) => levelFilter === 'all' || v.wcagLevel === levelFilter)
+                                        .filter((v: any) => {
+                                            if (standardFilter === 'en') return !!v.enClause;
+                                            if (standardFilter === 'wcag') return v.wcagCriteria && v.wcagCriteria.length > 0;
+                                            return true;
+                                        })
+                                        .sort((a: any, b: any) => {
+                                            const impactOrder = { critical: 0, serious: 1, moderate: 2, minor: 3 };
+                                            const scoreA = impactOrder[a.impact as keyof typeof impactOrder] ?? 4;
+                                            const scoreB = impactOrder[b.impact as keyof typeof impactOrder] ?? 4;
+                                            return scoreA - scoreB;
+                                        }).map((violation: any, index: number) => (
+                                            <ViolationCard
+                                                key={`${violation.id}-${index}`}
+                                                violation={violation}
+                                                index={index}
+                                                isEuScan={isEnScan}
+                                            />
+                                        ))}
                                 </div>
                             )}
                         </div>

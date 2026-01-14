@@ -28,10 +28,26 @@ const impactColors = {
 
 import { getIssueDetails } from '@/lib/accessibility-data';
 import { AccessibilityEducation } from './AccessibilityEducation';
+import { getEnClauseForRule } from '@/lib/en-301-549-data';
+import { WCAG_CRITERIA } from '@/lib/wcag-data';
+import { Globe } from 'lucide-react';
+
+// Helper to get WCAG criteria for a rule
+function getWcagForRule(ruleId: string): string[] {
+    const matchingCriteria = WCAG_CRITERIA.filter(c =>
+        c.relatedRules?.includes(ruleId)
+    );
+    return matchingCriteria.map(c => c.id);
+}
 
 function ViolationItem({ violation, index }: { violation: Violation, index: number }) {
     const [isExpanded, setIsExpanded] = useState(false);
     const details = getIssueDetails(violation.id);
+
+    // Get WCAG and EN clause info
+    const wcagCriteria = (violation as any).wcagCriteria || getWcagForRule(violation.id);
+    const enClause = (violation as any).enClause || getEnClauseForRule(violation.id);
+    const wcagLevel = (violation as any).wcagLevel;
 
     return (
         <div
@@ -52,6 +68,41 @@ function ViolationItem({ violation, index }: { violation: Violation, index: numb
                 </span>
             </div>
 
+            {/* WCAG & EN Clause Information */}
+            <div className="flex flex-wrap gap-2">
+                {/* WCAG Clause Badges */}
+                {wcagCriteria && wcagCriteria.length > 0 && (
+                    <div className="flex items-center gap-1">
+                        <span className="text-xs font-medium text-gray-500">WCAG:</span>
+                        {wcagCriteria.slice(0, 3).map((criterion: string, idx: number) => (
+                            <span key={idx} className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-semibold rounded border border-blue-200">
+                                {criterion}
+                            </span>
+                        ))}
+                        {wcagCriteria.length > 3 && (
+                            <span className="text-xs text-gray-400">+{wcagCriteria.length - 3}</span>
+                        )}
+                    </div>
+                )}
+
+                {/* EN 301 549 Clause Badge */}
+                {enClause && (
+                    <div className="flex items-center gap-1">
+                        <span className="text-xs font-medium text-gray-500">EN:</span>
+                        <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-semibold rounded border border-purple-200">
+                            {enClause}
+                        </span>
+                    </div>
+                )}
+
+                {/* WCAG Level */}
+                {wcagLevel && (
+                    <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded border border-gray-200">
+                        Level {wcagLevel}
+                    </span>
+                )}
+            </div>
+
             {/* Built-in Educational Content */}
             <AccessibilityEducation details={details} />
 
@@ -59,15 +110,37 @@ function ViolationItem({ violation, index }: { violation: Violation, index: numb
             {/* Failing Element */}
             {violation.nodes && violation.nodes.length > 0 && (
                 <div>
+                    {/* File location for first node */}
+                    {(violation.nodes[0] as any).filePath && (
+                        <p className="text-xs text-purple-600 font-medium mb-1 flex items-center gap-1">
+                            <Globe className="w-3 h-3" />
+                            {(violation.nodes[0] as any).filePath}
+                            {(violation.nodes[0] as any).line && (
+                                <span className="text-purple-500">
+                                    :{(violation.nodes[0] as any).line}
+                                    {(violation.nodes[0] as any).column && `:${(violation.nodes[0] as any).column}`}
+                                </span>
+                            )}
+                        </p>
+                    )}
                     <p className="text-xs text-muted-foreground font-medium mb-2 uppercase tracking-wide">Failing Element:</p>
                     <code className="block bg-muted/50 border border-black/5 rounded-lg p-3 text-xs text-foreground overflow-x-auto font-mono">
                         {violation.nodes[0].html}
                     </code>
 
                     {isExpanded && violation.nodes.slice(1).map((node, i) => (
-                        <code key={i} className="block mt-2 bg-muted/50 border border-black/5 rounded-lg p-3 text-xs text-foreground overflow-x-auto font-mono animate-in fade-in slide-in-from-top-1">
-                            {node.html}
-                        </code>
+                        <div key={i} className="mt-2 animate-in fade-in slide-in-from-top-1">
+                            {(node as any).filePath && (
+                                <p className="text-xs text-purple-600 font-medium mb-1">
+                                    📍 {(node as any).filePath}
+                                    {(node as any).line && `:${(node as any).line}`}
+                                    {(node as any).column && `:${(node as any).column}`}
+                                </p>
+                            )}
+                            <code className="block bg-muted/50 border border-black/5 rounded-lg p-3 text-xs text-foreground overflow-x-auto font-mono">
+                                {node.html}
+                            </code>
+                        </div>
                     ))}
 
                     {violation.nodes.length > 1 && (
@@ -132,7 +205,13 @@ export function ScanErrorDetails({ violations }: ScanErrorDetailsProps) {
                     </p>
                 </div>
 
-                {violations.map((violation, index) => (
+                {/* Sort violations by impact: critical -> serious -> moderate -> minor */}
+                {[...violations].sort((a, b) => {
+                    const impactOrder = { critical: 0, serious: 1, moderate: 2, minor: 3 };
+                    const scoreA = impactOrder[a.impact as keyof typeof impactOrder] ?? 4;
+                    const scoreB = impactOrder[b.impact as keyof typeof impactOrder] ?? 4;
+                    return scoreA - scoreB;
+                }).map((violation, index) => (
                     <ViolationItem
                         key={`${violation.id}-${index}`}
                         violation={violation}
