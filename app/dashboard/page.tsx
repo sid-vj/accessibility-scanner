@@ -9,28 +9,29 @@ export default async function Dashboard() {
         return <div>Please sign in</div>;
     }
 
-    // Parallelize fetches to avoid waterfall
-    const [user, projects, scans, githubConnection] = await Promise.all([
-        // Fetch user details
-        prisma.user.findUnique({
-            where: { id: userId },
-        }),
-        // Fetch projects
-        prisma.project.findMany({
-            where: { userId },
-            orderBy: { updatedAt: 'desc' },
-        }),
-        // Fetch scans
-        prisma.scanResult.findMany({
-            where: { userId },
-            orderBy: { createdAt: 'desc' },
-            take: 50,
-        }),
-        // Fetch GitHub connection
-        prisma.gitHubConnection.findUnique({
-            where: { userId },
-        })
-    ]);
+    // Optimize: Single query to fetch user and all related dashboard data
+    const userData = await prisma.user.findUnique({
+        where: { id: userId },
+        include: {
+            // Fetch recent scans
+            scans: {
+                orderBy: { createdAt: 'desc' },
+                take: 50
+            },
+            // Fetch projects
+            projects: {
+                orderBy: { updatedAt: 'desc' }
+            },
+            // Fetch GitHub connection
+            githubConnection: true
+        }
+    });
+
+    if (!userData) {
+        return <div>User not found</div>;
+    }
+
+    const { scans, projects, githubConnection } = userData;
 
     // Calculate stats (Global)
     const totalScans = scans.length;
@@ -58,5 +59,5 @@ export default async function Dashboard() {
         fixableIssues,
     };
 
-    return <DashboardClient scans={scans} stats={stats} projects={projects} githubConnection={githubConnection} githubClientId={process.env.GITHUB_CLIENT_ID} userEmail={user?.email} />;
+    return <DashboardClient scans={scans} stats={stats} projects={projects} githubConnection={githubConnection} githubClientId={process.env.GITHUB_CLIENT_ID} userEmail={userData.email} />;
 }
