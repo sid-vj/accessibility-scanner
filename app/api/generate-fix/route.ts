@@ -235,7 +235,7 @@ INSTRUCTIONS:
                             role: 'user',
                             parts: [
                                 { inlineData: { mimeType: "image/jpeg", data: base64Image } },
-                                { text: `Fix Missing Alt Text for: ${violation.nodes[0].html}. Return JSON.` }
+                                { text: `Fix Missing Alt Text for: ${violation.nodes?.[0]?.html ?? ''}. Return JSON.` }
                             ]
                         }
                     ];

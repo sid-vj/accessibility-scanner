@@ -10,7 +10,7 @@ const cache = new LRUCache<string, any>({
 
 export const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function generateWithRetry(model: any, prompt: string, schema?: any, retries = 3, delay = 1000, useCache = true): Promise<any> {
+export async function generateWithRetry(model: any, prompt: string | any[], schema?: any, retries = 3, delay = 1000, useCache = true): Promise<any> {
     const cacheKey = useCache ? JSON.stringify({ prompt, schema }) : null;
 
     if (useCache && cacheKey && cache.has(cacheKey)) {
