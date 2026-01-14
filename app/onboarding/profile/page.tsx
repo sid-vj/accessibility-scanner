@@ -15,9 +15,12 @@ export default function OnboardingProfilePage() {
         industry: '',
     });
 
+    const [error, setError] = useState('');
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
+        setError('');
 
         try {
             const response = await fetch('/api/onboarding/profile', {
@@ -26,13 +29,17 @@ export default function OnboardingProfilePage() {
                 body: JSON.stringify(formData),
             });
 
+            const data = await response.json();
+
             if (response.ok) {
                 router.push('/onboarding/project');
             } else {
-                console.error('Failed to update profile');
+                console.error('Failed to update profile:', data.error);
+                setError(data.error || 'Failed to update profile. Please try again.');
             }
         } catch (error) {
             console.error('Error submitting profile:', error);
+            setError('An unexpected error occurred. Please check your connection.');
         } finally {
             setIsLoading(false);
         }
@@ -47,6 +54,11 @@ export default function OnboardingProfilePage() {
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
+                    {error && (
+                        <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-lg text-sm text-red-600">
+                            {error}
+                        </div>
+                    )}
                     <form onSubmit={handleSubmit} className="space-y-6">
                         {/* Name */}
                         <div className="space-y-2">
