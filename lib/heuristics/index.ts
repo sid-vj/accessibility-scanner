@@ -72,8 +72,45 @@ export async function runHeuristics(page: Page): Promise<HeuristicViolation[]> {
     const errorResult = await checkErrorSemantics(page);
     if (errorResult) violations.push(errorResult);
 
+    // 12. Multiple Ways - WCAG 2.4.5 / EN 9.2.4.5
+    const mwResult = await checkMultipleWays(page);
+    if (mwResult) violations.push(mwResult);
+
+    // 13. Accessibility Statement - EN 12.1.1
+    const asResult = await checkAccessibilityStatement(page);
+    if (asResult) violations.push(asResult);
+
+    // 14. Contact Methods - EN 12.2.3
+    const contactResult = await checkContactMethods(page);
+    if (contactResult) violations.push(contactResult);
+
+    // 15. Accessible Docs - EN 12.1.2
+    const docsResult = await checkAccessibleDocs(page);
+    if (docsResult) violations.push(docsResult);
+
+    // 16. Media Presence (Smart Assist) - Logic Trigger
+    const mediaResult = await checkMediaPresence(page);
+    if (mediaResult) violations.push(mediaResult);
+
     console.log(`[HEURISTICS] Completed. Found ${violations.length} behavioral issues.`);
     return violations;
+}
+
+async function checkMediaPresence(page: Page): Promise<HeuristicViolation | null> {
+    const hasMedia = await page.evaluate(() => {
+        return document.querySelectorAll('video, audio').length > 0;
+    });
+
+    if (hasMedia) {
+        return {
+            id: 'heuristic-media-present',
+            impact: 'minor', // Informational
+            description: 'Media elements (<video> or <audio>) detected on the page.',
+            help: 'Verify that detected media has captions, transcripts, and audio descriptions as required.',
+            nodes: [{ html: 'Media elements found' }]
+        };
+    }
+    return null;
 }
 
 async function checkErrorSemantics(page: Page): Promise<HeuristicViolation | null> {
@@ -345,7 +382,7 @@ async function checkFocusOrder(page: Page): Promise<HeuristicViolation | null> {
 
         if (findings.length > 0) {
             return {
-                id: 'focus-order-heuristic',
+                id: 'heuristic-focus-order',
                 impact: 'serious',
                 description: 'Detected positive tabindex or CSS order, which can disrupt logical focus order.',
                 help: 'Ensure the navigation sequence is logical and preserves meaning (WCAG 2.4.3). Avoid positive tabindex.',
@@ -431,6 +468,105 @@ async function checkInputPurpose(page: Page): Promise<HeuristicViolation | null>
             impact: 'moderate',
             description: 'Input fields collecting personal data lack "autocomplete" attributes.',
             help: 'Add autocomplete attributes (e.g. email, given-name) to help user agents (WCAG 1.3.5).',
+            nodes: findings.map(h => ({ html: h }))
+        };
+    }
+    return null;
+}
+
+async function checkMultipleWays(page: Page): Promise<HeuristicViolation | null> {
+    const findings = await page.evaluate(() => {
+        // Look for Search
+        const hasSearch = document.querySelector('input[type="search"], [role="search"]') !== null;
+
+        // Look for Sitemap link
+        const hasSitemap = Array.from(document.querySelectorAll('a')).some(a =>
+            a.innerText.toLowerCase().includes('sitemap') || a.href.includes('sitemap')
+        );
+
+        // Look for Map or Navigation Menu (broad heuristic)
+        const hasNav = document.querySelectorAll('nav, [role="navigation"]').length > 1; // More than 1 nav suggests main + other
+
+        if (!hasSearch && !hasSitemap && !hasNav) {
+            return { found: true };
+        }
+        return null; // Passed
+    });
+
+    if (findings) {
+        return {
+            id: 'heuristic-multiple-ways',
+            impact: 'moderate',
+            description: 'Could not detect multiple ways to locate content (Search, Sitemap, or Navigation menu).',
+            help: 'Provide at least two ways to locate a web page (WCAG 2.4.5).',
+            nodes: [{ html: 'html' }]
+        };
+    }
+    return null;
+}
+
+async function checkAccessibilityStatement(page: Page): Promise<HeuristicViolation | null> {
+    const hasStatement = await page.evaluate(() => {
+        return Array.from(document.querySelectorAll('a')).some(a =>
+            a.innerText.toLowerCase().includes('accessibility') ||
+            a.innerText.toLowerCase().includes('a11y') ||
+            a.href.toLowerCase().includes('accessibility')
+        );
+    });
+
+    if (!hasStatement) {
+        return {
+            id: 'heuristic-accessibility-statement',
+            impact: 'moderate',
+            description: 'No "Accessibility Statement" link found on the page.',
+            help: 'Product documentation shall list accessibility features (EN 12.1.1). Add a link to an accessibility statement.',
+            nodes: [{ html: 'html' }]
+        };
+    }
+    return null;
+}
+
+async function checkContactMethods(page: Page): Promise<HeuristicViolation | null> {
+    const hasContact = await page.evaluate(() => {
+        return Array.from(document.querySelectorAll('a, button')).some(el => {
+            const text = (el as HTMLElement).innerText.toLowerCase();
+            const href = (el as HTMLAnchorElement).href ? (el as HTMLAnchorElement).href.toLowerCase() : '';
+            return text.includes('contact') || text.includes('support') || text.includes('help') || href.startsWith('mailto:');
+        });
+    });
+
+    if (!hasContact) {
+        return {
+            id: 'heuristic-contact-methods',
+            impact: 'moderate',
+            description: 'No clear Contact or Support links found.',
+            help: 'Support services shall accommodate communication needs (EN 12.2.3). Ensure contact methods are discoverable.',
+            nodes: [{ html: 'html' }]
+        };
+    }
+    return null;
+}
+
+async function checkAccessibleDocs(page: Page): Promise<HeuristicViolation | null> {
+    // Flag PDF/DOC links that don't look accessible (heuristic: simple detection)
+    const findings = await page.evaluate(() => {
+        const fails: string[] = [];
+        const links = document.querySelectorAll('a[href$=".pdf"], a[href$=".doc"], a[href$=".docx"]');
+        links.forEach(a => {
+            // If it doesn't have an aria-label or title checking for accessibility, flag it? 
+            // This is weak. Let's just flag them as "Verification Required" or minor warning.
+            // Actually, if we find ANY non-HTML docs, we flag them for 12.1.2.
+            fails.push(a.outerHTML);
+        });
+        return fails.slice(0, 3);
+    });
+
+    if (findings.length > 0) {
+        return {
+            id: 'heuristic-accessible-docs',
+            impact: 'minor', // Verify manually
+            description: 'Detected links to binary documents (PDF/DOC). Ensure they are accessible.',
+            help: 'Product documentation provided in electronic format shall be accessible (EN 12.1.2).',
             nodes: findings.map(h => ({ html: h }))
         };
     }

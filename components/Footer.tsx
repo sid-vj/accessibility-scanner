@@ -10,7 +10,7 @@ export function Footer() {
     const pathname = usePathname();
 
     // Minimal footer checks (Landing, Waitlist, Terms, Privacy, Cancellation)
-    const isMinimalWrapper = pathname === "/" || pathname === "/waitlist" || pathname === "/terms-us" || pathname === "/privacy-policy-us" || pathname === "/cancellation-policy";
+    const isMinimalWrapper = pathname === "/" || pathname === "/waitlist" || pathname === "/terms" || pathname === "/privacy-policy-us" || pathname === "/cancellation-policy";
 
     return (
         <footer className="w-full border-t border-slate-200 bg-white py-12 text-sm text-slate-600">
@@ -61,7 +61,7 @@ export function Footer() {
                     {/* Legal & Social Column */}
                     <div className={`flex flex-col gap-3 ${isMinimalWrapper ? 'items-start md:items-end' : ''}`}>
                         <h3 className="font-semibold text-[#1D1D1F]">Legal & Social</h3>
-                        <Link href="/terms-us" className="hover:text-blue-600 transition-colors">Terms of Service</Link>
+                        <Link href="/terms" className="hover:text-blue-600 transition-colors">Terms of Service</Link>
                         <Link href="/privacy-policy-us" className="hover:text-blue-600 transition-colors">Privacy Policy</Link>
                         <Link href="/cancellation-policy" className="hover:text-blue-600 transition-colors">Cancellation Policy</Link>
                         <div className="mt-2">

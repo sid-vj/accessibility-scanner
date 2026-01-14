@@ -9,6 +9,18 @@ interface ManualChecklistModalProps {
     onClose: () => void;
     scanId: string;
     targetUrl?: string; // URL to run automated tests against
+    violations?: any[]; // AI Scan violations for evidence
+}
+
+interface VerificationMetadata {
+    verifiedAt: string;
+    verifiedBy: string;
+}
+
+interface CategoryState {
+    items: { [itemId: string]: boolean };
+    verifications?: { [itemId: string]: VerificationMetadata };
+    notes: string;
 }
 
 interface ChecklistCategory {
@@ -36,6 +48,18 @@ interface AutomatedResult {
 interface AutomatedResults {
     [testId: string]: AutomatedResult;
 }
+
+const HEURISTIC_MAPPING: { [key: string]: string[] } = {
+    'mediaCaptions': ['heuristic-media-present'],
+    'formLabels': ['label', 'select-name', 'input-purpose-missing'],
+    'focusVisible': ['focus-visible-enhanced'],
+    'noKeyboardTraps': ['keyboard-trap-detection'],
+    'reflow320': ['reflow-320px'],
+    'errorAnnouncements': ['status-messages-missing'],
+    'pageTitle': ['document-title'],
+    'headingStructure': ['heading-order'],
+    'colorDependence': ['color-contrast'],
+};
 
 const CHECKLIST_CATEGORIES: ChecklistCategory[] = [
     {
@@ -163,7 +187,7 @@ function getInitialState(): ChecklistState {
     return state;
 }
 
-export function ManualChecklistModal({ isOpen, onClose, scanId, targetUrl }: ManualChecklistModalProps) {
+export function ManualChecklistModal({ isOpen, onClose, scanId, targetUrl, violations = [] }: ManualChecklistModalProps) {
     const [checklistState, setChecklistState] = useState<ChecklistState>(getInitialState);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -302,16 +326,33 @@ export function ManualChecklistModal({ isOpen, onClose, scanId, targetUrl }: Man
     const progressPercent = Math.round((completedItems / totalItems) * 100);
 
     const toggleItem = (categoryId: string, itemId: string) => {
-        setChecklistState((prev) => ({
-            ...prev,
-            [categoryId]: {
-                ...prev[categoryId],
-                items: {
-                    ...prev[categoryId]?.items,
-                    [itemId]: !prev[categoryId]?.items?.[itemId],
+        setChecklistState((prev) => {
+            const currentChecked = prev[categoryId]?.items?.[itemId];
+            const newChecked = !currentChecked;
+
+            // Create new verifications object
+            const verifications = { ...(prev[categoryId]?.verifications || {}) };
+            if (newChecked) {
+                verifications[itemId] = {
+                    verifiedAt: new Date().toISOString(),
+                    verifiedBy: 'You' // Hardcoded for now, could come from user context
+                };
+            } else {
+                delete verifications[itemId];
+            }
+
+            return {
+                ...prev,
+                [categoryId]: {
+                    ...prev[categoryId],
+                    items: {
+                        ...prev[categoryId]?.items,
+                        [itemId]: newChecked,
+                    },
+                    verifications
                 },
-            },
-        }));
+            };
+        });
     };
 
     const updateNotes = (categoryId: string, notes: string) => {
@@ -466,47 +507,98 @@ export function ManualChecklistModal({ isOpen, onClose, scanId, targetUrl }: Man
                                 <div className="divide-y divide-black/5">
                                     {category.items.map((item) => {
                                         const isChecked = checklistState[category.id]?.items?.[item.id] || false;
+                                        const verification = checklistState[category.id]?.verifications?.[item.id];
                                         const autoResult = automatedResults[item.id];
 
+                                        // Find related violations (AI Evidence)
+                                        const relatedHeuristics = HEURISTIC_MAPPING[item.id] || [];
+                                        const evidence = violations?.filter(v => relatedHeuristics.includes(v.id));
+                                        const hasEvidence = evidence && evidence.length > 0;
+
                                         return (
-                                            <label
-                                                key={item.id}
-                                                className={cn(
-                                                    "flex items-start gap-4 px-5 py-4 cursor-pointer transition-colors",
-                                                    isChecked ? "bg-emerald-50/50" : "hover:bg-muted/20"
-                                                )}
-                                            >
-                                                <button
-                                                    type="button"
-                                                    onClick={() => toggleItem(category.id, item.id)}
-                                                    className="mt-0.5 flex-shrink-0"
-                                                >
-                                                    {isChecked ? (
-                                                        <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                                                    ) : (
-                                                        <Circle className="w-5 h-5 text-gray-300" />
-                                                    )}
-                                                </button>
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="flex items-center gap-2">
-                                                        <p className={cn(
-                                                            "font-medium transition-colors",
-                                                            isChecked ? "text-emerald-700" : "text-foreground"
-                                                        )}>
-                                                            {item.label}
-                                                        </p>
-                                                        {getAutoResultBadge(item.id)}
+                                            <div key={item.id} className={cn(
+                                                "p-5 transition-all",
+                                                isChecked ? "bg-emerald-50/30" : "hover:bg-gray-50/50"
+                                            )}>
+                                                <div className="flex items-start justify-between gap-4">
+                                                    <div className="flex-1">
+                                                        <div className="flex items-center gap-2 mb-1">
+                                                            <h4 className={cn("font-medium", isChecked ? "text-emerald-900" : "text-gray-900")}>
+                                                                {item.label}
+                                                            </h4>
+                                                            {getAutoResultBadge(item.id)}
+                                                            {isChecked && (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100 text-emerald-700 text-xs font-medium rounded-full border border-emerald-200">
+                                                                    <CheckCircle2 className="w-3 h-3" />
+                                                                    Verified
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-sm text-gray-500 mb-3">{item.description}</p>
+
+                                                        {/* AI Insight Section */}
+                                                        {hasEvidence && (
+                                                            <div className="mb-4 p-3 bg-blue-50 border border-blue-100 rounded-lg animate-in fade-in slide-in-from-top-2">
+                                                                <div className="flex items-center gap-2 text-blue-700 font-semibold text-xs uppercase tracking-wide mb-2">
+                                                                    <Bot className="w-3 h-3" />
+                                                                    AI Insight
+                                                                </div>
+
+                                                                {/* Issue Description */}
+                                                                <div className="text-sm font-medium text-blue-900 mb-2">
+                                                                    {evidence[0].help || evidence[0].description}
+                                                                </div>
+
+                                                                {/* Remediation / Failure Summary */}
+                                                                {evidence[0].failureSummary && (
+                                                                    <div className="mb-3 text-xs text-blue-800 bg-blue-100/50 p-2 rounded border border-blue-200">
+                                                                        <span className="font-semibold block mb-1">Suggested Fix:</span>
+                                                                        {evidence[0].failureSummary.replace('Fix any of the following:', '').trim()}
+                                                                    </div>
+                                                                )}
+
+                                                                <div className="text-xs text-blue-700 mb-1">
+                                                                    I found <strong>{evidence.length} candidate elements</strong> that might need attention:
+                                                                </div>
+                                                                <div className="space-y-1">
+                                                                    {evidence[0].nodes?.slice(0, 2).map((node: any, idx: number) => (
+                                                                        <code key={idx} className="block text-xs bg-white border border-blue-200 p-1.5 rounded text-blue-800 font-mono truncate">
+                                                                            {node.html || node.target?.[0] || 'Unknown element'}
+                                                                        </code>
+                                                                    ))}
+                                                                    {(evidence[0].nodes?.length || 0) > 2 && (
+                                                                        <span className="text-xs text-blue-600 block pt-1">
+                                                                            + {(evidence[0].nodes?.length || 0) - 2} more instances...
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        )}
+
+                                                        {/* Verification Metadata */}
+                                                        {isChecked && verification && (
+                                                            <p className="text-xs text-emerald-600 flex items-center gap-1 mt-2">
+                                                                <CheckCircle2 className="w-3 h-3" />
+                                                                Verified by <strong>You</strong> on {new Date(verification.verifiedAt).toLocaleDateString()}
+                                                            </p>
+                                                        )}
                                                     </div>
-                                                    <p className="text-sm text-muted-foreground mt-0.5">
-                                                        {item.description}
-                                                    </p>
-                                                    {autoResult && autoResult.status !== 'pass' && (
-                                                        <p className="text-xs text-amber-600 mt-1 italic">
-                                                            {autoResult.details}
-                                                        </p>
-                                                    )}
+
+                                                    {/* Action Button */}
+                                                    <button
+                                                        onClick={() => toggleItem(category.id, item.id)}
+                                                        className={cn(
+                                                            "flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full border transition-all duration-200",
+                                                            isChecked
+                                                                ? "bg-emerald-500 border-emerald-500 text-white shadow-md scale-100"
+                                                                : "bg-white border-gray-300 text-gray-300 hover:border-emerald-400 hover:text-emerald-400 hover:scale-105"
+                                                        )}
+                                                        title={isChecked ? "Unmark" : "Mark as Verified"}
+                                                    >
+                                                        <CheckCircle2 className="w-6 h-6" />
+                                                    </button>
                                                 </div>
-                                            </label>
+                                            </div>
                                         );
                                     })}
                                 </div>

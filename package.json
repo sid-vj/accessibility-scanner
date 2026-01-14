@@ -9,7 +9,9 @@
     "lint": "eslint",
     "benchmark": "npx tsx scripts/benchmark.ts",
     "benchmark:report": "npx tsx scripts/benchmark-report.ts",
-    "test-db": "npx tsx test-db.ts",
+    "test-db": "npx tsx tests/test-db.ts",
+    "test-api": "npx tsx tests/test-api.ts",
+    "test-vpat": "npx tsx tests/test-vpat-gen.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

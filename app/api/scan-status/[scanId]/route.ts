@@ -22,12 +22,18 @@ export async function GET(
                 id: true,
                 userId: true,
                 targetUrl: true,
+                projectId: true,
                 repoName: true,
                 scanType: true,
                 status: true,
                 score: true,
                 failedComponents: true,
                 reportJson: true,
+                manualChecklist: {
+                    select: {
+                        completedAt: true // Needed for Verified badge
+                    }
+                },
                 customId: true,
                 createdAt: true,
             },

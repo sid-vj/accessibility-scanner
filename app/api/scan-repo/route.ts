@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     }
 
     try {
-        const { projectId, repositoryId, repoName } = await req.json();
+        const { projectId, repositoryId, repoName, standards } = await req.json();
 
         let targetProjectId = projectId;
         let targetRepoName = repoName;
@@ -105,6 +105,7 @@ export async function POST(req: Request) {
                 repoName: targetRepoName,
                 scanType: 'GITHUB_REPO',
                 status: 'Queued',
+                standards: standards || undefined,
                 customId,
             },
         });

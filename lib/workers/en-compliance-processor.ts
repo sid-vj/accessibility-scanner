@@ -48,14 +48,23 @@ export function processEn301549Compliance(axeResults: any): EnComplianceReport {
             const relevantFailures = clause.wcagMapping.filter(ruleId => failedRuleIds.has(ruleId));
 
             if (relevantFailures.length > 0) {
-                status = 'fail';
-                causingViolations.push(...relevantFailures);
+                if (clause.type === 'logic') {
+                    // Logic Triggered (e.g. Media found) -> Verification Required
+                    status = 'manual_verification_required';
+                } else {
+                    status = 'fail';
+                    causingViolations.push(...relevantFailures);
+                }
             }
         }
 
-        // Specific Logic for Manual/Logic types
-        if (status !== 'fail' && (clause.type === 'manual' || clause.type === 'logic')) {
-            status = 'manual_verification_required';
+        // Specific Logic for Manual types
+        // If status is still 'pass' (default)
+        if (status === 'pass') {
+            if (clause.type === 'manual') {
+                status = 'manual_verification_required';
+            }
+            // For 'logic', if we didn't hit the trigger above, it remains 'pass' (Not Applicable)
         }
 
         // Special handling: If type is 'automated' and no failures found, it is 'pass'

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { X, AlertTriangle, Wand2, ClipboardCheck, Keyboard, Volume2, Mic, Eye, CheckCircle2, Circle, Save, Loader2, Zap, Bot, AlertCircle, ExternalLink, ChevronRight, ChevronDown, ChevronUp, Globe } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { PDFExportButton } from './PDFExportButton';
+import { getEnClauseForRule } from '@/lib/en-301-549-data';
 
 interface ScanResultModalProps {
     isOpen: boolean;
@@ -33,11 +34,11 @@ const CHECKLIST_CATEGORIES = [
         title: 'Keyboard & Focus Navigation',
         icon: <Keyboard className="w-4 h-4" />,
         items: [
-            { id: 'tabOrder', label: 'Logical tab order', description: 'Tab order follows visual layout' },
-            { id: 'focusVisible', label: 'Focus indicator visible', description: 'Clearly visible on all interactive elements' },
-            { id: 'noKeyboardTraps', label: 'No keyboard traps', description: 'Focus never gets stuck in an element' },
-            { id: 'skipLinks', label: 'Skip to content links', description: 'Mechanism to bypass repeated blocks exists' },
-            { id: 'modalFocusTrap', label: 'Modal focus management', description: 'Focus stays within open modals' },
+            { id: 'tabOrder', label: 'Logical tab order', description: 'Tab order follows visual layout', wcagId: '2.4.3', minVersion: '2.0', guidance: 'Press Tab repeatedly to navigate through the page. Ensure focus moves logically from top-to-bottom, left-to-right (in LTR), matching the visual layout.' },
+            { id: 'focusVisible', label: 'Focus indicator visible', description: 'Clearly visible on all interactive elements', wcagId: '2.4.7', minVersion: '2.0', guidance: 'Tab through all interactive elements (links, buttons, inputs). Verify that a visible outline or focus style appears on the element currently in focus.' },
+            { id: 'noKeyboardTraps', label: 'No keyboard traps', description: 'Focus never gets stuck in an element', wcagId: '2.1.2', minVersion: '2.0', guidance: 'Navigate into complex widgets (like video players or code editors). Ensure you can navigate OUT using only the keyboard (usually Tab, Shift+Tab, or Esc).' },
+            { id: 'skipLinks', label: 'Skip to content links', description: 'Mechanism to bypass repeated blocks exists', wcagId: '2.4.1', minVersion: '2.0', guidance: 'Press Tab immediately after page load. A "Skip to Main Content" link should appear. Activate it and ensure focus moves to the main content area.' },
+            { id: 'modalFocusTrap', label: 'Modal focus management', description: 'Focus stays within open modals', wcagId: '2.4.3', minVersion: '2.0', guidance: 'Open a modal dialog. Tab through its content. Focus should cycle ONLY within the modal and not leak to the background page. Closing it should return focus to the trigger.' },
         ],
     },
     {
@@ -45,11 +46,11 @@ const CHECKLIST_CATEGORIES = [
         title: 'Screen Reader & Semantics',
         icon: <Volume2 className="w-4 h-4" />,
         items: [
-            { id: 'pageTitle', label: 'Page title is meaningful', description: 'Describes topic or purpose' },
-            { id: 'headingStructure', label: 'Logical heading hierarchy', description: 'H1-H6 follow visual structure' },
-            { id: 'formLabels', label: 'Forms have accessible names', description: 'Labels or aria-label present' },
-            { id: 'errorAnnouncements', label: 'Errors are announced', description: 'Alert roles or live regions used' },
-            { id: 'liveRegions', label: 'Dynamic content announced', description: 'Live regions for updates' },
+            { id: 'pageTitle', label: 'Page title is meaningful', description: 'Describes topic or purpose', wcagId: '2.4.2', minVersion: '2.0', guidance: 'Check the browser tab title. It should uniquely describe the current page and its purpose (e.g., "Checkout - StoreName" rather than just "StoreName").' },
+            { id: 'headingStructure', label: 'Logical heading hierarchy', description: 'H1-H6 follow visual structure', wcagId: '1.3.1', minVersion: '2.0', guidance: 'Use a headings map extension or inspect source. Ensure H1 is the main title, followed by H2s for sections, H3s for subsections, without skipping levels.' },
+            { id: 'formLabels', label: 'Forms have accessible names', description: 'Labels or aria-label present', wcagId: '3.3.2', minVersion: '2.0', guidance: 'Ensure every input field has a visible <label> linked via "for/id", or has a descriptive "aria-label" if a visible label is not design-appropriate.' },
+            { id: 'errorAnnouncements', label: 'Errors are announced', description: 'Alert roles or live regions used', wcagId: '4.1.3', minVersion: '2.1', guidance: 'Trigger a form validation error. Listen with a screen reader (or check for role="alert"). The error message should be announced immediately without moving focus manually.' },
+            { id: 'liveRegions', label: 'Dynamic content announced', description: 'Live regions for updates', wcagId: '4.1.3', minVersion: '2.1', guidance: 'Perform actions that update content (like filtering a list). Ensure the update (e.g., "5 results found") is announced by a screen reader using aria-live regions.' },
         ],
     },
     {
@@ -57,10 +58,10 @@ const CHECKLIST_CATEGORIES = [
         title: 'Visual & Perceptual',
         icon: <Eye className="w-4 h-4" />,
         items: [
-            { id: 'colorDependence', label: 'No color-only info', description: 'Information not conveyed by color alone' },
-            { id: 'textContrast', label: 'Sufficient text contrast', description: 'Ratio meets 4.5:1 (AA)' },
-            { id: 'errorVisuals', label: 'Error states visible', description: 'Errors clearly distinguished visually' },
-            { id: 'placeholderLabel', label: 'Placeholders not used as labels', description: 'Real labels present' },
+            { id: 'colorDependence', label: 'No color-only info', description: 'Information not conveyed by color alone', wcagId: '1.4.1', minVersion: '2.0', guidance: 'View the page in grayscale. Ensure links are distinguishable (underlines) and error states/charts are understandable without color capability.' },
+            { id: 'textContrast', label: 'Sufficient text contrast', description: 'Ratio meets 4.5:1 (AA)', wcagId: '1.4.3', minVersion: '2.0', guidance: 'Use a color picker tool to sample text and background colors. Ensure regular text has a 4.5:1 ratio and large text has 3:1.' },
+            { id: 'errorVisuals', label: 'Error states visible', description: 'Errors clearly distinguished visually', wcagId: '1.4.1', minVersion: '2.0', guidance: 'Submit an empty form. Ensure error fields have visual indicators (thick borders, icons) in addition to just red color.' },
+            { id: 'placeholderLabel', label: 'Placeholders not used as labels', description: 'Real labels present', wcagId: '3.3.2', minVersion: '2.0', guidance: 'Check form fields. If you type in a field and the "label" disappears, it was a placeholder. Ensure persistent labels exist outside the field.' },
         ],
     },
     {
@@ -68,17 +69,17 @@ const CHECKLIST_CATEGORIES = [
         title: 'Reflow & Zoom',
         icon: <Zap className="w-4 h-4" />,
         items: [
-            { id: 'zoom200', label: 'Usable at 200% zoom', description: 'No loss of functionality' },
-            { id: 'reflow320', label: 'Reflows at 320px', description: 'No horizontal scrolling (except maps/diagrams)' },
+            { id: 'zoom200', label: 'Usable at 200% zoom', description: 'No loss of functionality', wcagId: '1.4.4', minVersion: '2.0', guidance: 'Set browser zoom to 200%. navigate the site. Ensure no text overlaps, functionality is not hidden, and horizontal scrolling is not required for reading text.' },
+            { id: 'reflow320', label: 'Reflows at 320px', description: 'No horizontal scrolling (except maps/diagrams)', wcagId: '1.4.10', minVersion: '2.1', guidance: 'Set browser viewport width to 320px (or roughly 400% zoom). content should stack vertically. Horizontal scrolling should not be needed to read sentences.' },
         ],
     },
     {
         id: 'motion',
         title: 'Motion & Sensory',
-        icon: <Zap className="w-4 h-4" />, // Reusing Zap or use another icon
+        icon: <Zap className="w-4 h-4" />,
         items: [
-            { id: 'reduceMotion', label: 'Respects reduced motion', description: 'Animations disabled/simplified' },
-            { id: 'autoPlay', label: 'Auto-play can be paused', description: 'Controls for moving content' },
+            { id: 'reduceMotion', label: 'Respects reduced motion', description: 'Animations disabled/simplified', wcagId: '2.3.3', minVersion: '2.2', guidance: 'Enable "prefers-reduced-motion" in OS settings. Reload. Animations should be disabled or replaced with simple fades.' },
+            { id: 'autoPlay', label: 'Auto-play can be paused', description: 'Controls for moving content', wcagId: '2.2.2', minVersion: '2.0', guidance: 'If there are carousels or auto-playing videos, ensure there is a clearly visible Pause or Stop button to halt the motion.' },
         ],
     },
     {
@@ -86,10 +87,10 @@ const CHECKLIST_CATEGORIES = [
         title: 'Forms & Error Prevention',
         icon: <ClipboardCheck className="w-4 h-4" />,
         items: [
-            { id: 'formInstructions', label: 'Instructions provided', description: 'Clear guidance before inputs' },
-            { id: 'requiredFields', label: 'Required fields indicated', description: 'Visible and programmatic indicator' },
-            { id: 'errorAssociation', label: 'Errors linked to fields', description: 'Aria-describedby used' },
-            { id: 'reviewData', label: 'Review before submit', description: 'For critical transactions' },
+            { id: 'formInstructions', label: 'Instructions provided', description: 'Clear guidance before inputs', wcagId: '3.3.2', minVersion: '2.0', guidance: 'Check complex fields (date formats, passwords). Explicit instructions (e.g., "DD/MM/YYYY") should be visible before typing.' },
+            { id: 'requiredFields', label: 'Required fields indicated', description: 'Visible and programmatic indicator', wcagId: '3.3.2', minVersion: '2.0', guidance: 'Required fields should be visually distinct (e.g., "*") and programmatically marked (required attribute or aria-required="true").' },
+            { id: 'errorAssociation', label: 'Errors linked to fields', description: 'Aria-describedby used', wcagId: '3.3.1', minVersion: '2.0', guidance: 'Inspect an error message HTML. It should have an ID, and the input field should point to it via "aria-describedby".' },
+            { id: 'reviewData', label: 'Review before submit', description: 'For critical transactions', wcagId: '3.3.4', minVersion: '2.0', guidance: 'For financial/legal submissions, ensure a confirmation step exists allowing the user to review and correct data before final commitment.' },
         ],
     },
     {
@@ -97,7 +98,7 @@ const CHECKLIST_CATEGORIES = [
         title: 'Timing & Interruptions',
         icon: <Bot className="w-4 h-4" />,
         items: [
-            { id: 'sessionTimeout', label: 'Session timeout warning', description: 'User warned before data loss' },
+            { id: 'sessionTimeout', label: 'Session timeout warning', description: 'User warned before data loss', wcagId: '2.2.1', minVersion: '2.0', guidance: 'Wait for a session timeout. A warning dialog should appear beforehand, offering a way to extend the session (e.g., "Press any key to continue").' },
         ],
     },
     {
@@ -105,7 +106,7 @@ const CHECKLIST_CATEGORIES = [
         title: 'Pointer & Touch',
         icon: <CheckCircle2 className="w-4 h-4" />,
         items: [
-            { id: 'touchTargets', label: 'Touch targets > 24px', description: 'Adequate size for tapping' },
+            { id: 'touchTargets', label: 'Touch targets > 24px', description: 'Adequate size for tapping', wcagId: '2.5.8', minVersion: '2.2', guidance: 'Measure clickable elements. They should be at least 24x24 px, or have sufficient spacing so a finger tap does not accidental hit adjacent targets.' },
         ],
     },
     {
@@ -113,7 +114,7 @@ const CHECKLIST_CATEGORIES = [
         title: 'Cognitive & Predictability',
         icon: <Bot className="w-4 h-4" />,
         items: [
-            { id: 'consistentNav', label: 'Consistent navigation', description: 'Same order across pages' },
+            { id: 'consistentNav', label: 'Consistent navigation', description: 'Same order across pages', wcagId: '3.2.3', minVersion: '2.0', guidance: 'Visit multiple pages. Ensure the header, navigation menu, and search bar appear in the same relative location and order on each page.' },
         ],
     },
     {
@@ -121,7 +122,7 @@ const CHECKLIST_CATEGORIES = [
         title: 'Media Content',
         icon: <Volume2 className="w-4 h-4" />,
         items: [
-            { id: 'mediaCaptions', label: 'Captions provided', description: 'For all pre-recorded video' },
+            { id: 'mediaCaptions', label: 'Captions provided', description: 'For all pre-recorded video', wcagId: '1.2.2', minVersion: '2.0', guidance: 'Play videos with audio. Turn on captions (CC). Verify they are synchronized, accurate, and identify speakers/sounds.' },
         ],
     },
     {
@@ -129,7 +130,7 @@ const CHECKLIST_CATEGORIES = [
         title: 'Assistive Tech (Voice/Zoom)',
         icon: <Mic className="w-4 h-4" />,
         items: [
-            { id: 'voiceControl', label: 'Voice control labels', description: 'Visual text in accessible name' },
+            { id: 'voiceControl', label: 'Voice control labels', description: 'Visual text in accessible name', wcagId: '2.5.3', minVersion: '2.1', guidance: 'Use Voice Access or try to match the button text. The programmatic accessible name (aria-label) must start with the same text as the visual label.' },
         ],
     },
     {
@@ -137,14 +138,32 @@ const CHECKLIST_CATEGORIES = [
         title: 'Task Flows',
         icon: <ClipboardCheck className="w-4 h-4" />,
         items: [
-            { id: 'criticalFlows', label: 'Critical flows work', description: 'Signup, checkout, etc. tested' },
+            { id: 'criticalFlows', label: 'Critical flows work', description: 'Signup, checkout, etc. tested', wcagId: 'N/A', minVersion: '2.0', guidance: 'Manually complete the primary goals of the site (Buy a product, Sign up, Search). Ensure no barriers exist for keyboard-only or screen reader users.' },
         ],
     },
 ];
 
+const HEURISTIC_MAPPING: { [key: string]: string[] } = {
+    'mediaCaptions': ['heuristic-media-present'],
+    'formLabels': ['label', 'select-name', 'input-purpose-missing'],
+    'focusVisible': ['focus-visible-enhanced'],
+    'noKeyboardTraps': ['keyboard-trap-detection'],
+    'reflow320': ['reflow-320px'],
+    'errorAnnouncements': ['status-messages-missing'],
+    'pageTitle': ['document-title'],
+    'headingStructure': ['heading-order'],
+    'colorDependence': ['color-contrast'],
+};
+
+interface VerificationMetadata {
+    verifiedAt: string;
+    verifiedBy: string;
+}
+
 interface ChecklistState {
     [categoryId: string]: {
         items: { [itemId: string]: boolean };
+        verifications?: { [itemId: string]: VerificationMetadata };
         notes: string;
     };
 }
@@ -168,8 +187,9 @@ function getInitialChecklistState(): ChecklistState {
     return state;
 }
 
-function ViolationCard({ violation, index }: { violation: any, index: number }) {
+function ViolationCard({ violation, index, isEuScan }: { violation: any, index: number, isEuScan?: boolean }) {
     const [isExpanded, setIsExpanded] = useState(false);
+    const euClauseId = isEuScan ? getEnClauseForRule(violation.id) : null;
 
     return (
         <div
@@ -178,7 +198,16 @@ function ViolationCard({ violation, index }: { violation: any, index: number }) 
             <div className="flex items-start justify-between gap-4 mb-3">
                 <div className="flex-1">
                     <h4 className="font-mono text-sm font-semibold text-gray-900">
-                        {violation.id}
+                        {euClauseId ? (
+                            <div className="flex items-center gap-2">
+                                <span>EN {euClauseId}</span>
+                                <span className="text-xs font-normal text-gray-500 px-1.5 py-0.5 bg-gray-100 rounded border border-gray-200">
+                                    WCAG {violation.id}
+                                </span>
+                            </div>
+                        ) : (
+                            violation.id
+                        )}
                     </h4>
                     <p className="text-sm text-gray-600 mt-1">
                         {violation.help}
@@ -263,8 +292,154 @@ function ViolationCard({ violation, index }: { violation: any, index: number }) 
     );
 }
 
+function ChecklistItem({ item, categoryId, checklistState, automatedResults, violations, toggleItem, isEnScan }: any) {
+    const [isExpanded, setIsExpanded] = useState(false);
+    const isChecked = checklistState[categoryId]?.items?.[item.id] || false;
+    const verification = checklistState[categoryId]?.verifications?.[item.id];
+    const autoResult = automatedResults[item.id];
+
+    // Find related violations (AI Evidence) using the HEURISTIC_MAPPING
+    const relatedHeuristics = HEURISTIC_MAPPING[item.id] || [];
+    const evidence = violations?.filter((v: any) => relatedHeuristics.includes(v.id));
+    const hasEvidence = evidence && evidence.length > 0;
+    const issue = hasEvidence ? evidence[0] : null;
+
+    return (
+        <div key={item.id} className={cn(
+            "p-4 transition-all border-b last:border-0 border-gray-100",
+            isChecked ? "bg-green-50/30" : "hover:bg-gray-50/80"
+        )}>
+            <div className="flex items-start justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                        <h4 className={cn("font-medium text-sm", isChecked ? "text-green-900" : "text-gray-900")}>
+                            {item.label}
+                        </h4>
+
+                        {/* Regulatory Clause Badge */}
+                        {(item as any).wcagId && (item as any).wcagId !== 'N/A' && (
+                            <span className="text-[10px] uppercase font-bold text-gray-500 px-1.5 py-0.5 bg-gray-100 rounded border border-gray-200 whitespace-nowrap">
+                                {isEnScan ? `EN 9.${(item as any).wcagId}` : `WCAG ${(item as any).wcagId}`}
+                            </span>
+                        )}
+
+                        {autoResult && (
+                            <span className={cn(
+                                "text-xs px-2 py-0.5 rounded-full font-medium",
+                                autoResult.status === 'pass' ? "bg-green-100 text-green-700" :
+                                    autoResult.status === 'fail' ? "bg-red-100 text-red-700" :
+                                        autoResult.status === 'partial' ? "bg-amber-100 text-amber-700" :
+                                            "bg-gray-100 text-gray-600"
+                            )}>
+                                {autoResult.status === 'pass' ? 'Auto ✓' :
+                                    autoResult.status === 'fail' ? 'Auto ✗' :
+                                        autoResult.status === 'partial' ? 'Review' : 'Manual'}
+                            </span>
+                        )}
+                        {isChecked && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded-full border border-green-200">
+                                <CheckCircle2 className="w-3 h-3" />
+                                Verified
+                            </span>
+                        )}
+                    </div>
+                    <p className="text-sm text-gray-500 mb-2">{item.description}</p>
+
+                    {/* AI Insight Section */}
+                    {hasEvidence && issue && (
+                        <div className="mb-3 p-3 bg-blue-50 border border-blue-100 rounded-lg animate-in fade-in slide-in-from-top-1">
+                            <div className="flex items-center gap-2 text-blue-700 font-semibold text-xs uppercase tracking-wide mb-2">
+                                <Bot className="w-3 h-3" />
+                                AI Insight
+                            </div>
+
+                            {/* Issue Description */}
+                            <div className="text-sm font-medium text-blue-900 mb-2">
+                                {issue.help || issue.description}
+                            </div>
+
+                            {/* Remediation / Failure Summary */}
+                            {issue.failureSummary && (
+                                <div className="mb-3 text-xs text-blue-800 bg-blue-100/50 p-2 rounded border border-blue-200">
+                                    <span className="font-semibold block mb-1">Suggested Fix:</span>
+                                    {issue.failureSummary.replace('Fix any of the following:', '').trim()}
+                                </div>
+                            )}
+
+                            <div className="text-xs text-blue-900 mb-2">
+                                Identified <strong>{issue.nodes?.length} potential {issue.nodes?.length === 1 ? 'issue' : 'issues'}</strong> to verify:
+                            </div>
+                            <div className="space-y-1">
+                                {(isExpanded ? issue.nodes : issue.nodes?.slice(0, 2))?.map((node: any, idx: number) => (
+                                    <code key={idx} className="block text-xs bg-white border border-blue-200 p-1.5 rounded text-blue-800 font-mono overflow-x-auto w-full whitespace-nowrap">
+                                        {node.html || node.target?.[0] || 'Unknown element'}
+                                    </code>
+                                ))}
+
+                                {(issue.nodes?.length || 0) > 2 && (
+                                    <button
+                                        onClick={() => setIsExpanded(!isExpanded)}
+                                        className="text-xs text-blue-600 block pt-1 font-medium hover:underline focus:outline-none text-left"
+                                        type="button"
+                                    >
+                                        {isExpanded
+                                            ? `Show less`
+                                            : `+ ${(issue.nodes?.length || 0) - 2} more instances...`
+                                        }
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Verification Guidance (How to check) */}
+                    {((item as any).guidance && !isChecked) && (
+                        <div className="mb-3 p-3 bg-indigo-50 border border-indigo-100 rounded-lg animate-in fade-in slide-in-from-top-1">
+                            <div className="flex items-center gap-2 text-indigo-700 font-semibold text-xs uppercase tracking-wide mb-1">
+                                <CheckCircle2 className="w-3 h-3" />
+                                How to Verify
+                            </div>
+                            <p className="text-sm text-indigo-900/80 leading-relaxed">
+                                {(item as any).guidance}
+                            </p>
+                        </div>
+                    )}
+
+                    {/* Automated Details */}
+                    {autoResult && autoResult.status !== 'pass' && autoResult.details && (
+                        <p className="text-xs text-amber-600 italic">
+                            Note: {autoResult.details}
+                        </p>
+                    )}
+
+                    {/* Verification Metadata */}
+                    {isChecked && verification && (
+                        <p className="text-xs text-green-600 flex items-center gap-1 mt-2">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Verified by <strong>You</strong> on {new Date(verification.verifiedAt).toLocaleDateString()}
+                        </p>
+                    )}
+                </div>
+
+                <button
+                    onClick={() => toggleItem(categoryId, item.id)}
+                    className={cn(
+                        "flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full border transition-all duration-200",
+                        isChecked
+                            ? "bg-green-600 border-green-600 text-white shadow-sm scale-110"
+                            : "bg-white border-gray-300 text-gray-300 hover:border-green-400 hover:text-green-400 hover:scale-105"
+                    )}
+                    title={isChecked ? "Unverify" : "Mark as Verified"}
+                >
+                    <CheckCircle2 className="w-5 h-5" />
+                </button>
+            </div>
+        </div>
+    );
+}
+
 export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModalProps) {
-    const [activeTab, setActiveTab] = useState<'issues' | 'checklist' | 'fixes' | 'eu'>('issues');
+    const [activeTab, setActiveTab] = useState<'issues' | 'checklist' | 'fixes'>('issues');
 
     // Checklist state
     const [checklistState, setChecklistState] = useState<ChecklistState>(getInitialChecklistState);
@@ -275,8 +450,10 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
     const [autoTestScore, setAutoTestScore] = useState<number | null>(null);
 
     // AI Fixes state
-    const [fixes, setFixes] = useState<any[]>([]);
-    const [generatingFixes, setGeneratingFixes] = useState(false);
+    const [fixes, setFixes] = useState<Record<string, any>>({});
+    const [generatingFixIds, setGeneratingFixIds] = useState<Set<string>>(new Set());
+    const [fixQueue, setFixQueue] = useState<any[]>([]);
+    const [processingQueue, setProcessingQueue] = useState(false);
     const [fixError, setFixError] = useState<string | null>(null);
 
     // Extract violations from the scan result
@@ -324,10 +501,7 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                 .finally(() => setChecklistLoading(false));
         }
 
-        // Auto-switch to EU tab if EN data exists
-        if (isOpen && scanResult?.reportJson?.en301549) {
-            setActiveTab('eu');
-        }
+
     }, [isOpen, scanResult?.id, scanResult?.reportJson?.en301549]);
 
     // Auto-run automated tests when checklist tab is opened
@@ -411,47 +585,110 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
     };
 
     const toggleItem = (categoryId: string, itemId: string) => {
-        setChecklistState((prev) => ({
-            ...prev,
-            [categoryId]: {
-                ...prev[categoryId],
-                items: {
-                    ...prev[categoryId]?.items,
-                    [itemId]: !prev[categoryId]?.items?.[itemId],
+        setChecklistState((prev) => {
+            const currentChecked = prev[categoryId]?.items?.[itemId];
+            const newChecked = !currentChecked;
+
+            // Handle verification metadata
+            const verifications = { ...(prev[categoryId]?.verifications || {}) };
+            if (newChecked) {
+                verifications[itemId] = {
+                    verifiedAt: new Date().toISOString(),
+                    verifiedBy: 'You'
+                };
+            } else {
+                delete verifications[itemId];
+            }
+
+            return {
+                ...prev,
+                [categoryId]: {
+                    ...prev[categoryId],
+                    items: {
+                        ...prev[categoryId]?.items,
+                        [itemId]: newChecked,
+                    },
+                    verifications
                 },
-            },
-        }));
+            };
+        });
     };
 
-    const generateFixes = async () => {
-        if (violations.length === 0) return;
+    // Process Queue Effect
+    useEffect(() => {
+        if (processingQueue || fixQueue.length === 0) return;
 
-        setGeneratingFixes(true);
-        setFixError(null);
+        const processItem = async () => {
+            setProcessingQueue(true);
 
-        try {
-            const res = await fetch('/api/generate-fix', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    violations,
-                    pageUrl: scanResult.targetUrl
-                }),
-            });
+            // Batching: Take up to 3 items from the queue to maximize server-side batching efficiency
+            // This reduces the number of HTTP requests and leverages the server's batch processing.
+            const BATCH_SIZE = 3;
+            const batch = fixQueue.slice(0, BATCH_SIZE);
+            const batchIds = new Set(batch.map(v => v.id));
 
-            if (res.ok) {
-                const data = await res.json();
-                setFixes(data.fixes || []);
-                setActiveTab('fixes');
-            } else {
-                const error = await res.json();
-                setFixError(error.error || 'Failed to generate fixes');
+            setFixError(null);
+
+            try {
+                const res = await fetch('/api/generate-fix', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        violations: batch.map(violation => ({
+                            ...violation,
+                            nodes: violation.nodes ? violation.nodes.slice(0, 5) : [] // Send only top 5 instances
+                        })),
+                        pageUrl: scanResult?.targetUrl
+                    }),
+                    signal: AbortSignal.timeout(300000) // 5 minute timeout to accommodate server-side rate limit backoff
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+
+                    if (data.fixes && Array.isArray(data.fixes)) {
+                        setFixes(prev => {
+                            const next = { ...prev };
+                            data.fixes.forEach((fix: any) => {
+                                if (fix && fix.id) {
+                                    next[fix.id] = fix;
+                                }
+                            });
+                            return next;
+                        });
+                    }
+                } else {
+                    console.error('Failed to generate fix for batch');
+                }
+            } catch (err) {
+                console.error('Error generating fix:', err);
+            } finally {
+                // Stop spinning for these items
+                setGeneratingFixIds(prev => {
+                    const next = new Set(prev);
+                    batchIds.forEach(id => next.delete(id));
+                    return next;
+                });
+
+                // Wait 4000ms before processing next batch to respect rate limits
+                await new Promise(resolve => setTimeout(resolve, 4000));
+
+                // Remove processed items from queue
+                setFixQueue(prev => prev.slice(batch.length));
+                setProcessingQueue(false);
             }
-        } catch (err) {
-            setFixError('Failed to generate fixes');
-        } finally {
-            setGeneratingFixes(false);
-        }
+        };
+
+        processItem();
+    }, [fixQueue, processingQueue, scanResult?.targetUrl]);
+
+    const generateSingleFix = (violation: any) => {
+        if (generatingFixIds.has(violation.id) || fixQueue.some(v => v.id === violation.id)) return;
+
+        // Add to generating ID immediately so spinner shows
+        setGeneratingFixIds(prev => new Set(prev).add(violation.id));
+        // Add to queue
+        setFixQueue(prev => [...prev, violation]);
     };
 
     // Calculate checklist progress
@@ -541,9 +778,9 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                         )}
                     >
                         <ClipboardCheck className="w-4 h-4" />
-                        Manual Checklist
+                        Audit Checklist
                         <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs font-bold rounded-full">
-                            {checklistProgress}%
+                            {checklistProgress}% Done
                         </span>
                     </button>
                     <button
@@ -564,28 +801,7 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                         )}
                     </button>
 
-                    {scanResult?.reportJson?.en301549 && (
-                        <button
-                            onClick={() => setActiveTab('eu')}
-                            className={cn(
-                                "flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors -mb-px",
-                                activeTab === 'eu'
-                                    ? "border-blue-600 text-blue-600"
-                                    : "border-transparent text-gray-500 hover:text-gray-700"
-                            )}
-                        >
-                            <Globe className="w-4 h-4" />
-                            EU Compliance
-                            <span className={cn(
-                                "px-2 py-0.5 text-xs font-bold rounded-full",
-                                scanResult.reportJson.en301549.summary.complianceStatus === 'Compliant' ? "bg-green-100 text-green-700" :
-                                    scanResult.reportJson.en301549.summary.complianceStatus === 'Non-Compliant' ? "bg-red-100 text-red-700" :
-                                        "bg-amber-100 text-amber-700"
-                            )}>
-                                {scanResult.reportJson.en301549.summary.riskScore}
-                            </span>
-                        </button>
-                    )}
+
                 </div>
 
                 {/* Tab Content */}
@@ -623,21 +839,11 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                                             </p>
                                         </div>
                                         <button
-                                            onClick={generateFixes}
-                                            disabled={generatingFixes}
-                                            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50"
+                                            onClick={() => setActiveTab('fixes')}
+                                            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors"
                                         >
-                                            {generatingFixes ? (
-                                                <>
-                                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                                    Generating...
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <Wand2 className="w-4 h-4" />
-                                                    Generate AI Fixes
-                                                </>
-                                            )}
+                                            <Wand2 className="w-4 h-4" />
+                                            Generate AI Fixes
                                         </button>
                                     </div>
 
@@ -646,6 +852,7 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                                             key={`${violation.id}-${index}`}
                                             violation={violation}
                                             index={index}
+                                            isEuScan={isEnScan}
                                         />
                                     ))}
                                 </div>
@@ -669,13 +876,16 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                                         <Bot className={cn("w-5 h-5", scanResult.targetUrl ? "text-blue-600" : "text-gray-500")} />
                                     </div>
                                     <div>
-                                        <p className={cn("font-medium", scanResult.targetUrl ? "text-blue-900" : "text-gray-700")}>
-                                            {scanResult.targetUrl
-                                                ? (autoTestScore !== null
-                                                    ? `Automated pre-check: ${autoTestScore}% score`
-                                                    : 'Run automated tests to pre-fill results')
-                                                : "Automated tests unavailable for Repo scans"}
-                                        </p>
+                                        <div className="flex items-center gap-2">
+                                            <p className={cn("font-medium", scanResult.targetUrl ? "text-blue-900" : "text-gray-700")}>
+                                                {scanResult.targetUrl
+                                                    ? (autoTestScore !== null
+                                                        ? `Automated Audit Complete:`
+                                                        : 'Run automated audit')
+                                                    : "Automated analysis unavailable for Repo scans"}
+                                            </p>
+                                            {/* Tooltip removed as score is hidden */}
+                                        </div>
                                         <p className={cn("text-sm", scanResult.targetUrl ? "text-blue-600/70" : "text-gray-500")}>
                                             {scanResult.targetUrl
                                                 ? `${completedItems} of ${totalItems} items verified`
@@ -746,205 +956,213 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                                                 </span>
                                             </div>
                                             <div className="divide-y divide-gray-100">
-                                                {category.items.map((item) => {
-                                                    const isChecked = checklistState[category.id]?.items?.[item.id] || false;
-                                                    const autoResult = automatedResults[item.id];
-
-                                                    return (
-                                                        <label
-                                                            key={item.id}
-                                                            className={cn(
-                                                                "flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors",
-                                                                isChecked ? "bg-green-50/50" : "hover:bg-gray-50"
-                                                            )}
-                                                        >
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => toggleItem(category.id, item.id)}
-                                                                className="mt-0.5 flex-shrink-0"
-                                                            >
-                                                                {isChecked ? (
-                                                                    <CheckCircle2 className="w-5 h-5 text-green-600" />
-                                                                ) : (
-                                                                    <Circle className="w-5 h-5 text-gray-300" />
-                                                                )}
-                                                            </button>
-                                                            <div className="flex-1 min-w-0">
-                                                                <div className="flex items-center gap-2 flex-wrap">
-                                                                    <p className={cn(
-                                                                        "font-medium text-sm",
-                                                                        isChecked ? "text-green-700" : "text-gray-900"
-                                                                    )}>
-                                                                        {item.label}
-                                                                    </p>
-                                                                    {autoResult && (
-                                                                        <span className={cn(
-                                                                            "text-xs px-2 py-0.5 rounded-full font-medium",
-                                                                            autoResult.status === 'pass' ? "bg-green-100 text-green-700" :
-                                                                                autoResult.status === 'fail' ? "bg-red-100 text-red-700" :
-                                                                                    autoResult.status === 'partial' ? "bg-amber-100 text-amber-700" :
-                                                                                        "bg-gray-100 text-gray-600"
-                                                                        )}>
-                                                                            {autoResult.status === 'pass' ? 'Auto ✓' :
-                                                                                autoResult.status === 'fail' ? 'Auto ✗' :
-                                                                                    autoResult.status === 'partial' ? 'Review' : 'Manual'}
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                                <p className="text-sm text-gray-500 mt-0.5">{item.description}</p>
-                                                                {autoResult && autoResult.status !== 'pass' && autoResult.details && (
-                                                                    <p className="text-xs text-amber-600 mt-1 italic">{autoResult.details}</p>
-                                                                )}
-                                                            </div>
-                                                        </label>
-                                                    );
-                                                })}
+                                                {category.items.map((item) => (
+                                                    <ChecklistItem
+                                                        key={item.id}
+                                                        item={item}
+                                                        categoryId={category.id}
+                                                        checklistState={checklistState}
+                                                        automatedResults={automatedResults}
+                                                        violations={violations}
+                                                        toggleItem={toggleItem}
+                                                        isEnScan={isEnScan}
+                                                    />
+                                                ))}
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             )}
+
+                            {/* Additional EN 301 549 Checks */}
+                            {(() => {
+                                const euClauses = scanResult?.reportJson?.en301549?.clauses?.filter((c: any) =>
+                                    (c.status === 'INCONCLUSIVE' || c.status === 'MANUAL_CHECK_REQUIRED' || c.status === 'FAIL') &&
+                                    c.id && (c.id.startsWith('5.') || c.id.startsWith('9.') || c.id.startsWith('12.'))
+                                ) || [];
+
+                                return euClauses.length > 0 ? (
+                                    <div className="mt-8 pt-6 border-t border-gray-200">
+                                        <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                                            <Globe className="w-5 h-5 text-blue-600" />
+                                            EN 301 549 Specific Requirements
+                                        </h3>
+                                        <p className="text-sm text-gray-500 mb-4">
+                                            The following clauses require specific manual verification for EU compliance.
+                                        </p>
+
+                                        <div className="space-y-4">
+                                            {euClauses.map((clause: any) => (
+                                                <div key={clause.id} className="border border-slate-200 rounded-xl overflow-hidden bg-white hover:shadow-sm transition-shadow">
+                                                    <div className="p-4 flex items-start justify-between gap-4">
+                                                        <div>
+                                                            <div className="flex items-center gap-2 mb-1">
+                                                                <h4 className="font-semibold text-slate-900">Clause {clause.id}: {clause.title}</h4>
+                                                                <span className={cn(
+                                                                    "text-xs px-2 py-0.5 rounded-full font-bold border",
+                                                                    clause.status === 'FAIL' ? "bg-red-100 text-red-700 border-red-200" :
+                                                                        "bg-amber-100 text-amber-700 border-amber-200"
+                                                                )}>
+                                                                    {clause.status === 'FAIL' ? 'Issue Found' : 'Manual Check Needed'}
+                                                                </span>
+                                                            </div>
+                                                            <p className="text-sm text-slate-600">{clause.description}</p>
+
+                                                            {clause.reasons && clause.reasons.length > 0 && (
+                                                                <div className="mt-2 text-xs text-red-600 font-medium">
+                                                                    {clause.reasons[0]}
+                                                                </div>
+                                                            )}
+
+                                                            {/* Manual Guidance */}
+                                                            {clause.manualCheckGuidance && (
+                                                                <div className="mt-3 p-3 bg-blue-50 rounded-lg text-sm border border-blue-100 text-blue-800">
+                                                                    <div className="flex items-start gap-2">
+                                                                        <div className="mt-0.5 font-bold text-blue-900 shrink-0">How to Test:</div>
+                                                                        <div>{clause.manualCheckGuidance}</div>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : null;
+                            })()}
                         </div>
                     )}
 
                     {/* AI Fixes Tab */}
                     {activeTab === 'fixes' && (
                         <div className="p-6">
-                            {fixes.length === 0 && !generatingFixes ? (
+                            {violations.length === 0 ? (
                                 <div className="text-center py-16">
                                     <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
                                         <Wand2 className="w-8 h-8 text-blue-600" />
                                     </div>
-                                    <h3 className="text-lg font-semibold text-gray-900 mb-2">No Fixes Generated Yet</h3>
+                                    <h3 className="text-lg font-semibold text-gray-900 mb-2">No Violations Found</h3>
                                     <p className="text-gray-500 max-w-md mx-auto mb-4">
-                                        {violations.length > 0
-                                            ? "Generate AI-powered code fixes for the detected violations."
-                                            : "No violations found. Run a scan to detect issues."}
+                                        There are no violations to generate fixes for.
                                     </p>
-                                    {violations.length > 0 && (
-                                        <button
-                                            onClick={generateFixes}
-                                            disabled={generatingFixes}
-                                            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50"
-                                        >
-                                            <Wand2 className="w-4 h-4" />
-                                            Generate AI Fixes
-                                        </button>
-                                    )}
-                                    {fixError && (
-                                        <p className="mt-4 text-red-600 text-sm">{fixError}</p>
-                                    )}
-                                </div>
-                            ) : generatingFixes ? (
-                                <div className="flex flex-col items-center justify-center py-16">
-                                    <Loader2 className="w-12 h-12 animate-spin text-blue-600 mb-4" />
-                                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Generating AI Fixes...</h3>
-                                    <p className="text-gray-500">Analyzing violations and creating code solutions</p>
                                 </div>
                             ) : (
                                 <div className="space-y-4">
                                     <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
-                                        {fixes.length} AI-Generated {fixes.length === 1 ? 'Fix' : 'Fixes'}
+                                        {violations.length} Potential {violations.length === 1 ? 'Fix' : 'Fixes'} Available
                                     </h3>
-                                    {fixes.map((fix: any, index: number) => (
-                                        <div key={index} className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-                                            <div className="flex items-start justify-between gap-4 mb-3">
-                                                <h4 className="font-mono text-sm font-semibold text-gray-900">
-                                                    {fix.id}
-                                                </h4>
-                                                <span className={cn(
-                                                    "px-3 py-1 rounded-full text-xs font-bold border",
-                                                    impactBadgeColors[fix.impact as keyof typeof impactBadgeColors] || impactBadgeColors.minor
-                                                )}>
-                                                    {fix.impact?.charAt(0).toUpperCase() + fix.impact?.slice(1)}
-                                                </span>
-                                            </div>
+                                    {violations.map((violation: any, index: number) => {
+                                        const fix = fixes[violation.id];
+                                        const isGenerating = generatingFixIds.has(violation.id);
+                                        const euClauseId = isEnScan ? getEnClauseForRule(violation.id) : null;
 
-                                            {fix.fix && (
-                                                <>
-                                                    <p className="text-sm text-gray-600 mb-3">{fix.fix.explanation}</p>
+                                        return (
+                                            <div key={index} className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
+                                                <div className="flex items-start justify-between gap-4 mb-3">
                                                     <div>
-                                                        <p className="text-xs text-gray-500 font-medium mb-2 uppercase tracking-wide">Suggested Fix:</p>
-                                                        <code className="block bg-green-50 border border-green-200 rounded-lg p-3 text-xs text-gray-700 overflow-x-auto font-mono whitespace-pre-wrap">
-                                                            {fix.fix.suggestedCode}
-                                                        </code>
+                                                        <h4 className="font-mono text-sm font-semibold text-gray-900">
+                                                            {euClauseId ? (
+                                                                <div className="flex items-center gap-2">
+                                                                    <span>EN {euClauseId}</span>
+                                                                    <span className="text-xs font-normal text-gray-500 px-1.5 py-0.5 bg-gray-100 rounded border border-gray-200">
+                                                                        {violation.id}
+                                                                    </span>
+                                                                </div>
+                                                            ) : (
+                                                                violation.id
+                                                            )}
+                                                        </h4>
+                                                        <p className="text-sm text-gray-600 mt-1">{violation.help}</p>
                                                     </div>
-                                                </>
-                                            )}
-                                        </div>
-                                    ))}
+                                                    <span className={cn(
+                                                        "px-3 py-1 rounded-full text-xs font-bold border",
+                                                        impactBadgeColors[violation.impact as keyof typeof impactBadgeColors] || impactBadgeColors.minor
+                                                    )}>
+                                                        {violation.impact?.charAt(0).toUpperCase() + violation.impact?.slice(1)}
+                                                    </span>
+                                                </div>
+
+                                                {fix ? (
+                                                    <div className="animate-in fade-in slide-in-from-top-2">
+                                                        <div className="p-3 bg-green-50 rounded-lg border border-green-100 mb-3">
+                                                            <div className="flex items-center gap-2 mb-2">
+                                                                <Wand2 className="w-4 h-4 text-green-600" />
+                                                                <span className="text-sm font-semibold text-green-800">AI Suggested Fix</span>
+                                                            </div>
+                                                            <div className="mb-3">
+                                                                <p className="text-sm text-gray-800 font-medium mb-1">
+                                                                    {fix.fix?.generalExplanation?.issueDescription || fix.fix?.explanation}
+                                                                </p>
+                                                                <p className="text-xs text-gray-500">
+                                                                    {fix.fix?.generalExplanation?.whyItMatters}
+                                                                </p>
+                                                            </div>
+
+                                                            {fix.fix?.changes?.map((change: any, i: number) => (
+                                                                <div key={i} className="mb-4 last:mb-0">
+                                                                    {fix.fix.changes.length > 1 && (
+                                                                        <div className="text-xs font-semibold text-gray-500 mb-1 flex items-center gap-2">
+                                                                            <span>Instance {i + 1}</span>
+                                                                            <span className="w-1 h-1 rounded-full bg-gray-300" />
+                                                                            <span className="font-mono text-gray-400">Line {change.instanceIndex + 1}</span>
+                                                                        </div>
+                                                                    )}
+
+                                                                    <div className="relative group">
+                                                                        <code className="block bg-white border border-green-200 rounded-lg p-3 text-xs text-gray-700 overflow-x-auto font-mono whitespace-pre-wrap">
+                                                                            {change.suggestedCode}
+                                                                        </code>
+                                                                    </div>
+                                                                    {change.explanation && (
+                                                                        <p className="text-xs text-green-700 mt-1 italic">
+                                                                            {change.explanation}
+                                                                        </p>
+                                                                    )}
+                                                                </div>
+                                                            ))}
+
+                                                            {/* Fallback for old/flat structure if needed */}
+                                                            {fix.fix?.suggestedCode && !fix.fix?.changes && (
+                                                                <div className="relative group">
+                                                                    <code className="block bg-white border border-green-200 rounded-lg p-3 text-xs text-gray-700 overflow-x-auto font-mono whitespace-pre-wrap">
+                                                                        {fix.fix.suggestedCode}
+                                                                    </code>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <div className="mt-4 flex justify-end">
+                                                        <button
+                                                            onClick={() => generateSingleFix(violation)}
+                                                            disabled={isGenerating || fixQueue.some(v => v.id === violation.id)}
+                                                            className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        >
+                                                            {isGenerating ? (
+                                                                <>
+                                                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                                    {fixQueue.some(v => v.id === violation.id) && fixQueue[0].id !== violation.id
+                                                                        ? 'Queued...'
+                                                                        : 'Generating...'}
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <Wand2 className="w-3.5 h-3.5" />
+                                                                    Generate Fix
+                                                                </>
+                                                            )}
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             )}
                         </div>
                     )}
-                    {/* EU Compliance Tab */}
-                    {activeTab === 'eu' && scanResult?.reportJson?.en301549 && (
-                        <div className="p-6">
-                            {/* Summary Card */}
-                            <div className="flex items-center justify-between p-6 bg-slate-50 border border-slate-200 rounded-xl mb-6">
-                                <div>
-                                    <h3 className="text-lg font-bold text-slate-900 mb-1">EN 301 549 Compliance Report</h3>
-                                    <div className="flex items-center gap-3 mt-2">
-                                        <div className={cn(
-                                            "flex items-center gap-2 px-3 py-1 rounded-full text-sm font-semibold border",
-                                            scanResult.reportJson.en301549.summary.riskScore === 'CRITICAL' ? "bg-red-100 text-red-700 border-red-200" :
-                                                scanResult.reportJson.en301549.summary.riskScore === 'HIGH' ? "bg-orange-100 text-orange-700 border-orange-200" :
-                                                    "bg-green-100 text-green-700 border-green-200"
-                                        )}>
-                                            <AlertTriangle className="w-4 h-4" />
-                                            Risk: {scanResult.reportJson.en301549.summary.riskScore}
-                                        </div>
-                                        <div className={cn(
-                                            "px-3 py-1 rounded-full text-sm font-semibold border bg-white border-slate-200 text-slate-600"
-                                        )}>
-                                            Status: {scanResult.reportJson.en301549.summary.complianceStatus}
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <div className="text-3xl font-bold text-slate-900">{scanResult.reportJson.en301549.summary.score}%</div>
-                                    <div className="text-sm text-slate-500">Compliance Score</div>
-                                </div>
-                            </div>
 
-                            {/* Clauses List */}
-                            <div className="space-y-4">
-                                {scanResult.reportJson.en301549.clauses.map((clause: any) => (
-                                    <div key={clause.id} className="border border-slate-200 rounded-xl overflow-hidden bg-white hover:shadow-sm transition-shadow">
-                                        <div className="p-4 flex items-start justify-between gap-4">
-                                            <div>
-                                                <div className="flex items-center gap-2 mb-1">
-                                                    <h4 className="font-semibold text-slate-900">Clause {clause.id}: {clause.title}</h4>
-                                                    <span className={cn(
-                                                        "text-xs px-2 py-0.5 rounded-full font-bold border",
-                                                        clause.status === 'PASS_VERIFIED' ? "bg-green-100 text-green-700 border-green-200" :
-                                                            clause.status === 'PASS_INHERITED' ? "bg-blue-100 text-blue-700 border-blue-200" :
-                                                                clause.status === 'FAIL' ? "bg-red-100 text-red-700 border-red-200" :
-                                                                    "bg-amber-100 text-amber-700 border-amber-200"
-                                                    )}>
-                                                        {clause.status.replace('_', ' ')}
-                                                    </span>
-                                                </div>
-                                                <p className="text-sm text-slate-600">{clause.description}</p>
-
-                                                {/* Reasons / Details */}
-                                                {clause.reasons && clause.reasons.length > 0 && (
-                                                    <div className="mt-3 p-3 bg-slate-50 rounded-lg text-sm border border-slate-100">
-                                                        {clause.reasons.map((reason: string, i: number) => (
-                                                            <div key={i} className="flex items-start gap-2 text-slate-700 mb-1 last:mb-0">
-                                                                <Circle className="w-1.5 h-1.5 mt-2 fill-slate-400 text-slate-400" />
-                                                                <span>{reason}</span>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
                 </div>
 
                 {/* Footer */}

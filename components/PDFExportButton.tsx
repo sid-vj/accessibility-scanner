@@ -13,6 +13,11 @@ interface PDFExportButtonProps {
 export function PDFExportButton({ scanResult }: PDFExportButtonProps) {
     const [isGenerating, setIsGenerating] = useState(false);
     const [showMenu, setShowMenu] = useState(false);
+
+    // AI Report State
+    const [aiProgress, setAiProgress] = useState({ current: 0, total: 0 });
+    const [showProgressModal, setShowProgressModal] = useState(false);
+
     const menuRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -145,51 +150,219 @@ export function PDFExportButton({ scanResult }: PDFExportButtonProps) {
         }
     };
 
-    return (
-        <div className="relative inline-block text-left" ref={menuRef}>
-            <button
-                onClick={() => setShowMenu(!showMenu)}
-                disabled={isGenerating}
-                className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-200 transition-all hover:bg-gray-50 active:scale-95 disabled:opacity-50"
-            >
-                {isGenerating ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                    <Download className="w-4 h-4 text-blue-600" />
-                )}
-                Export Report
-                <ChevronDown className="w-4 h-4 text-gray-400" />
-            </button>
+    const generateAIReport = async () => {
+        setShowMenu(false);
+        setShowProgressModal(true);
 
-            {showMenu && (
-                <div className="absolute right-0 z-10 mt-2 w-56 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none animate-in fade-in zoom-in-95 duration-100">
-                    <div className="py-1">
-                        <button
-                            onClick={generateStandardPDF}
-                            className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                        >
-                            <FileText className="mr-2 h-4 w-4 text-blue-600" />
-                            Standard PDF Report
-                        </button>
-                        <div className="border-t border-gray-100 my-1"></div>
-                        <button
-                            onClick={() => generateVPAT('EU')}
-                            className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                        >
-                            <span className="mr-2 text-xs font-bold text-gray-500 border border-gray-300 rounded px-1">EU</span>
-                            Generate EU VPAT
-                        </button>
-                        <button
-                            onClick={() => generateVPAT('US')}
-                            className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                        >
-                            <span className="mr-2 text-xs font-bold text-gray-500 border border-gray-300 rounded px-1">US</span>
-                            Generate US VPAT (508)
-                        </button>
+        try {
+            // Import dynamically
+            const { generateAIReportPDF } = await import("@/lib/ai-report-generator");
+
+            // 1. Group Violations by Rule ID (to avoid regenerating fixes and enable caching)
+            const groupedViolations: Record<string, {
+                id: string,
+                impact: string,
+                help: string,
+                affectedUrls: string[],
+                nodes: any[]
+            }> = {};
+
+            const pages = scanResult.reportJson?.pages || [];
+
+            // Helper to process a violation list with a source URL
+            const processList = (list: any[], pageUrl: string) => {
+                list.forEach((v: any) => {
+                    if (!groupedViolations[v.id]) {
+                        groupedViolations[v.id] = {
+                            id: v.id,
+                            impact: v.impact,
+                            help: v.help,
+                            affectedUrls: [],
+                            nodes: []
+                        };
+                    }
+                    groupedViolations[v.id].affectedUrls.push(pageUrl);
+                    if (v.nodes) {
+                        groupedViolations[v.id].nodes.push(...v.nodes);
+                    }
+                });
+            };
+
+            // Process Pages or Root Violations
+            if (!pages.length && scanResult.reportJson?.violations) {
+                processList(scanResult.reportJson.violations, scanResult.repoName || "Root");
+            } else {
+                pages.forEach((page: any) => {
+                    processList(page.violations, page.url || "Unknown");
+                });
+            }
+
+            const groupsToProcess = Object.values(groupedViolations);
+            setAiProgress({ current: 0, total: groupsToProcess.length });
+
+            const processedGroups: any[] = [];
+
+            // 2. Fetch Fixes per Group (One request per Rule ID)
+            for (let i = 0; i < groupsToProcess.length; i++) {
+                setAiProgress({ current: i + 1, total: groupsToProcess.length });
+
+                const group = groupsToProcess[i];
+                let apiSuccess = false;
+
+                // Limit nodes sent to AI to avoid massive payloads (top 15 unique instances)
+                const uniqueNodes = Array.from(new Map(group.nodes.map(n => [n.html, n])).values()).slice(0, 15);
+
+                // Construct a representative violation object for the API
+                const violationPayload = {
+                    id: group.id,
+                    impact: group.impact,
+                    help: group.help,
+                    nodes: uniqueNodes
+                };
+
+                try {
+                    const res = await fetch('/api/generate-fix', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            violations: [violationPayload],
+                            pageUrl: group.affectedUrls[0]
+                        })
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.fixes && data.fixes.length > 0) {
+                            processedGroups.push({
+                                ...group,
+                                fix: data.fixes[0].fix
+                            });
+                            apiSuccess = true;
+                        }
+                    } else {
+                        console.warn(`Failed to generate fix for group ${group.id}`);
+                    }
+                } catch (e) {
+                    console.error("Error fetching fix", e);
+                }
+
+                if (!apiSuccess) {
+                    processedGroups.push(group);
+                }
+
+                // Slight delay to be safe
+                await new Promise(r => setTimeout(r, 600));
+            }
+
+            // 3. Generate PDF
+            if (processedGroups.length === 0 && groupsToProcess.length > 0) {
+                alert("No AI fixes could be generated. Please check your connection or quota.");
+            } else {
+                await generateAIReportPDF(scanResult, processedGroups);
+            }
+
+        } catch (error) {
+            console.error("AI Report Generation failed", error);
+            alert("Failed to generate AI report. Please try again.");
+        } finally {
+            setShowProgressModal(false);
+        }
+    };
+
+    return (
+        <>
+            <div className="relative inline-block text-left" ref={menuRef}>
+                <button
+                    onClick={() => setShowMenu(!showMenu)}
+                    disabled={isGenerating || showProgressModal}
+                    className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-200 transition-all hover:bg-gray-50 active:scale-95 disabled:opacity-50"
+                >
+                    {isGenerating || showProgressModal ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                        <Download className="w-4 h-4 text-blue-600" />
+                    )}
+                    Export Report
+                    <ChevronDown className="w-4 h-4 text-gray-400" />
+                </button>
+
+                {showMenu && (
+                    <div className="absolute right-0 z-10 mt-2 w-56 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none animate-in fade-in zoom-in-95 duration-100">
+                        <div className="py-1">
+                            <button
+                                onClick={generateStandardPDF}
+                                className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                            >
+                                <FileText className="mr-2 h-4 w-4 text-blue-600" />
+                                Standard PDF Report
+                            </button>
+
+                            <button
+                                onClick={generateAIReport}
+                                className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 border-t border-gray-100"
+                            >
+                                <span className="mr-2 flex h-4 w-4 items-center justify-center rounded-full bg-purple-100 text-[10px] font-bold text-purple-600">AI</span>
+                                AI Remediation Report
+                            </button>
+
+                            <div className="border-t border-gray-100 my-1"></div>
+                            <button
+                                onClick={() => generateVPAT('EU')}
+                                className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                            >
+                                <span className="mr-2 text-xs font-bold text-gray-500 border border-gray-300 rounded px-1">EU</span>
+                                Generate EU VPAT
+                            </button>
+                            <button
+                                onClick={() => generateVPAT('US')}
+                                className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                            >
+                                <span className="mr-2 text-xs font-bold text-gray-500 border border-gray-300 rounded px-1">US</span>
+                                Generate US VPAT (508)
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Progress Modal */}
+            {showProgressModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in">
+                    <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+                        <div className="flex flex-col items-center space-y-4">
+                            <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-blue-50">
+                                <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+                            </div>
+                            <div className="text-center">
+                                <h3 className="text-lg font-semibold text-gray-900">Generating AI Report</h3>
+                                <p className="text-sm text-gray-500 mt-1">
+                                    Analyzing compliance violations and generating fixes...
+                                </p>
+                            </div>
+
+                            <div className="w-full space-y-2">
+                                <div className="flex justify-between text-xs text-gray-600">
+                                    <span>Progress</span>
+                                    <span>{Math.round((aiProgress.current / aiProgress.total) * 100)}%</span>
+                                </div>
+                                <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
+                                    <div
+                                        className="h-full bg-blue-600 transition-all duration-500"
+                                        style={{ width: `${(aiProgress.current / aiProgress.total) * 100}%` }}
+                                    />
+                                </div>
+                                <p className="text-center text-xs text-gray-400">
+                                    Processing issue {aiProgress.current} of {aiProgress.total}
+                                </p>
+                            </div>
+
+                            <p className="text-xs text-amber-600 bg-amber-50 px-3 py-2 rounded border border-amber-100 mt-2">
+                                ⚠️ This process depends on AI generation speed. Please do not close this window.
+                            </p>
+                        </div>
                     </div>
                 </div>
             )}
-        </div>
+        </>
     );
 }
-

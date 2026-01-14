@@ -30,7 +30,7 @@ export default function Page() {
                             htmlFor="terms"
                             className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-slate-700 pt-1"
                         >
-                            I accept the <Link href="/terms-us" target="_blank" className="text-blue-600 hover:underline">Terms of Service</Link>
+                            I accept the <Link href="/terms" target="_blank" className="text-blue-600 hover:underline">Terms of Service</Link>
                         </label>
                     </div>
 

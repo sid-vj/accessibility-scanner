@@ -24,9 +24,10 @@ interface ScanResult {
 
 interface ScanHistoryTableProps {
     scans: ScanResult[];
+    onCancel: (scanId: string) => void;
 }
 
-export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
+export function ScanHistoryTable({ scans, onCancel }: ScanHistoryTableProps) {
     const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
     const [selectedViolations, setSelectedViolations] = useState<any[]>([]);
@@ -140,6 +141,17 @@ export function ScanHistoryTable({ scans }: ScanHistoryTableProps) {
                                                 )}>
                                                     {scan.status}
                                                 </span>
+                                                {scan.status === 'Queued' && (
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            onCancel(scan.id);
+                                                        }}
+                                                        className="text-xs text-red-600 hover:text-red-700 hover:bg-red-50 px-2 py-1 rounded-md border border-transparent hover:border-red-200 transition-colors"
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                )}
                                                 {scan.manualChecklist?.completedAt && (
                                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-full text-xs font-medium border border-emerald-200">
                                                         <ClipboardCheck className="w-3 h-3" />

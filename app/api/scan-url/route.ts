@@ -67,6 +67,7 @@ export async function POST(req: Request) {
                 userId,
                 targetUrl: url,
                 projectId: projectId || undefined,
+                standards: validation.data.standards || undefined,
                 scanType: 'URL',
                 status: 'Queued',
                 customId,

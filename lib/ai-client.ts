@@ -47,16 +47,25 @@ export async function generateWithRetry(model: any, prompt: string, schema?: any
 
         return result;
     } catch (error: any) {
-        if (retries > 0 && (error.status === 503 || error.message?.includes('503') || error.message?.includes('overloaded'))) {
-            console.warn(`[GEMINI_RETRY] 503 received. Retrying in ${delay}ms... (${retries} retries left)`);
-            await sleep(delay);
-            return generateWithRetry(model, prompt, schema, retries - 1, delay * 2, useCache);
+        if (retries > 0 && (error.status === 503 || error.status === 429 || error.message?.includes('503') || error.message?.includes('429') || error.message?.includes('overloaded'))) {
+            const isRateLimit = error.status === 429 || error.message?.includes('429');
+            // If rate limit, wait significantly longer (Aggressive backoff for Free Tier)
+            // Error logs suggest waits of ~60s. We step up: 10s, 20s, 40s, 60s
+            const backoff = [10000, 20000, 40000, 60000];
+            const index = Math.min(3, 4 - retries); // 0, 1, 2, 3
+            const rateLimitDelay = backoff[index];
+
+            const waitTime = isRateLimit ? Math.max(delay, rateLimitDelay) : delay;
+
+            console.warn(`[GEMINI_RETRY] ${isRateLimit ? '429 Rate Limit' : '503 Service Error'}. Retrying in ${waitTime}ms... (${retries} retries left)`);
+            await sleep(waitTime);
+            return generateWithRetry(model, prompt, schema, retries - 1, waitTime, useCache);
         }
         throw error;
     }
 }
 
-export function getGeminiModel(modelName: string = 'gemini-1.5-flash') {
-    // Defaulting to 1.5-flash if not specified, but supporting 2.5-flash-lite as requested
+export function getGeminiModel(modelName: string = 'gemini-2.5-flash-lite') {
+    // Defaulting to 2.5-flash-lite as requested by user
     return genAI.getGenerativeModel({ model: modelName });
 }

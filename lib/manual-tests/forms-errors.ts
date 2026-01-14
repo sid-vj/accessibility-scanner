@@ -19,15 +19,44 @@ export async function runFormTests(page: Page): Promise<TestResult[]> {
     const inputs = await page.$$('input:not([type="hidden"]), select, textarea');
 
     if (inputs.length === 0) {
-        return [{
-            id: 'noVisualForms',
-            name: 'Forms checks bypassed',
-            category: 'forms',
-            status: 'pass',
-            automationAccuracy: 100,
-            details: 'No interactive form inputs detected on this page.',
-            humanVerificationNeeded: false
-        }];
+        return [
+            {
+                id: 'formInstructions',
+                name: 'Instructions are provided before form inputs',
+                category: 'forms',
+                status: 'pass',
+                automationAccuracy: 100,
+                details: 'No forms detected - N/A',
+                humanVerificationNeeded: false
+            },
+            {
+                id: 'requiredFields',
+                name: 'Required fields are clearly indicated',
+                category: 'forms',
+                status: 'pass',
+                automationAccuracy: 100,
+                details: 'No forms detected - N/A',
+                humanVerificationNeeded: false
+            },
+            {
+                id: 'errorAssociation',
+                name: 'Error messages are associated with fields',
+                category: 'forms',
+                status: 'pass',
+                automationAccuracy: 100,
+                details: 'No forms detected - N/A',
+                humanVerificationNeeded: false
+            },
+            {
+                id: 'reviewData',
+                name: 'Users can review data before final submission',
+                category: 'forms',
+                status: 'pass',
+                automationAccuracy: 100,
+                details: 'No forms detected - N/A',
+                humanVerificationNeeded: false
+            }
+        ];
     }
 
     return [
@@ -40,22 +69,40 @@ export async function runFormTests(page: Page): Promise<TestResult[]> {
 
 async function testInstructions(page: Page): Promise<TestResult> {
     // Check for description text or legends near forms
-    // Heuristic: Are there <p> tags before <input> tags in the same container?
+    const formsWithLegends = await page.$$('fieldset legend');
+
+    // Check for aria-describedby on inputs
+    const inputsWithDescriptions = await page.$$('input[aria-describedby], select[aria-describedby], textarea[aria-describedby]');
+
+    // If we have strong signals of instructions, we can pass
+    if (formsWithLegends.length > 0 || inputsWithDescriptions.length > 0) {
+        return {
+            id: 'formInstructions',
+            name: 'Instructions are provided before form inputs',
+            category: 'forms',
+            status: 'pass',
+            automationAccuracy: 80,
+            details: 'Detected fieldset legends or described-by usage.',
+            humanVerificationNeeded: false
+        };
+    }
+
+    // Otherwise, mark as partial / verify manual
     return {
         id: 'formInstructions',
         name: 'Instructions are provided before form inputs',
         category: 'forms',
         status: 'partial',
-        automationAccuracy: 60,
-        details: 'Check that complex forms have clear instructions at the top.',
+        automationAccuracy: 50,
+        details: 'Forms detected, but no programmatic instructions found. Please verify visually.',
         humanVerificationNeeded: true
     };
 }
 
 async function testRequiredFields(page: Page): Promise<TestResult> {
     const requiredInputs = await page.$$('[required], [aria-required="true"]');
+
     if (requiredInputs.length === 0) {
-        // If there are inputs but none marked required, might be okay, but verify
         return {
             id: 'requiredFields',
             name: 'Required fields are clearly indicated',
@@ -63,7 +110,7 @@ async function testRequiredFields(page: Page): Promise<TestResult> {
             status: 'pass',
             automationAccuracy: 80,
             details: 'No required fields detected programmatically.',
-            humanVerificationNeeded: true
+            humanVerificationNeeded: false
         };
     }
 
@@ -72,8 +119,12 @@ async function testRequiredFields(page: Page): Promise<TestResult> {
     for (const input of requiredInputs) {
         const id = await input.getAttribute('id');
         if (id) {
-            const label = await page.$eval(`label[for="${id}"]`, l => l.textContent).catch(() => '');
+            const label = await page.$eval(`label[for="${id}"]`, l => l.textContent || '').catch(() => '');
+            // Check for asterisk, "required", or "optional" (if all others are required)
+            // This is a loose heuristic
             if (label && !label.includes('*') && !label.toLowerCase().includes('required')) {
+                // Check if there's a global "all fields required" message? Hard to know.
+                // We'll be strict: if explicit required attr is present, visual indicator should be too.
                 flagged++;
             }
         }
@@ -84,9 +135,9 @@ async function testRequiredFields(page: Page): Promise<TestResult> {
             id: 'requiredFields',
             name: 'Required fields are clearly indicated',
             category: 'forms',
-            status: 'partial',
+            status: 'partial', // Keep partial if potential issues found
             automationAccuracy: 80,
-            details: `${flagged} required fields may lack visual indicators suitable for all users.`,
+            details: `${flagged} required fields may lack visual indicators (*).`,
             humanVerificationNeeded: true
         };
     }
@@ -97,33 +148,53 @@ async function testRequiredFields(page: Page): Promise<TestResult> {
         category: 'forms',
         status: 'pass',
         automationAccuracy: 80,
-        details: 'Required fields appear to have visual indicators.',
+        details: 'Required fields have visual indicators.',
         humanVerificationNeeded: false
     };
 }
 
 async function testErrorAssociation(page: Page): Promise<TestResult> {
-    // Ideally we'd trigger an error first. Since we can't easily, we just check for potential structure.
+    // Check for error identification mechanisms
+    const errorMechanisms = await page.evaluate(() => {
+        const describedBy = document.querySelectorAll('[aria-describedby]').length > 0;
+        const errorMessage = document.querySelectorAll('[aria-errormessage]').length > 0;
+        const invalid = document.querySelectorAll('[aria-invalid="true"]').length > 0;
+        const alertRoles = document.querySelectorAll('[role="alert"]').length > 0;
+
+        return describedBy || errorMessage || (invalid && alertRoles);
+    });
+
+    if (errorMechanisms) {
+        return {
+            id: 'errorAssociation',
+            name: 'Error messages are associated with fields',
+            category: 'forms',
+            status: 'pass',
+            automationAccuracy: 70,
+            details: 'Detected mechanisms for error association (aria-describedby/errormessage).',
+            humanVerificationNeeded: false
+        };
+    }
+
     return {
         id: 'errorAssociation',
         name: 'Error messages are associated with fields',
         category: 'forms',
         status: 'partial',
         automationAccuracy: 50,
-        details: 'Verify that when errors occur, they are linked via aria-describedby or aria-errormessage.',
+        details: 'Could not detect explicit error association. Verify error states manually.',
         humanVerificationNeeded: true
     };
 }
 
 async function testReviewBeforeSubmit(page: Page): Promise<TestResult> {
-    // Hard to automate
     return {
         id: 'reviewData',
         name: 'Users can review data before final submission',
         category: 'forms',
         status: 'partial',
         automationAccuracy: 20,
-        details: 'For financial/legal transactions, ensure a review step exists.',
+        details: 'Critical: Verify that users can review or reverse financial/legal data submissions.',
         humanVerificationNeeded: true
     };
 }

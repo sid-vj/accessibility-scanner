@@ -98,6 +98,16 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                     const data = await res.json();
                     if (data.status === 'Completed' || data.status === 'Failed') {
                         setActiveScanId(null);
+
+                        // Update local scans immediately
+                        setLocalScans(prev => {
+                            const exists = prev.find(s => s.id === activeScanId);
+                            if (exists) {
+                                return prev.map(s => s.id === activeScanId ? data : s);
+                            }
+                            return [data, ...prev];
+                        });
+
                         if (data.status === 'Completed') {
                             setMessage('✓ Scan completed successfully!');
                             setCompletedScanResult(data);
@@ -139,6 +149,20 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 setMessage('✓ Repo Scan queued successfully!');
                 setActiveScanId(data.scanId);
                 setActiveScanUrl(`https://github.com/${selectedRepoName}`);
+
+                // Add queued scan to local state
+                const newScan = {
+                    id: data.scanId,
+                    repoName: selectedRepoName,
+                    projectId: data.projectId, // Use returned projectId as it might be new
+                    status: 'Queued',
+                    createdAt: new Date(),
+                    score: null,
+                    failedComponents: [],
+                    reportJson: null,
+                    scanType: 'REPO'
+                };
+                setLocalScans(prev => [newScan, ...prev]);
             } else {
                 setMessage('✗ Failed to queue Repo scan.');
             }
@@ -175,6 +199,21 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 setMessage('✓ URL Scan queued successfully!');
                 setActiveScanId(data.scanId);
                 setActiveScanUrl(url);
+
+                // Add queued scan to local state
+                const newScan = {
+                    id: data.scanId,
+                    targetUrl: url,
+                    projectId: selectedProjectId,
+                    status: 'Queued',
+                    createdAt: new Date(),
+                    score: null,
+                    failedComponents: [],
+                    reportJson: null,
+                    scanType: 'URL'
+                };
+                setLocalScans(prev => [newScan, ...prev]);
+
                 setUrl('');
             } else {
                 setMessage('✗ Failed to queue URL scan.');
@@ -183,6 +222,26 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
             setMessage('✗ Error starting URL scan.');
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    const handleCancelScan = async (scanId: string) => {
+        try {
+            const res = await fetch(`/api/scan-cancel/${scanId}`, {
+                method: 'POST',
+            });
+
+            if (res.ok) {
+                setMessage('✓ Scan cancelled successfully.');
+                // Update local status immediately
+                setLocalScans(prev => prev.map(s =>
+                    s.id === scanId ? { ...s, status: 'Cancelled' } : s
+                ));
+            } else {
+                setMessage('✗ Failed to cancel scan.');
+            }
+        } catch (error) {
+            setMessage('✗ Error cancelling scan.');
         }
     };
 
@@ -429,7 +488,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                                 View All History →
                             </a>
                         </div>
-                        <ScanHistoryTable scans={projectScans.slice(0, 5)} />
+                        <ScanHistoryTable scans={projectScans.slice(0, 5)} onCancel={handleCancelScan} />
                     </>
                 )}
             </main>
@@ -444,10 +503,6 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 isOpen={isResultModalOpen}
                 onClose={() => {
                     setIsResultModalOpen(false);
-                    // Add the completed scan to local state instead of full refresh
-                    if (completedScanResult) {
-                        setLocalScans(prev => [completedScanResult, ...prev.filter(s => s.id !== completedScanResult.id)]);
-                    }
                 }}
                 scanResult={completedScanResult}
             />

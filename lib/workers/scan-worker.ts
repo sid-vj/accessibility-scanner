@@ -152,6 +152,17 @@ export async function runWebComplianceScan(scanId: string): Promise<void> {
                 }
             }
 
+            // Re-fetch scan to check for cancellation
+            const currentScanStatus = await prisma.scanResult.findUnique({
+                where: { id: scanId },
+                select: { status: true }
+            });
+
+            if (currentScanStatus?.status === 'Cancelled') {
+                console.log(`[SCAN_WORKER] Scan ${scanId} was cancelled by user. Aborting save.`);
+                return;
+            }
+
             // Update database
             await prisma.scanResult.update({
                 where: { id: scanId },

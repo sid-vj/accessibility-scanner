@@ -110,8 +110,8 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.1.2.1",
         title: "Audio-only and Video-only (Prerecorded)",
         description: "For prerecorded audio-only and video-only media, the following are true, except when the audio or video is a media alternative for text and is clearly labeled as such.",
-        type: "manual",
-        wcagMapping: ["audio-caption", "video-caption"],
+        type: "logic", // Smart Assist
+        wcagMapping: ["heuristic-media-present"],
         webApplicable: true,
         riskLevel: "medium",
         classification: "WCAG-Inherited",
@@ -123,8 +123,8 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.1.2.2",
         title: "Captions (Prerecorded)",
         description: "Captions are provided for all prerecorded audio content in synchronized media, except when the media is a media alternative for text and is clearly labeled as such.",
-        type: "manual",
-        wcagMapping: ["video-caption"],
+        type: "logic", // Smart Assist
+        wcagMapping: ["heuristic-media-present"],
         webApplicable: true,
         riskLevel: "high",
         classification: "WCAG-Inherited",
@@ -136,8 +136,8 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.1.2.3",
         title: "Audio Description or Media Alternative (Prerecorded)",
         description: "An alternative for time-based media or audio description of the prerecorded video content is provided for synchronized media.",
-        type: "manual",
-        wcagMapping: ["video-description"],
+        type: "logic", // Smart Assist
+        wcagMapping: ["heuristic-media-present"],
         webApplicable: true,
         riskLevel: "medium",
         classification: "WCAG-Inherited",
@@ -149,7 +149,8 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.1.2.4",
         title: "Captions (Live)",
         description: "Captions are provided for all live audio content in synchronized media.",
-        type: "manual",
+        type: "logic", // Smart Assist
+        wcagMapping: ["heuristic-media-present"],
         webApplicable: true,
         riskLevel: "medium",
         classification: "WCAG-Inherited",
@@ -161,7 +162,8 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.1.2.5",
         title: "Audio Description (Prerecorded)",
         description: "Audio description is provided for all prerecorded video content in synchronized media.",
-        type: "manual",
+        type: "logic", // Smart Assist
+        wcagMapping: ["heuristic-media-present"],
         webApplicable: true,
         riskLevel: "medium",
         classification: "WCAG-Inherited",
@@ -233,12 +235,11 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.1.4.1",
         title: "Use of Color",
         description: "Color is not used as the only visual means of conveying information, indicating an action, prompting a response, or distinguishing a visual element.",
-        type: "manual", // 'color-contrast' is different. Use of color is manual.
-        wcagMapping: ["link-in-text-block"], // partial automation
+        type: "automated",
+        wcagMapping: ["link-in-text-block"],
         webApplicable: true,
         riskLevel: "high",
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Verify links and charts don't rely on color alone."
+        classification: "WCAG-Inherited"
     },
 
     // 9.1.4.2 Audio Control (WCAG 1.4.2)
@@ -300,8 +301,6 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         riskLevel: "high",
         classification: "WCAG-Inherited"
     },
-
-    // ... (skipping unchanged) ...
 
     // 9.1.4.11 Non-text Contrast (WCAG 1.4.11 - WCAG 2.1)
     {
@@ -366,8 +365,6 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         classification: "WCAG-Inherited"
     },
 
-    // ... (skipping unchanged) ...
-
     // 9.2.1.4 Character Key Shortcuts (WCAG 2.1.4 - WCAG 2.1)
     {
         id: "9.2.1.4",
@@ -410,11 +407,11 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.2.3.1",
         title: "Three Flashes or Below Threshold",
         description: "Web pages do not contain anything that flashes more than three times in any one second period, or the flash is below the general flash and red flash thresholds.",
-        type: "manual", // automated tools exist but limited
+        type: "automated",
+        wcagMapping: ["blink", "marquee"],
         webApplicable: true,
         riskLevel: "critical", // Seizures
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Identify any flashing content and verify frequency."
+        classification: "WCAG-Inherited"
     },
 
     // 9.2.4.1 Bypass Blocks (WCAG 2.4.1)
@@ -446,11 +443,11 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.2.4.3",
         title: "Focus Order",
         description: "If a Web page can be navigated sequentially and the navigation sequences affect meaning or operation, focusable components receive focus in an order that preserves meaning and operability.",
-        type: "manual", // hard to automate meaning
+        type: "automated", // Heuristic Upgrade
+        wcagMapping: ["heuristic-focus-order", "tabindex-positive"],
         webApplicable: true,
         riskLevel: "high",
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Tab through the page and check if the order makes logical sense."
+        classification: "WCAG-Inherited"
     },
 
     // 9.2.4.4 Link Purpose (In Context) (WCAG 2.4.4)
@@ -470,11 +467,11 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "9.2.4.5",
         title: "Multiple Ways",
         description: "More than one way is available to locate a Web page within a set of Web pages except where the Web Page is the result of, or a step in, a process.",
-        type: "manual",
+        type: "automated", // Heuristic Upgrade
+        wcagMapping: ["heuristic-multiple-ways"],
         webApplicable: true,
         riskLevel: "low",
-        classification: "WCAG-Inherited",
-        requiredManualCheck: "Check for sitemap, search, or nav menus."
+        classification: "WCAG-Inherited"
     },
 
     // 9.2.4.6 Headings and Labels (WCAG 2.4.6)
@@ -714,31 +711,31 @@ export const EN_301_549_CLAUSES: EnClause[] = [
         id: "12.1.1",
         title: "Accessibility and Compatibility Features",
         description: "Product documentation shall list and explain how to use the accessibility and compatibility features of the ICT.",
-        type: "manual",
+        type: "automated", // Heuristic Upgrade
+        wcagMapping: ["heuristic-accessibility-statement"],
         webApplicable: true,
         riskLevel: "medium",
-        classification: "Manual-Only",
-        requiredManualCheck: "Verify standard accessibility documentation (e.g., Accessibility Statement) is present and accurate."
+        classification: "Manual-Only"
     },
     {
         id: "12.1.2",
         title: "Accessible Documentation",
         description: "Product documentation provided in electronic format shall be accessible.",
-        type: "manual",
+        type: "automated", // Heuristic Upgrade
+        wcagMapping: ["heuristic-accessible-docs"],
         webApplicable: true,
         riskLevel: "medium",
-        classification: "Manual-Only",
-        requiredManualCheck: "Verify that help pages and documentation meet accessibility standards (WCAG)."
+        classification: "Manual-Only"
     },
     {
         id: "12.2.3",
         title: "Effective Communication",
         description: "Support services shall accommodate the communication needs of individuals with disabilities either directly or through a referral point.",
-        type: "manual",
+        type: "automated", // Heuristic Upgrade
+        wcagMapping: ["heuristic-contact-methods"],
         webApplicable: true,
         riskLevel: "medium",
-        classification: "Process-Based",
-        requiredManualCheck: "Verify contact methods include accessible options (email, chat) and not just phone."
+        classification: "Process-Based"
     }
 ];
 

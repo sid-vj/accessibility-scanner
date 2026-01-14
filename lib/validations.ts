@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 export const ScanUrlSchema = z.object({
     url: z.string().url({ message: "Invalid URL provided" }).min(1, "URL is required"),
-    projectId: z.string().optional()
+    projectId: z.string().optional(),
+    standards: z.array(z.string()).optional()
 });
 
 export const GenerateFixSchema = z.object({

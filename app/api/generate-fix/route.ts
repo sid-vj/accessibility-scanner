@@ -28,7 +28,6 @@ export async function POST(req: Request) {
 
         // Calculate total requested instances (each instance is a fix credit)
         const totalRequestedFixes = violations.reduce((acc: number, v: any) => {
-            // Cap at 10 instances per violation as per our processing logic
             const instanceCount = v.nodes ? Math.min(v.nodes.length, 10) : 0;
             return acc + instanceCount;
         }, 0);
@@ -47,211 +46,266 @@ export async function POST(req: Request) {
             }
         }
 
-        // Use requested model
+        // Use requested model (2.5-flash-lite)
         const model = getGeminiModel('gemini-2.5-flash-lite');
-
-        const CHUNK_SIZE = 3;
         const fixes: any[] = [];
         let successfulFixesCount = 0;
 
-        // Define Schema for Fixes
-        const fixSchema = {
-            type: "OBJECT" as any,
-            properties: {
-                changes: {
-                    type: "ARRAY" as any,
-                    items: {
-                        type: "OBJECT" as any,
-                        properties: {
-                            instanceIndex: { type: "INTEGER" as any },
-                            explanation: { type: "STRING" as any },
-                            originalCode: { type: "STRING" as any },
-                            suggestedCode: { type: "STRING" as any }
-                        }
-                    }
-                },
-                generalExplanation: {
-                    type: "OBJECT" as any,
-                    properties: {
-                        issueDescription: { type: "STRING" as any, description: "Simple explanation of the technical issue" },
-                        disabilityImpact: { type: "STRING" as any, description: "Specific explanation of how it affects disabled users" },
-                        whyItMatters: { type: "STRING" as any, description: "Business and UX importance" },
-                        affectedGroups: {
-                            type: "ARRAY" as any,
-                            items: { type: "STRING" as any },
-                            description: "List of affected user groups: 'Visual', 'Auditory', 'Motor', 'Cognitive'"
-                        }
-                    }
-                }
-            }
-        };
+        // Separate violations
+        const imageViolations = violations.filter((v: any) => ['image-alt', 'input-image-alt'].includes(v.id));
+        const textViolations = violations.filter((v: any) => !['image-alt', 'input-image-alt'].includes(v.id));
 
-        for (let i = 0; i < violations.length; i += CHUNK_SIZE) {
+        // --- 1. Batch Process Text Violations ---
+        if (textViolations.length > 0) {
+            // Strict small batches to avoid Rate Limits (Token Usage)
+            const BATCH_SIZE = 2;
 
-            const chunk = violations.slice(i, i + CHUNK_SIZE);
-            const chunkPromises = chunk.map(async (violation: any) => {
-                const instanceCount = violation.nodes ? Math.min(violation.nodes.length, 10) : 0;
+            for (let i = 0; i < textViolations.length; i += BATCH_SIZE) {
+                const batch = textViolations.slice(i, i + BATCH_SIZE);
 
                 try {
-                    // Logic for Image Alt Text using Vision
-                    const isImageViolation = ['image-alt', 'input-image-alt'].includes(violation.id);
-                    let prompt: any = '';
-                    let multimodalContents: any[] = [];
-                    let hasImage = false;
-
-                    // Helper to fetch image
-                    const fetchImageAsBase64 = async (src: string, baseUrl?: string): Promise<string | null> => {
-                        try {
-                            if (!src) return null;
-                            let fullUrl = src;
-                            if (!src.startsWith('http') && baseUrl) {
-                                try {
-                                    fullUrl = new URL(src, baseUrl).toString();
-                                } catch (e) { return null; }
-                            } else if (!src.startsWith('http')) {
-                                return null;
-                            }
-
-                            const response = await fetch(fullUrl, { signal: AbortSignal.timeout(3000) }); // 3s timeout
-                            if (!response.ok) return null;
-                            const buffer = await response.arrayBuffer();
-                            return Buffer.from(buffer).toString('base64');
-                        } catch (e) {
-                            return null;
-                        }
-                    };
-
-                    if (isImageViolation && body.pageUrl && violation.nodes?.[0]) {
-                        // Extract src from the first instance HTML (simple regex)
-                        const srcMatch = violation.nodes[0].html.match(/src=["']([^"']+)["']/);
-                        if (srcMatch && srcMatch[1]) {
-                            const base64Image = await fetchImageAsBase64(srcMatch[1], body.pageUrl);
-                            if (base64Image) {
-                                hasImage = true;
-                                multimodalContents = [
-                                    {
-                                        role: 'user',
-                                        parts: [
-                                            {
-                                                inlineData: {
-                                                    mimeType: "image/jpeg", // Assuming jpeg/png generic handling by Gemini
-                                                    data: base64Image
-                                                }
-                                            },
-                                            {
-                                                text: `You are an Accessibility Expert. Evaluate this image and the following code snippet.
-                                        
-Violation: ${violation.id} (Missing Alt Text)
-                                        
-The image provided is the actual image from the website.
-Generate a concise, descriptive 'alt' text for this image. 
-- If the image is decorative or spacer, suggest 'alt=""'.
-- If it contains text, includes the text.
-- If it's a chart, describe the trend.
-
-Failing HTML Instance:
-${violation.nodes[0].html}
-
-Provide the fix in strict JSON format as requested.`
-                                            }
-                                        ]
-                                    }
-                                ];
-                            }
-                        }
+                    // Add significant delay between batches (except first)
+                    if (i > 0) {
+                        console.log(`[BATCH_DELAY] Waiting 10s before next batch...`);
+                        await sleep(10000);
                     }
 
-                    if (!hasImage) {
-                        // Standard Text-Only Prompt
-                        const failingInstances = violation.nodes
-                            ? violation.nodes
-                                .slice(0, 10)
-                                .map((node: any, idx: number) => `Instance ${idx + 1}:\n${node.html}`)
-                                .join('\n\n')
+                    // Construct Batch Prompt
+                    const violationList = batch.map((v: any, index: number) => {
+                        const failingInstances = v.nodes
+                            ? v.nodes.slice(0, 5).map((node: any, idx: number) => `   Instance ${idx + 1}:\n${node.html}`).join('\n')
                             : 'N/A';
 
-                        prompt = `You are a world-class Web Compliance and Accessibility (WCAG 2.1 AA) expert.
-Analyze the following accessibility violation instances (grouped by rule) and provide the best, most concise code fix for EACH instance.
-
-Violation Rule: ${violation.id}
-Impact: ${violation.impact}
-Help Text: ${violation.help}
-
-Failing HTML Instances:
+                        return `
+VIOLATION #${index + 1} (ID: ${v.id})
+Impact: ${v.impact}
+Help: ${v.help}
+Failing HTML:
 ${failingInstances}
+`;
+                    }).join('\n----------------------------------\n');
 
-Provide a JSON response with a "changes" array and a structured "generalExplanation" object.
-Ensure you provide a fix for every instance listed above.`;
+                    const batchPrompt = `
+You are a Web Accessibility Expert (WCAG 2.1 AA).
+I have a list of accessibility violations found on a webpage.
+Please provide code fixes and explanations for EACH violation listed below.
+
+${violationList}
+
+INSTRUCTIONS:
+- For each violation, analyze the failing HTML.
+- Provide a corrected HTML snippet that fixes the issue.
+- Provide a clear, non-technical explanation.
+- For 'frame-title', generate a descriptive title based on src.
+- For 'link-name', suggest strict descriptive text.
+- Return the results in a JSON object with a "responses" array, where each item corresponds to a violation.
+`;
+
+                    // Batch Schema
+                    const batchSchema = {
+                        type: "OBJECT" as any,
+                        properties: {
+                            responses: {
+                                type: "ARRAY" as any,
+                                items: {
+                                    type: "OBJECT" as any,
+                                    properties: {
+                                        violationIndex: { type: "INTEGER" as any, description: "The 1-based index from the prompt (e.g., 1, 2, 3...)" },
+                                        fix: {
+                                            type: "OBJECT" as any,
+                                            properties: {
+                                                changes: {
+                                                    type: "ARRAY" as any,
+                                                    items: {
+                                                        type: "OBJECT" as any,
+                                                        properties: {
+                                                            instanceIndex: { type: "INTEGER" as any },
+                                                            explanation: { type: "STRING" as any },
+                                                            originalCode: { type: "STRING" as any },
+                                                            suggestedCode: { type: "STRING" as any }
+                                                        }
+                                                    }
+                                                },
+                                                generalExplanation: {
+                                                    type: "OBJECT" as any,
+                                                    properties: {
+                                                        issueDescription: { type: "STRING" as any },
+                                                        disabilityImpact: { type: "STRING" as any },
+                                                        whyItMatters: { type: "STRING" as any },
+                                                        affectedGroups: {
+                                                            type: "ARRAY" as any,
+                                                            items: { type: "STRING" as any }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    };
+
+                    // API Call
+                    const result = await generateWithRetry(model, batchPrompt, batchSchema);
+                    const responseData = JSON.parse(result.response.text());
+
+                    // Map results back to original violations
+                    if (responseData.responses && Array.isArray(responseData.responses)) {
+                        responseData.responses.forEach((response: any) => {
+                            // usage of 1-based index to find original in THIS batch
+                            const batchIndex = response.violationIndex - 1;
+                            if (batchIndex >= 0 && batchIndex < batch.length) {
+                                const original = batch[batchIndex];
+                                const instanceCount = original.nodes ? Math.min(original.nodes.length, 10) : 0;
+
+                                fixes.push({
+                                    ...original,
+                                    fix: response.fix,
+                                    success: true // For internal tracking if needed
+                                });
+                                successfulFixesCount += instanceCount;
+                            }
+                        });
                     }
 
-                    // Call Gemini
-                    const result = await generateWithRetry(model, hasImage ? multimodalContents : prompt, fixSchema);
+                    // Fallback for missing items in batch response
+                    batch.forEach((v: any) => {
+                        const alreadyFixed = fixes.some(f => f.id === v.id);
+                        if (!alreadyFixed) {
+                            fixes.push({
+                                ...v,
+                                fix: { generalExplanation: { issueDescription: "Could not generate fix in batch." }, changes: [] }
+                            });
+                        }
+                    });
 
-                    const response = result.response;
-                    const text = response.text();
-                    const fixData = JSON.parse(text);
-
-                    return {
-                        ...violation,
-                        fix: fixData,
-                        success: true,
-                        instanceCount: instanceCount
-                    };
-                } catch (err: any) {
-                    console.error(`[GEMINI_ERROR] Error generating fix for ${violation.id}:`, err);
-                    return {
-                        ...violation,
-                        fix: {
-                            generalExplanation: {
-                                issueDescription: `Unable to generate fix at this time: ${err.message || 'Service overloaded'}`,
-                                disabilityImpact: "N/A",
-                                whyItMatters: "N/A",
-                                affectedGroups: []
-                            },
-                            changes: []
-                        },
-                        success: false,
-                        instanceCount: 0
-                    };
+                } catch (error: any) {
+                    console.error("[BATCH_ERROR]", error);
+                    // Fallback: report batch items as failed with specific message
+                    batch.forEach((v: any) => {
+                        fixes.push({
+                            ...v,
+                            fix: {
+                                generalExplanation: {
+                                    issueDescription: `Batch processing failed: ${error.message || 'Unknown error'}`,
+                                    whyItMatters: "Try generating this fix individually if the issue persists."
+                                },
+                                changes: []
+                            }
+                        });
+                    });
                 }
-            });
-
-            const chunkResults = await Promise.all(chunkPromises);
-
-            chunkResults.forEach((res: any) => {
-                if (res.success) {
-                    successfulFixesCount += res.instanceCount;
-                    delete res.success;
-                    delete res.instanceCount;
-                } else {
-                    delete res.success;
-                    delete res.instanceCount;
-                }
-                fixes.push(res);
-            });
-
-            if (i + CHUNK_SIZE < violations.length) {
-                await sleep(500);
             }
         }
 
+        // --- 2. Sequential Process Image Violations (Heavy, Vision required) ---
+        // We keep this sequential because vision models are heavier and rate limits might be stricter for vision
+        for (let i = 0; i < imageViolations.length; i++) {
+            const violation = imageViolations[i];
+            const instanceCount = violation.nodes ? Math.min(violation.nodes.length, 10) : 0;
+
+            try {
+                // ... (Keep existing image logic specific to sequential loop) ...
+                const fetchImageAsBase64 = async (src: string, baseUrl?: string): Promise<string | null> => {
+                    try {
+                        if (!src) return null;
+                        let fullUrl = src;
+                        if (!src.startsWith('http') && baseUrl) {
+                            try { fullUrl = new URL(src, baseUrl).toString(); } catch (e) { return null; }
+                        } else if (!src.startsWith('http')) { return null; }
+                        const response = await fetch(fullUrl, { signal: AbortSignal.timeout(3000) });
+                        if (!response.ok) return null;
+                        const buffer = await response.arrayBuffer();
+                        return Buffer.from(buffer).toString('base64');
+                    } catch (e) { return null; }
+                };
+
+                let base64Image = null;
+                if (body.pageUrl && violation.nodes?.[0]) {
+                    const srcMatch = violation.nodes[0].html.match(/src=["']([^"']+)["']/);
+                    if (srcMatch && srcMatch[1]) {
+                        base64Image = await fetchImageAsBase64(srcMatch[1], body.pageUrl);
+                    }
+                }
+
+                if (base64Image) {
+                    const multimodalContents = [
+                        {
+                            role: 'user',
+                            parts: [
+                                { inlineData: { mimeType: "image/jpeg", data: base64Image } },
+                                { text: `Fix Missing Alt Text for: ${violation.nodes[0].html}. Return JSON.` }
+                            ]
+                        }
+                    ];
+
+                    // Specific Schema for Image Fix
+                    const imageFixSchema = {
+                        type: "OBJECT" as any,
+                        properties: {
+                            changes: {
+                                type: "ARRAY" as any,
+                                items: {
+                                    type: "OBJECT" as any,
+                                    properties: {
+                                        instanceIndex: { type: "INTEGER" as any },
+                                        explanation: { type: "STRING" as any },
+                                        originalCode: { type: "STRING" as any },
+                                        suggestedCode: { type: "STRING" as any }
+                                    }
+                                }
+                            },
+                            generalExplanation: {
+                                type: "OBJECT" as any,
+                                properties: {
+                                    issueDescription: { type: "STRING" as any },
+                                    disabilityImpact: { type: "STRING" as any },
+                                    whyItMatters: { type: "STRING" as any },
+                                    affectedGroups: { type: "ARRAY" as any, items: { type: "STRING" as any } }
+                                }
+                            }
+                        }
+                    };
+
+                    const result = await generateWithRetry(model, multimodalContents, imageFixSchema);
+                    const fixData = JSON.parse(result.response.text());
+
+                    fixes.push({ ...violation, fix: fixData });
+                    successfulFixesCount += instanceCount;
+
+                } else {
+                    // No image found, fallback or skip
+                    fixes.push({ ...violation, fix: { generalExplanation: { issueDescription: "Image not accessible" }, changes: [] } });
+                }
+
+                // Small delay if multiple images
+                if (i < imageViolations.length - 1) await sleep(2000);
+
+            } catch (err) {
+                console.error(`[IMAGE_FIX_ERROR]`, err);
+                fixes.push({ ...violation, fix: { generalExplanation: { issueDescription: "Failed to generate image fix" }, changes: [] } });
+            }
+        }
+
+        // Commit Usage
         if (successfulFixesCount > 0) {
             await prisma.user.update({
                 where: { id: userId },
                 data: { fixCount: { increment: successfulFixesCount } }
             });
-
             await prisma.tokenLog.create({
                 data: {
                     userId: userId,
                     tokens: TOKENS_PER_FIX * successfulFixesCount,
                     cost: COST_PER_AI_FIX * successfulFixesCount,
-                    model: 'gemini-2.5-flash-lite'
+                    model: 'gemini-1.5-flash'
                 }
             });
         }
 
         return NextResponse.json({ fixes });
+
     } catch (error) {
         console.error('[GENERATE_FIX_ERROR]', error);
         return NextResponse.json({ error: 'Internal Error' }, { status: 500 });

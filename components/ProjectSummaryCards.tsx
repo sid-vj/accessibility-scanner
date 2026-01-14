@@ -41,10 +41,10 @@ export function ProjectSummaryCards({ latestScan }: ProjectSummaryCardsProps) {
     }
 
     const counts = {
-        critical: violations.filter((v: any) => v.impact === 'critical').length,
-        serious: violations.filter((v: any) => v.impact === 'serious').length,
-        moderate: violations.filter((v: any) => v.impact === 'moderate').length,
-        minor: violations.filter((v: any) => v.impact === 'minor').length,
+        critical: violations.filter((v: any) => v.impact === 'critical').reduce((sum: number, v: any) => sum + (v.nodes?.length || 0), 0),
+        serious: violations.filter((v: any) => v.impact === 'serious').reduce((sum: number, v: any) => sum + (v.nodes?.length || 0), 0),
+        moderate: violations.filter((v: any) => v.impact === 'moderate').reduce((sum: number, v: any) => sum + (v.nodes?.length || 0), 0),
+        minor: violations.filter((v: any) => v.impact === 'minor').reduce((sum: number, v: any) => sum + (v.nodes?.length || 0), 0),
     };
 
     const cards = [
