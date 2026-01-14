@@ -34,7 +34,7 @@ export const EnterpriseTortureTest = () => {
             <div className="bg-white p-4">
                 <h1 className="text-black">Title</h1>
                 <section>
-                    <h4 className="text-gray-800">Skipped Level (h1 -> h4)</h4>
+                    <h4 className="text-gray-800">Skipped Level (h1 -&gt; h4)</h4>
                 </section>
             </div>
 
