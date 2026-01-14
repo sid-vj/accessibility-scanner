@@ -2,199 +2,132 @@ import Link from "next/link";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-    title: "Cancellation Policy - Accessify AI",
-    description: "Subscription Cancellation, Refunds & Account Management Policy for Accessify AI.",
+    title: "Cancellation, Refund & Account Policy - Accessify AI",
+    description: "Cancellation, Refund & Account Policy for Accessify AI subscriptions.",
 };
 
 export default function CancellationPolicy() {
     return (
         <div className="min-h-screen bg-white py-16 px-4 sm:px-6 lg:px-8">
             <div className="max-w-4xl mx-auto prose prose-slate">
-                <h1 className="text-3xl font-bold mb-2 text-slate-900">Accessify AI</h1>
-                <p className="text-xl text-slate-600 mb-8">Subscription Cancellation, Refunds & Account Management Policy</p>
+                <h1 className="text-3xl font-bold mb-2 text-slate-900">CANCELLATION, REFUND & ACCOUNT POLICY</h1>
 
-                <p className="text-sm text-slate-500 mb-1">Effective Date: January 1, 2026</p>
-                <p className="text-sm text-slate-500 mb-1">Version: 1.0</p>
-                <p className="text-sm text-slate-500 mb-8">Next Review: July 1, 2026</p>
+                <p className="text-sm text-slate-500 mb-8"><strong>Effective Date:</strong> January 13, 2026</p>
 
                 <section className="mb-8 p-4 bg-blue-50 rounded-lg border border-blue-100">
-                    <h3 className="text-lg font-semibold mb-2 text-slate-800">For all cancellation, pause, refund, billing, or account-related requests, contact:</h3>
+                    <h3 className="text-lg font-semibold mb-2 text-slate-800">Contact for Billing & Cancellations:</h3>
                     <a href="mailto:support@accessify-ai.com" className="text-blue-600 hover:underline text-lg font-medium">📩 support@accessify-ai.com</a>
                 </section>
 
                 <section className="mb-8">
-                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">1. Subscription Cancellation</h2>
-                    <p className="mb-4 text-slate-600">You may cancel your Accessify AI subscription at any time through your account dashboard or by emailing our support team.</p>
+                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">1. OVERVIEW & EU RIGHT OF WITHDRAWAL</h2>
 
-                    <h3 className="text-lg font-medium mb-2 text-slate-800">Monthly Billing Plans</h3>
-                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li><strong>Cancellation timing:</strong> Immediate upon request</li>
-                        <li><strong>Access:</strong> Continues until the end of the current billing period</li>
-                        <li><strong>Future charges:</strong> No additional charges after cancellation</li>
-                        <li><strong>Refunds:</strong> Pro-rata refund for unused days in the billing cycle</li>
-                    </ul>
-                    <div className="mb-6 p-4 bg-slate-50 rounded-lg text-sm text-slate-700">
-                        <strong>Example:</strong> If you cancel on day 15 of a 30-day billing cycle on a $79.99/month plan, you will receive a refund for the remaining 15 days (approximately $40).
-                    </div>
+                    <h3 className="text-lg font-medium mb-2 text-slate-800">1.1 General Policy</h3>
+                    <p className="mb-4 text-slate-600">Accessify AI offers a flexible subscription model. You may cancel your subscription at any time via your <strong>Account Dashboard</strong>.</p>
 
-                    <h3 className="text-lg font-medium mb-2 text-slate-800">Annual Plans (Billed Monthly with Annual Commitment)</h3>
-                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li><strong>Notice requirement:</strong> 30 days written notice via email</li>
-                        <li><strong>Access end date:</strong> 30 days after we receive your notice</li>
-                        <li><strong>Discount terms:</strong> Annual plans include a 15% discounted rate in exchange for a 12-month commitment</li>
-                        <li><strong>Refunds:</strong> Discounted annual fees are non-refundable</li>
-                        <li><strong>Payment obligation:</strong> Charges continue during the 30-day notice period</li>
+                    <h3 className="text-lg font-medium mb-2 text-slate-800">1.2 EU Customers: Right of Withdrawal</h3>
+                    <p className="mb-2 text-slate-600">Under EU Consumer Law, consumers typically have a 14-day "Right of Withdrawal" for digital services.</p>
+                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-2">
+                        <li><strong>Waiver:</strong> By using Accessify AI (running a scan or accessing reports) immediately after purchase, you acknowledge that the service has been fully performed and you strictly <strong>waive</strong> your statutory 14-day right of withdrawal.</li>
+                        <li><strong>Our Replacement Guarantee:</strong> In place of this statutory right, we offer a global <strong>30-Day Money-Back Guarantee</strong> to all customers (see Section 4).</li>
                     </ul>
-                    <p className="mb-2 text-slate-600"><strong>Pause option:</strong> You may pause your subscription for up to 90 days at no cost instead of canceling (see Section 3).</p>
-                    <div className="mb-4 p-4 bg-slate-50 rounded-lg text-sm text-slate-700">
-                        <strong>Example:</strong> If you cancel in month 8 of an annual plan, access continues through month 9 (notice period). No refund applies to unused discounted months.
-                    </div>
                 </section>
 
                 <section className="mb-8">
-                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">2. Why Annual Plans Require 30 Days’ Notice</h2>
-                    <p className="mb-4 text-slate-600">Annual plans offer a 15% discount compared to monthly pricing. The notice period:</p>
+                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">2. CANCELLATION POLICY</h2>
+
+                    <h3 className="text-lg font-medium mb-2 text-slate-800">2.1 Monthly Plans</h3>
                     <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li>Reflects standard B2B SaaS practices</li>
-                        <li>Aligns with enterprise budgeting and compliance cycles</li>
-                        <li>Allows time for data export and workflow transitions</li>
-                        <li>Ensures fair use of discounted pricing</li>
+                        <li><strong>Notice:</strong> No notice required. You may cancel immediately.</li>
+                        <li><strong>Effect:</strong> Your access will continue until the end of the current billing cycle.</li>
+                        <li><strong>Refunds:</strong> We do not offer pro-rata refunds for partial months. You will not be charged again, and your subscription will expire automatically at the end of the period.</li>
                     </ul>
 
-                    <h3 className="text-lg font-medium mb-2 text-slate-800">Monthly Plans</h3>
-                    <p className="mb-4 text-slate-600">Monthly subscriptions can be canceled immediately with no notice period.</p>
+                    <h3 className="text-lg font-medium mb-2 text-slate-800">2.2 Annual Plans (Billed Monthly or Upfront)</h3>
+                    <p className="mb-2 text-slate-600">Annual plans include a <strong>15% discount</strong> in exchange for a 12-month commitment.</p>
+                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
+                        <li><strong>Notice Requirement:</strong> You must provide <strong>30 days' notice</strong> to cancel an annual commitment early.</li>
+                        <li><strong>Early Termination:</strong> If you cancel before the 12-month term is over, you are responsible for the charges during the 30-day notice period.</li>
+                        <li><strong>Access:</strong> Access continues through the end of the notice period.</li>
+                    </ul>
                 </section>
 
                 <section className="mb-8">
-                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">3. Pause Your Subscription (Recommended)</h2>
-                    <p className="mb-4 text-slate-600">You may pause your subscription once per billing year for up to 90 days, free of charge.</p>
-
-                    <h3 className="text-lg font-medium mb-2 text-slate-800">Why Pausing Helps</h3>
+                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">3. PAUSE YOUR SUBSCRIPTION (Churn Prevention)</h2>
+                    <p className="mb-4 text-slate-600">Instead of canceling, you may pause your subscription once per billing year for up to <strong>90 days</strong>.</p>
                     <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li>Your data and reports remain intact</li>
-                        <li>No re-onboarding or reconfiguration required</li>
-                        <li>Useful for seasonal or cyclical compliance needs</li>
-                        <li>Budget flexibility without losing history</li>
+                        <li><strong>Benefit:</strong> Your data, scan history, and configuration settings are preserved.</li>
+                        <li><strong>Cost:</strong> Free. You will not be charged while the account is paused.</li>
+                        <li><strong>How to Pause:</strong> Email <a href="mailto:support@accessify-ai.com" className="text-blue-600 hover:underline">support@accessify-ai.com</a> or select "Pause Subscription" in your dashboard settings.</li>
                     </ul>
-
-                    <h3 className="text-lg font-medium mb-2 text-slate-800">How to Pause</h3>
-                    <p className="mb-4 text-slate-600">Email <a href="mailto:support@accessify-ai.com" className="text-blue-600 hover:underline">support@accessify-ai.com</a> with your account details and desired pause duration. We’ll confirm the pause and resume date.</p>
                 </section>
 
                 <section className="mb-8">
-                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">4. Refund Policy</h2>
+                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">4. REFUND POLICY</h2>
 
-                    <h3 className="text-lg font-medium mb-2 text-slate-800">Monthly Plans</h3>
+                    <h3 className="text-lg font-medium mb-2 text-slate-800">4.1 The 30-Day Money-Back Guarantee</h3>
+                    <p className="mb-2 text-slate-600">If you are unhappy with Accessify AI for any reason, you may request a <strong>full refund</strong> within <strong>30 days</strong> of your initial subscription start date.</p>
                     <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li><strong>Eligibility:</strong> Pro-rata refund for unused days</li>
-                        <li><strong>Calculation:</strong> (Unused Days ÷ Total Days in Billing Period) × Monthly Fee</li>
-                        <li><strong>Processing time:</strong> 5–7 business days</li>
+                        <li><strong>Eligibility:</strong> Applies to the first month/year of service only.</li>
+                        <li><strong>Process:</strong> Email support to request the refund.</li>
                     </ul>
-                    <div className="mb-6 p-4 bg-slate-50 rounded-lg text-sm text-slate-700">
-                        <strong>Example:</strong> $29.99 plan canceled on day 15 of 30 → approximately $15 refunded.
-                    </div>
 
-                    <h3 className="text-lg font-medium mb-2 text-slate-800">Annual Plans (With Monthly Billing)</h3>
+                    <h3 className="text-lg font-medium mb-2 text-slate-800">4.2 Standard Refund Rules (After 30 Days)</h3>
                     <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li>No refunds on discounted annual pricing</li>
-                        <li>You are charged only for:
+                        <li><strong>Monthly Plans:</strong> No refunds for unused partial months.</li>
+                        <li><strong>Annual Plans:</strong> No refunds on discounted annual fees (unless we terminate the service without cause).</li>
+                        <li><strong>Exceptions:</strong> We may grant refunds in cases of:
                             <ul className="list-disc pl-5 mt-1">
-                                <li>Months already used</li>
-                                <li>The 30-day notice period</li>
+                                <li>Duplicate charges due to system error.</li>
+                                <li>Service downtime exceeding 48 continuous hours.</li>
                             </ul>
                         </li>
                     </ul>
-                    <div className="mb-4 p-4 bg-slate-50 rounded-lg text-sm text-slate-700">
-                        <strong>Example:</strong> Starter Annual at a 15% discounted rate<br />
-                        4 months used + 1 notice month<br />
-                        Charges apply only for months used and notice period<br />
-                        No refund for remaining discounted months
+
+                    <h3 className="text-lg font-medium mb-2 text-slate-800">4.3 VAT & Tax Refunds (EU)</h3>
+                    <p className="mb-4 text-slate-600">If a refund is issued, we will also refund the associated VAT/GST tax amount collected at the time of purchase.</p>
+
+                    <h3 className="text-lg font-medium mb-2 text-slate-800">4.4 Processing Timeline</h3>
+                    <p className="mb-4 text-slate-600">Refunds are processed via <strong>PayPal</strong> within <strong>5–7 business days</strong>. You will receive an email confirmation once processed.</p>
+                </section>
+
+                <section className="mb-8">
+                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">5. ACCOUNT SUSPENSION & NON-PAYMENT</h2>
+                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
+                        <li><strong>Late Payments:</strong> If a scheduled payment fails, we will attempt to retry the charge 3 times over 7 days.</li>
+                        <li><strong>Suspension:</strong> If payment is not received after retries, your account will be automatically suspended. You will lose access to run new scans.</li>
+                        <li><strong>Reactivation:</strong> You may reactivate your account at any time by updating your payment method and clearing outstanding dues.</li>
+                    </ul>
+                </section>
+
+                <section className="mb-8">
+                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">6. DATA RETENTION & EXPORT (GDPR)</h2>
+
+                    <h3 className="text-lg font-medium mb-2 text-slate-800">6.1 After Cancellation</h3>
+                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
+                        <li><strong>Access:</strong> You will retain read-only access to your historical reports for <strong>30 days</strong> after your subscription ends.</li>
+                        <li><strong>Export:</strong> We strongly recommend exporting your data (CSV/JSON/PDF) before your subscription expires.</li>
+                    </ul>
+
+                    <h3 className="text-lg font-medium mb-2 text-slate-800">6.2 Deletion</h3>
+                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
+                        <li><strong>Standard Deletion:</strong> All customer data is permanently deleted <strong>30 days</strong> after account closure.</li>
+                        <li><strong>Immediate Deletion (Right to Erasure):</strong> You may request immediate deletion of all your data by emailing support. We will comply within 72 hours, subject to legal billing retention requirements.</li>
+                    </ul>
+                </section>
+
+                <section className="mb-8">
+                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">7. DISPUTES</h2>
+                    <p className="mb-4 text-slate-600">If you believe a charge is incorrect, please contact <a href="mailto:support@accessify-ai.com" className="text-blue-600 hover:underline font-medium">support@accessify-ai.com</a> before filing a dispute with PayPal or your bank. We resolve 99% of billing errors within <strong>24 hours</strong>.</p>
+                </section>
+
+                <section className="mb-8">
+                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">8. CONTACT US</h2>
+                    <p className="mb-2 text-slate-600">For all billing, cancellation, and refund inquiries:</p>
+                    <div className="p-4 bg-slate-50 rounded-lg">
+                        <p className="text-slate-600"><strong>Email:</strong> <a href="mailto:support@accessify-ai.com" className="text-blue-600 hover:underline">support@accessify-ai.com</a></p>
+                        <p className="text-slate-600"><strong>Hours:</strong> Mon–Fri, 9:00 AM – 6:00 PM IST</p>
                     </div>
-                </section>
-
-                <section className="mb-8">
-                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">5. Data Retention & Export</h2>
-
-                    <h3 className="text-lg font-medium mb-2 text-slate-800">After Cancellation</h3>
-                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li><strong>Data access:</strong> Available for 30 days</li>
-                        <li><strong>Export formats:</strong> CSV, JSON, PDF</li>
-                    </ul>
-
-                    <h3 className="text-lg font-medium mb-2 text-slate-800">Deletion</h3>
-                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li>All data is permanently deleted after 30 days</li>
-                        <li>We do not retain, reuse, or sell customer data</li>
-                    </ul>
-                </section>
-
-                <section className="mb-8">
-                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">6. During the Notice Period (Annual Plans)</h2>
-                    <p className="mb-2 text-slate-600">You retain full access during the notice period:</p>
-                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li>Run scans</li>
-                        <li>View and export reports</li>
-                        <li>Access remediation guidance</li>
-                        <li>Receive standard support</li>
-                    </ul>
-                </section>
-
-                <section className="mb-8">
-                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">7. Why Immediate Annual Cancellation Isn’t Allowed</h2>
-                    <p className="mb-2 text-slate-600">Annual plans are a mutual commitment:</p>
-                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li>You receive a 15% discounted price</li>
-                        <li>We plan capacity and support accordingly</li>
-                    </ul>
-                    <p className="mb-4 text-slate-600">This structure aligns with standard B2B SaaS industry practices.</p>
-                </section>
-
-                <section className="mb-8">
-                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">8. Refund Processing</h2>
-                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li><strong>Timeline:</strong> 5–7 business days</li>
-                        <li><strong>Method:</strong> Original payment method (PayPal)</li>
-                        <li><strong>Confirmation:</strong> Email confirmation upon processing</li>
-                    </ul>
-                </section>
-
-                <section className="mb-8">
-                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">9. Special Situations</h2>
-
-                    <h3 className="text-lg font-medium mb-2 text-slate-800">Plan Downgrades</h3>
-                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li>No notice required</li>
-                        <li>Effective next billing cycle</li>
-                        <li>Pro-rata credit applied where applicable</li>
-                    </ul>
-
-                    <h3 className="text-lg font-medium mb-2 text-slate-800">Account Suspension (Non-Payment)</h3>
-                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li>Reminders sent after missed payments</li>
-                        <li>Suspension after 30 days of non-payment</li>
-                        <li>Data retained for 30 days</li>
-                        <li>Reactivation requires clearing dues</li>
-                    </ul>
-                </section>
-
-                <section className="mb-8">
-                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">10. Disputes & Exceptions</h2>
-                    <p className="mb-2 text-slate-600">If you believe a charge is incorrect:</p>
-                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li>Email <a href="mailto:support@accessify-ai.com" className="text-blue-600 hover:underline">support@accessify-ai.com</a></li>
-                        <li>Include billing email and subscription details</li>
-                    </ul>
-                    <p className="mb-4 text-slate-600">We review cases on a best-efforts basis, typically within 3 business days.</p>
-                </section>
-
-                <section className="mb-8">
-                    <h2 className="text-2xl font-semibold mb-4 text-slate-800">11. Support & Help Desk</h2>
-                    <ul className="list-disc pl-5 mb-4 text-slate-600 space-y-1">
-                        <li><strong>Email:</strong> <a href="mailto:support@accessify-ai.com" className="text-blue-600 hover:underline">support@accessify-ai.com</a></li>
-                        <li><strong>Support hours:</strong> Monday–Friday, 9:00 AM – 5:00 PM (New York City time / ET)</li>
-                        <li><strong>Response time:</strong> Typically within 24–48 business hours</li>
-                        <li><strong>Support model:</strong> Best-efforts (no guaranteed SLA)</li>
-                    </ul>
                 </section>
 
                 <div className="mt-8">
