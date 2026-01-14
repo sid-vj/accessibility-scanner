@@ -4,6 +4,7 @@ import { getAxeTagsForStandards } from '../standards-map';
 import { customAxeRules } from '../axe-custom-rules';
 import * as fs from 'fs';
 import * as path from 'path';
+import { scanUrl } from '../ssr-scanner';
 import { COST_PER_PAGE_SCAN } from '../cost-constants';
 
 /**
@@ -190,14 +191,56 @@ export async function runWebComplianceScan(scanId: string): Promise<void> {
             await browser.close();
         }
     } catch (error) {
-        console.error(`[SCAN_WORKER] Error processing scan ${scanId}:`, error);
+        console.error(`[SCAN_WORKER] Playwright Error processing scan ${scanId}:`, error);
 
-        // Update scan status to Failed
+        // FALLBACK: Try SSR Scanner (Serverless Compatible)
+        try {
+            console.log(`[SCAN_WORKER] Attempting Fallback SSR Scan for ${scanId}...`);
+            const scan = await prisma.scanResult.findUnique({ where: { id: scanId } });
+
+            if (scan && scan.targetUrl) {
+                const ssrResult = await scanUrl(scan.targetUrl);
+
+                if (ssrResult) {
+                    // Map violations to format compatible with UI
+                    const failedComponents = ssrResult.violations.map(v => `${v.id} (${v.impact})`);
+                    const score = Math.max(0, 100 - (ssrResult.violations.length * 5)); // Rough scoring
+
+                    const reportJson = {
+                        violations: ssrResult.violations,
+                        summary: {
+                            critical: ssrResult.violations.filter(v => v.impact === 'critical').length,
+                            serious: ssrResult.violations.filter(v => v.impact === 'serious').length,
+                            moderate: ssrResult.violations.filter(v => v.impact === 'moderate').length,
+                            minor: ssrResult.violations.filter(v => v.impact === 'minor').length
+                        }
+                    };
+
+                    await prisma.scanResult.update({
+                        where: { id: scanId },
+                        data: {
+                            status: 'Completed',
+                            score,
+                            failedComponents,
+                            reportJson: reportJson as any,
+                        },
+                    });
+
+                    console.log(`[SCAN_WORKER] Fallback SSR Scan matched! Saved results.`);
+                    return;
+                }
+            }
+        } catch (fallbackError) {
+            console.error(`[SCAN_WORKER] Fallback also failed:`, fallbackError);
+        }
+
+        // Update scan status to Failed if fallback also fails or yields no results
         try {
             await prisma.scanResult.update({
                 where: { id: scanId },
                 data: {
                     status: 'Failed',
+                    failedComponents: [`Error: ${error instanceof Error ? error.message : String(error)}`]
                 },
             });
         } catch (updateError) {
