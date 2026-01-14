@@ -448,13 +448,58 @@ export const AST_RULES: AstRule[] = [
             });
             return violations;
         }
+    },
+    // 7. Image Alt Text: Images must have alt attribute
+    {
+        id: 'image-alt',
+        description: 'Images must have alternate text',
+        impact: 'critical',
+        help: 'Add an alt="" attribute to the image',
+        helpUrl: 'https://dequeuniversity.com/rules/axe/4.6/image-alt',
+        tags: ['wcag2a', 'wcag111', 'cat.text-alternatives'],
+        validate: ($, filePath) => {
+            const violations: SourceViolation[] = [];
+
+            $('img').each((_, el) => {
+                const props = (el as any).attribs || {};
+                const alt = props['alt'];
+
+                if (alt === undefined || alt === null) {
+                    const node: ExtendedViolationNode = {
+                        html: $.html(el),
+                        target: ['img'],
+                        failureSummary: `Image is missing alt attribute`,
+                        filePath,
+                        line: 0,
+                        column: 0,
+                        _element: el
+                    };
+
+                    violations.push({
+                        id: 'image-alt',
+                        impact: 'critical',
+                        description: 'Images must have alternate text',
+                        help: 'Add alt attribute',
+                        helpUrl: 'https://dequeuniversity.com/rules/axe/4.6/image-alt',
+                        tags: ['wcag2a', 'wcag111'],
+                        wcagCriteria: ['1.1.1'],
+                        wcagLevel: 'A',
+                        wcagPrinciple: 'Perceivable',
+                        enClause: '9.1.1.1',
+                        enClauseTitle: 'Non-text Content',
+                        nodes: [node]
+                    });
+                }
+            });
+            return violations;
+        }
     }
 ];
 
 // === MAIN EXPORT ===
 export function scanSourceHelpers(content: string, filePath: string): SourceViolation[] {
-    // 1. Load Cheerio (removed invalid option withDomLvl1)
-    const $ = cheerio.load(content, { xmlMode: true });
+    // 1. Load Cheerio (standard HTML mode)
+    const $ = cheerio.load(content);
 
     let allViolations: SourceViolation[] = [];
 
