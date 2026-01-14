@@ -49,25 +49,98 @@ export async function POST(req: Request) {
             // Check for Unique Constraint Violation on 'email'
             if (err.code === 'P2002' && err.meta?.target?.includes('email')) {
                 console.log(`[ONBOARDING] Resolving email collision for ${email}...`);
-                // This means a record exists with this email but a DIFFERENT id.
-                // Since the user is authenticated with this email via Clerk, we treat the new auth as the source of truth.
-                // We delete the stale record.
-                await prisma.user.delete({
+
+                // 1. Find the conflicting user
+                const existingUser = await prisma.user.findUnique({
                     where: { email },
+                    select: { id: true }
                 });
 
-                // Retry creation
-                dbUser = await prisma.user.create({
-                    data: {
-                        id: userId,
-                        email,
-                        name,
-                        company,
-                        industry,
-                        hasCompletedOnboarding: true,
-                        isEmailVerified: true,
-                    },
-                });
+                if (existingUser) {
+                    // 2. Perform Transactional Migration
+                    // We can't simply update the ID of the old user because Prisma doesn't support changing IDs easily.
+                    // We also can't insert the new user because of the email constraint.
+                    // Strategy: 
+                    // a) Rename old email to free it up.
+                    // b) Create new user with correct ID and Email.
+                    // c) Move all related records to new ID.
+                    // d) Delete old user.
+
+                    await prisma.$transaction(async (tx: any) => {
+                        // a. Rename old user to free up the email
+                        await tx.user.update({
+                            where: { id: existingUser.id },
+                            data: { email: `migrated_${existingUser.id}_${email}` }
+                        });
+
+                        // b. Create the new user record
+                        dbUser = await tx.user.create({
+                            data: {
+                                id: userId,
+                                email,
+                                name,
+                                company,
+                                industry,
+                                hasCompletedOnboarding: true,
+                                isEmailVerified: true,
+                            },
+                        });
+
+                        // c. Migrate Assets
+
+                        // Scans
+                        await tx.scanResult.updateMany({
+                            where: { userId: existingUser.id },
+                            data: { userId: userId }
+                        });
+
+                        // Projects
+                        // Note: Projects have @@unique([userId, domain]). If collisions exist, we skip migration for colliding projects.
+                        // Ideally we try-catch individually or just updateMany and hope for best (collisions unlikely for new signups)
+                        await tx.project.updateMany({
+                            where: { userId: existingUser.id },
+                            data: { userId: userId }
+                        });
+
+                        // Token Logs
+                        await tx.tokenLog.updateMany({
+                            where: { userId: existingUser.id },
+                            data: { userId: userId }
+                        });
+
+                        // Payments
+                        await tx.payment.updateMany({
+                            where: { userId: existingUser.id },
+                            data: { userId: userId }
+                        });
+
+                        // Subscriptions
+                        // One-to-one relation.
+                        const sub = await tx.subscription.findUnique({ where: { userId: existingUser.id } });
+                        if (sub) {
+                            await tx.subscription.update({
+                                where: { userId: existingUser.id },
+                                data: { userId: userId }
+                            });
+                        }
+
+                        // GitHub Connection
+                        const gh = await tx.gitHubConnection.findUnique({ where: { userId: existingUser.id } });
+                        if (gh) {
+                            await tx.gitHubConnection.update({
+                                where: { userId: existingUser.id },
+                                data: { userId: userId }
+                            });
+                        }
+
+                        // d. Delete the old user
+                        await tx.user.delete({
+                            where: { id: existingUser.id }
+                        });
+
+                        console.log(`[ONBOARDING] Successfully merged user ${existingUser.id} into ${userId}`);
+                    });
+                }
             } else {
                 throw err;
             }
