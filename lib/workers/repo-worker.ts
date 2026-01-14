@@ -89,11 +89,12 @@ export async function runRepoComplianceScan(scanId: string): Promise<void> {
         // If a URL is provided, we fetch the live HTML and run the AST on it.
         // This solves "Cross-File Context" (e.g., verifying text contrast against a parent layout's background).
         // @ts-ignore
-        if (scan.url) {
+        // @ts-ignore
+        if (scan.targetUrl) {
             try {
-                console.log(`[REPO_WORKER] Running SSR Scan on ${scan.url}...`);
+                console.log(`[REPO_WORKER] Running SSR Scan on ${scan.targetUrl}...`);
                 // @ts-ignore
-                const ssrResult = await scanUrl(scan.url);
+                const ssrResult = await scanUrl(scan.targetUrl);
                 if (ssrResult && ssrResult.violations.length > 0) {
                     astViolations.push(ssrResult);
                 }
