@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ScanHistoryTable } from "@/components/ScanHistoryTable";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 export function HistoryClient({ scans }: { scans: any[] }) {
     const [searchQuery, setSearchQuery] = useState('');
@@ -25,6 +26,22 @@ export function HistoryClient({ scans }: { scans: any[] }) {
         if (sortOrder === 'score-asc') return (a.score || 0) - (b.score || 0);
         return 0;
     });
+
+    const router = useRouter();
+
+    const handleCancelScan = async (scanId: string) => {
+        try {
+            const response = await fetch(`/api/scan-cancel/${scanId}`, {
+                method: 'POST',
+            });
+            if (response.ok) {
+                // Refresh data
+                router.refresh();
+            }
+        } catch (error) {
+            console.error('Failed to cancel scan:', error);
+        }
+    };
 
     return (
         <div className="min-h-screen bg-background text-foreground p-8">
@@ -70,7 +87,7 @@ export function HistoryClient({ scans }: { scans: any[] }) {
                     </div>
                 </div>
 
-                <ScanHistoryTable scans={filteredScans} />
+                <ScanHistoryTable scans={filteredScans} onCancel={handleCancelScan} />
             </div>
         </div>
     );
