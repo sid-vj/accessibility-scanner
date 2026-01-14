@@ -89,7 +89,7 @@ function getEnClauseForRule(ruleId: string): { id: string | null; title: string 
 }
 
 // Comprehensive accessibility rules with WCAG/EN mappings
-const ACCESSIBILITY_RULES: {
+export const ACCESSIBILITY_RULES: {
     id: string;
     pattern: RegExp;
     impact: 'critical' | 'serious' | 'moderate' | 'minor';
@@ -215,22 +215,36 @@ const ACCESSIBILITY_RULES: {
         // === onClick without keyboard handlers ===
         {
             id: 'click-events-have-key-events',
-            pattern: /onClick=\{[^}]+\}(?![^>]*onKeyDown)/gi,
+            // Match non-native elements with onClick
+            pattern: /<(?!button|a|input|select|textarea|summary)[a-zA-Z0-9-]+\s[^>]*\sonClick[^>]*>/gi,
+            negativePattern: /onKey/i,
             impact: 'serious',
             description: 'Click handlers should have keyboard equivalents',
             help: 'Add onKeyDown or onKeyPress handler alongside onClick',
             helpUrl: 'https://dequeuniversity.com/rules/axe/4.6/click-events-have-key-events',
             tags: ['wcag2a', 'wcag211', 'cat.keyboard']
         },
-        // === role="button" without focusability ===
+        // === Interactive elements validation ===
         {
             id: 'interactive-supports-focus',
-            pattern: /role=["']button["'](?![^>]*tabindex)/gi,
+            // Match non-native elements with onClick
+            pattern: /<(?!button|a|input|select|textarea|summary)[a-zA-Z0-9-]+\s[^>]*\sonClick[^>]*>/gi,
+            negativePattern: /tabIndex/i,
             impact: 'serious',
             description: 'Interactive elements must be focusable',
             help: 'Add tabindex="0" to make the element focusable',
             helpUrl: 'https://dequeuniversity.com/rules/axe/4.6/interactive-supports-focus',
             tags: ['wcag2a', 'wcag211', 'wcag412', 'cat.keyboard']
+        },
+        {
+            id: 'role-supports-focus',
+            pattern: /<[^>]*role=["']button["'][^>]*>/gi,
+            negativePattern: /tabIndex/i,
+            impact: 'serious',
+            description: 'Elements with role="button" must be focusable',
+            help: 'Add tabindex="0" to the button role element',
+            helpUrl: 'https://dequeuniversity.com/rules/axe/4.6/interactive-supports-focus',
+            tags: ['wcag2a', 'wcag211', 'cat.keyboard']
         },
         // === iframe without title ===
         {
@@ -343,7 +357,7 @@ const VALID_ARIA_ROLES = [
 /**
  * Get line number from index in content
  */
-function getLineInfo(content: string, index: number): { line: number; column: number } {
+export function getLineInfo(content: string, index: number): { line: number; column: number } {
     const lines = content.substring(0, index).split('\n');
     return {
         line: lines.length,
@@ -354,7 +368,7 @@ function getLineInfo(content: string, index: number): { line: number; column: nu
 /**
  * Extract snippet around match
  */
-function getSnippet(content: string, index: number, length: number): string {
+export function getSnippet(content: string, index: number, length: number): string {
     const start = Math.max(0, index - 30);
     const end = Math.min(content.length, index + length + 30);
     let snippet = content.substring(start, end);
