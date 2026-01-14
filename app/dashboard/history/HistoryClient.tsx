@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ScanHistoryTable } from "@/components/ScanHistoryTable";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -14,26 +14,53 @@ interface HistoryClientProps {
 
 export function HistoryClient({ scans: initialScans, totalCount, pageSize }: HistoryClientProps) {
     const [scans, setScans] = useState(initialScans);
+    const [currentPage, setCurrentPage] = useState(1);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [sortOrder, setSortOrder] = useState('date-desc');
-    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
 
-    const hasMore = scans.length < totalCount;
+    const totalPages = Math.ceil(totalCount / pageSize);
 
-    const handleLoadMore = async () => {
-        setIsLoadingMore(true);
+    const handlePageChange = async (page: number) => {
+        if (page < 1 || page > totalPages || page === currentPage) return;
+
+        setIsLoading(true);
         try {
-            const res = await fetch(`/api/scan-status?skip=${scans.length}&take=${pageSize}`);
+            const skip = (page - 1) * pageSize;
+            const res = await fetch(`/api/scan-status?skip=${skip}&take=${pageSize}`);
             if (res.ok) {
-                const moreScans = await res.json();
-                setScans(prev => [...prev, ...moreScans]);
+                const pageScans = await res.json();
+                setScans(pageScans);
+                setCurrentPage(page);
             }
         } catch (error) {
-            console.error('Failed to load more scans:', error);
+            console.error('Failed to load page:', error);
         } finally {
-            setIsLoadingMore(false);
+            setIsLoading(false);
         }
+    };
+
+    // Generate page numbers to display
+    const getPageNumbers = () => {
+        const pages: (number | string)[] = [];
+        const maxVisible = 5;
+
+        if (totalPages <= maxVisible + 2) {
+            for (let i = 1; i <= totalPages; i++) pages.push(i);
+        } else {
+            pages.push(1);
+            if (currentPage > 3) pages.push('...');
+
+            const start = Math.max(2, currentPage - 1);
+            const end = Math.min(totalPages - 1, currentPage + 1);
+
+            for (let i = start; i <= end; i++) pages.push(i);
+
+            if (currentPage < totalPages - 2) pages.push('...');
+            pages.push(totalPages);
+        }
+        return pages;
     };
 
     const filteredScans = scans.filter(scan => {
@@ -78,7 +105,9 @@ export function HistoryClient({ scans: initialScans, totalCount, pageSize }: His
                             </Link>
                             <h1 className="text-3xl font-bold tracking-tight">Scan History</h1>
                         </div>
-                        <span className="text-sm text-muted-foreground">{scans.length} of {totalCount} scans</span>
+                        <span className="text-sm text-muted-foreground">
+                            Page {currentPage} of {totalPages} ({totalCount} scans)
+                        </span>
                     </div>
 
                     <div className="flex flex-col md:flex-row gap-4 glass-card p-2 rounded-2xl border border-black/5">
@@ -114,23 +143,45 @@ export function HistoryClient({ scans: initialScans, totalCount, pageSize }: His
                     </div>
                 </div>
 
-                <ScanHistoryTable scans={filteredScans} onCancel={handleCancelScan} />
+                <div className={isLoading ? 'opacity-50 pointer-events-none' : ''}>
+                    <ScanHistoryTable scans={filteredScans} onCancel={handleCancelScan} />
+                </div>
 
-                {hasMore && (
-                    <div className="flex justify-center pt-4">
+                {/* Google-style Pagination */}
+                {totalPages > 1 && (
+                    <div className="flex items-center justify-center gap-2 pt-4">
                         <button
-                            onClick={handleLoadMore}
-                            disabled={isLoadingMore}
-                            className="px-6 py-3 bg-primary/10 hover:bg-primary/20 text-primary font-medium rounded-xl transition-colors disabled:opacity-50 flex items-center gap-2"
+                            onClick={() => handlePageChange(currentPage - 1)}
+                            disabled={currentPage === 1 || isLoading}
+                            className="p-2 rounded-lg hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                         >
-                            {isLoadingMore ? (
-                                <>
-                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                    Loading...
-                                </>
+                            <ChevronLeft className="w-5 h-5" />
+                        </button>
+
+                        {getPageNumbers().map((page, idx) => (
+                            page === '...' ? (
+                                <span key={`ellipsis-${idx}`} className="px-2 text-muted-foreground">...</span>
                             ) : (
-                                `Load More (${totalCount - scans.length} remaining)`
-                            )}
+                                <button
+                                    key={page}
+                                    onClick={() => handlePageChange(page as number)}
+                                    disabled={isLoading}
+                                    className={`min-w-[40px] h-10 rounded-lg font-medium transition-colors ${currentPage === page
+                                            ? 'bg-primary text-primary-foreground'
+                                            : 'hover:bg-muted text-foreground'
+                                        }`}
+                                >
+                                    {page}
+                                </button>
+                            )
+                        ))}
+
+                        <button
+                            onClick={() => handlePageChange(currentPage + 1)}
+                            disabled={currentPage === totalPages || isLoading}
+                            className="p-2 rounded-lg hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                        >
+                            <ChevronRight className="w-5 h-5" />
                         </button>
                     </div>
                 )}
@@ -138,4 +189,5 @@ export function HistoryClient({ scans: initialScans, totalCount, pageSize }: His
         </div>
     );
 }
+
 

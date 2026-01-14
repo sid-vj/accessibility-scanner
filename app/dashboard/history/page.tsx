@@ -2,7 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { HistoryClient } from './HistoryClient';
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 10;
 
 export default async function HistoryPage() {
     const { userId } = await auth();
