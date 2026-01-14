@@ -1,12 +1,12 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import Link from "next/link";
 import { ProfileForm } from "./ProfileForm";
 import { UsageOverview } from "@/components/UsageOverview";
 import { PayPalProvider } from "@/components/providers/PayPalProvider";
 import { PricingCard } from "@/components/billing/PricingCard";
 import { CancelSubscriptionButton } from "@/components/billing/CancelSubscriptionButton";
+import { PauseSubscriptionButton } from "@/components/billing/PauseSubscriptionButton";
 
 export default async function ProfilePage() {
     const { userId } = await auth();
@@ -29,6 +29,8 @@ export default async function ProfilePage() {
     });
 
     const hasActiveSubscription = subscription && subscription.status === 'ACTIVE';
+    const isPaused = subscription?.status === 'SUSPENDED';
+    const canManageSubscription = (hasActiveSubscription || isPaused) && user.plan !== 'Free';
 
     return (
         <div className="min-h-screen bg-[#F5F5F7] py-12">
@@ -76,9 +78,25 @@ export default async function ProfilePage() {
                                         {/* Enterprise CTA could go here */}
                                     </div>
 
-                                    {/* Action to Cancel Subscription */}
-                                    {hasActiveSubscription && user.plan !== 'Free' && (
-                                        <CancelSubscriptionButton />
+                                    {/* Subscription Management Actions */}
+                                    {canManageSubscription && (
+                                        <div className="border-t border-slate-100 pt-4 space-y-3">
+                                            <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Manage Subscription</h3>
+
+                                            {/* Pause/Resume Button */}
+                                            <PauseSubscriptionButton
+                                                isPaused={isPaused}
+                                                resumeDate={subscription?.pauseResumeDate?.toISOString()}
+                                            />
+
+                                            {/* Cancel Button - only show if not already paused */}
+                                            {!isPaused && (
+                                                <CancelSubscriptionButton
+                                                    isAnnual={subscription?.isAnnual}
+                                                    periodEnd={subscription?.currentPeriodEnd?.toISOString()}
+                                                />
+                                            )}
+                                        </div>
                                     )}
                                 </div>
                             </PayPalProvider>

@@ -191,3 +191,54 @@ export async function cancelSubscription(subscriptionId: string, reason: string 
 
     return true;
 }
+
+export async function suspendSubscription(subscriptionId: string, reason: string = "User requested pause") {
+    const accessToken = await getAccessToken();
+    const environment = process.env.NODE_ENV === 'production'
+        ? 'https://api-m.paypal.com'
+        : 'https://api-m.sandbox.paypal.com';
+
+    // https://developer.paypal.com/docs/api/subscriptions/v1/#subscriptions_suspend
+    const response = await fetch(`${environment}/v1/billing/subscriptions/${subscriptionId}/suspend`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ reason }),
+    });
+
+    if (!response.ok && response.status !== 204) {
+        const errorText = await response.text();
+        console.error(`PayPal Suspend Error: ${errorText}`);
+        throw new Error('Failed to suspend subscription on PayPal');
+    }
+
+    return true;
+}
+
+export async function reactivateSubscription(subscriptionId: string, reason: string = "User requested resume") {
+    const accessToken = await getAccessToken();
+    const environment = process.env.NODE_ENV === 'production'
+        ? 'https://api-m.paypal.com'
+        : 'https://api-m.sandbox.paypal.com';
+
+    // https://developer.paypal.com/docs/api/subscriptions/v1/#subscriptions_activate
+    const response = await fetch(`${environment}/v1/billing/subscriptions/${subscriptionId}/activate`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ reason }),
+    });
+
+    if (!response.ok && response.status !== 204) {
+        const errorText = await response.text();
+        console.error(`PayPal Reactivate Error: ${errorText}`);
+        throw new Error('Failed to reactivate subscription on PayPal');
+    }
+
+    return true;
+}
+

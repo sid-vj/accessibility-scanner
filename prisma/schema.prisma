@@ -50,7 +50,12 @@ model Subscription {
   paypalSubId     String   @unique @map("paypal_sub_id")
   status          String   // ACTIVE, SUSPENDED, CANCELLED, EXPIRED
   planId          String   // References internal plan ID (STARTER, PRO)
+  isAnnual        Boolean  @default(false) @map("is_annual")
+  startDate       DateTime @default(now()) @map("start_date")
   currentPeriodEnd DateTime @map("current_period_end")
+  pausedAt        DateTime? @map("paused_at")
+  pauseResumeDate DateTime? @map("pause_resume_date")
+  lastPausedYear  Int?     @map("last_paused_year") // Track pause limit (once per billing year)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
