@@ -6,8 +6,9 @@ import Link from "next/link";
 
 export default function Page() {
     const [accepted, setAccepted] = useState(false);
+    const [showForm, setShowForm] = useState(false);
 
-    if (!accepted) {
+    if (!showForm) {
         return (
             <div className="min-h-screen bg-slate-50 flex justify-center items-center p-4">
                 <div className="bg-white p-8 rounded-lg shadow-sm border border-slate-200 max-w-md w-full">
@@ -39,17 +40,15 @@ export default function Page() {
                     </p>
 
                     <button
-                        onClick={() => { }}
+                        onClick={() => setShowForm(true)}
                         disabled={!accepted}
                         className={`w-full py-2.5 px-4 rounded-md text-white font-medium transition-colors ${accepted
                             ? "bg-slate-900 hover:bg-slate-800"
                             : "bg-slate-300 cursor-not-allowed"
                             }`}
                     >
-                        {accepted ? "Continue to Sign Up" : "Accept to Continue"}
+                        Continue to Sign Up
                     </button>
-
-                    {/* Hidden functional button to avoid hydration issues if needed, but here we just toggle state */}
                 </div>
             </div>
         );

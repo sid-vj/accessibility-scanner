@@ -23,8 +23,8 @@ export default clerkMiddleware(async (auth, req) => {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  // Basic CSP - can be tightened later based on need
-  response.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://clerk.browser.v8.dev https://challenges.cloudflare.com https://*.clerk.accounts.dev; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://img.clerk.com; connect-src 'self' https://clerk.browser.v8.dev https://clerk.siddarthvijayanand.com https://*.clerk.accounts.dev; font-src 'self'; frame-src 'self' https://challenges.cloudflare.com");
+  // Basic CSP - relaxed for now to prevent blocking Clerk redirects/scripts
+  // response.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://clerk.browser.v8.dev https://challenges.cloudflare.com https://*.clerk.accounts.dev; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://img.clerk.com; connect-src 'self' https://clerk.browser.v8.dev https://clerk.siddarthvijayanand.com https://*.clerk.accounts.dev; font-src 'self'; frame-src 'self' https://challenges.cloudflare.com");
 
   // 2. Rate Limiting for API Routes
   if (isApiRoute(req)) {
