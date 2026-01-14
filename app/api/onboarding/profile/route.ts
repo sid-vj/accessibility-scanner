@@ -47,6 +47,6 @@ export async function POST(req: Request) {
         return NextResponse.json(dbUser);
     } catch (error) {
         console.error('[ONBOARDING_PROFILE_ERROR]', error);
-        return NextResponse.json({ error: 'Internal Error' }, { status: 500 });
+        return NextResponse.json({ error: `Internal Error: ${(error as Error).message}` }, { status: 500 });
     }
 }
