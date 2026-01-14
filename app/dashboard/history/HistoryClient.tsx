@@ -28,7 +28,7 @@ export function HistoryClient({ scans: initialScans, totalCount, pageSize }: His
         setIsLoading(true);
         try {
             const skip = (page - 1) * pageSize;
-            const res = await fetch(`/api/scan-status?skip=${skip}&take=${pageSize}`);
+            const res = await fetch(`/api/scans/list?skip=${skip}&take=${pageSize}`);
             if (res.ok) {
                 const pageScans = await res.json();
                 setScans(pageScans);
@@ -167,8 +167,8 @@ export function HistoryClient({ scans: initialScans, totalCount, pageSize }: His
                                     onClick={() => handlePageChange(page as number)}
                                     disabled={isLoading}
                                     className={`min-w-[40px] h-10 rounded-lg font-medium transition-colors ${currentPage === page
-                                            ? 'bg-primary text-primary-foreground'
-                                            : 'hover:bg-muted text-foreground'
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'hover:bg-muted text-foreground'
                                         }`}
                                 >
                                     {page}
