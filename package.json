@@ -12,7 +12,7 @@
     "test-db": "npx tsx tests/test-db.ts",
     "test-api": "npx tsx tests/test-api.ts",
     "test-vpat": "npx tsx tests/test-vpat-gen.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate && npx playwright install chromium"
   },
   "dependencies": {
     "@axe-core/playwright": "^4.11.0",
