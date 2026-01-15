@@ -69,7 +69,7 @@ export default async function Dashboard() {
             fixableIssues,
         };
 
-        return <DashboardClient scans={scans} stats={stats} projects={projects} githubConnection={githubConnection} githubClientId={process.env.GITHUB_CLIENT_ID} userEmail={user.email} />;
+        return <DashboardClient scans={scans} stats={stats} projects={projects} githubConnection={githubConnection} githubClientId={process.env.GITHUB_CLIENT_ID || process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID} userEmail={user.email} />;
     } catch (error) {
         console.error('[DASHBOARD_ERROR]', error);
         return (
