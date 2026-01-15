@@ -11,14 +11,18 @@ export interface SemanticViolation {
 }
 
 // Use a fast model for batch analysis
-const MODEL_NAME = 'gemini-1.5-flash';
+// Use the fastest available model for real-time checks
+const MODEL_NAME = 'gemini-1.5-flash-8b';
+
+// Strict timeout to prevent Vercel function timeouts (max 10s on free tier)
+const AI_TIMEOUT_MS = 8000;
 
 // Delay between retries on failure (rate limit protection)
-const INTER_BATCH_DELAY_MS = 2000;
+const INTER_BATCH_DELAY_MS = 1000;
 
 /**
  * Batched AI semantic checks - reduces 5 API calls to 1 or 2 max.
- * Collects all data first, then sends a single comprehensive prompt.
+ * Wrapped in strict timeout to prevent hanging the scan.
  */
 export async function runSemanticChecks(page: Page): Promise<SemanticViolation[]> {
     console.log('[SEMANTIC_AI] Starting Batched AI Semantic Analysis...');
@@ -32,8 +36,17 @@ export async function runSemanticChecks(page: Page): Promise<SemanticViolation[]
             return [];
         }
 
-        // Step 2: Send a single batched prompt to Gemini
-        const violations = await runBatchedAnalysis(pageData);
+        // Step 2: Send a single batched prompt to Gemini with STRICT TIMEOUT
+        // On Vercel free tier, functions timeout at 10s. We MUST return before that.
+        const violations = await Promise.race([
+            runBatchedAnalysis(pageData),
+            new Promise<SemanticViolation[]>((resolve) =>
+                setTimeout(() => {
+                    console.warn('[SEMANTIC_AI] Timeout reached (8s). Skipping AI checks to preserve scan integrity.');
+                    resolve([]);
+                }, AI_TIMEOUT_MS)
+            )
+        ]);
 
         console.log(`[SEMANTIC_AI] Completed. Found ${violations.length} types of semantic issues.`);
         return violations;
