@@ -35,7 +35,7 @@ export default clerkMiddleware(async (auth, req) => {
       req.method === 'POST' && req.url.includes('/api/onboarding');
 
     const ip = req.headers.get("x-forwarded-for") ?? "127.0.0.1";
-    const limit = isHeavyOperation ? 20 : 100; // Stricter for heavy ops
+    const limit = isHeavyOperation ? 40 : 200; // Relaxed limits: 40/min for scans, 200/min for others
     const { isRateLimited, limit: rateLimit, currentUsage } = limiter.check(limit, ip);
 
     if (isRateLimited) {
