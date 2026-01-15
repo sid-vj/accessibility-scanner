@@ -7,9 +7,9 @@ export const PLANS = {
     Free: {
         name: 'Free',
         price: 'Free',
-        maxScans: 100, // Increased for beta testing
-        maxFixes: 100,
-        features: ['100 Scans/mo', '100 AI Fixes/mo', 'Standard Report']
+        maxScans: 2,
+        maxFixes: 10,
+        features: ['2 Scans/mo', '10 AI Fixes/mo', 'Standard Report']
     },
     Starter: {
         name: 'Starter',
