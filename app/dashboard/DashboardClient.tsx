@@ -91,36 +91,63 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
     useEffect(() => {
         if (!activeScanId) return;
 
+        let failureCount = 0;
+        const MAX_FAILURES = 5;
+
         const interval = setInterval(async () => {
             try {
                 const res = await fetch(`/api/scan-status/${activeScanId}`);
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.status === 'Completed' || data.status === 'Failed') {
+
+                if (!res.ok) {
+                    // Handle HTTP errors silently
+                    failureCount++;
+                    console.warn(`[DASHBOARD_POLL] Status ${res.status}, failure ${failureCount}/${MAX_FAILURES}`);
+
+                    if (failureCount >= MAX_FAILURES) {
+                        console.warn('[DASHBOARD_POLL] Max failures reached, stopping');
+                        clearInterval(interval);
                         setActiveScanId(null);
+                        setMessage('✗ Lost connection to scan. Please check history.');
+                    }
+                    return;
+                }
 
-                        // Update local scans immediately
-                        setLocalScans(prev => {
-                            const exists = prev.find(s => s.id === activeScanId);
-                            if (exists) {
-                                return prev.map(s => s.id === activeScanId ? data : s);
-                            }
-                            return [data, ...prev];
-                        });
+                // Reset failure count on success
+                failureCount = 0;
 
-                        if (data.status === 'Completed') {
-                            setMessage('✓ Scan completed successfully!');
-                            setCompletedScanResult(data);
-                            setIsResultModalOpen(true);
-                        } else {
-                            setMessage('✗ Scan failed.');
+                const data = await res.json();
+                if (data.status === 'Completed' || data.status === 'Failed') {
+                    clearInterval(interval);
+                    setActiveScanId(null);
+
+                    // Update local scans immediately
+                    setLocalScans(prev => {
+                        const exists = prev.find(s => s.id === activeScanId);
+                        if (exists) {
+                            return prev.map(s => s.id === activeScanId ? data : s);
                         }
+                        return [data, ...prev];
+                    });
+
+                    if (data.status === 'Completed') {
+                        setMessage('✓ Scan completed successfully!');
+                        setCompletedScanResult(data);
+                        setIsResultModalOpen(true);
+                    } else {
+                        setMessage('✗ Scan failed.');
                     }
                 }
             } catch (error) {
-                console.error('Error polling scan status:', error);
+                // Network errors - handle silently
+                failureCount++;
+                console.warn('[DASHBOARD_POLL] Network error:', error);
+
+                if (failureCount >= MAX_FAILURES) {
+                    clearInterval(interval);
+                    setActiveScanId(null);
+                }
             }
-        }, 2000);
+        }, 4000); // Poll every 4 seconds to reduce rate limiting
 
         return () => clearInterval(interval);
     }, [activeScanId]);

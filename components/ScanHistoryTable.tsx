@@ -29,12 +29,32 @@ interface ScanHistoryTableProps {
 
 export function ScanHistoryTable({ scans, onCancel }: ScanHistoryTableProps) {
     const [expandedRow, setExpandedRow] = useState<string | null>(null);
+    const [loadedScans, setLoadedScans] = useState<Record<string, ScanResult>>({});
+    const [loadingScans, setLoadingScans] = useState<Record<string, boolean>>({});
 
     const [selectedViolations, setSelectedViolations] = useState<any[]>([]);
     const [isFixModalOpen, setIsFixModalOpen] = useState(false);
 
     const [selectedScan, setSelectedScan] = useState<ScanResult | null>(null);
     const [isResultModalOpen, setIsResultModalOpen] = useState(false);
+
+    // Fetch full scan details when expanding a row
+    const loadScanDetails = async (scanId: string) => {
+        if (loadedScans[scanId] || loadingScans[scanId]) return;
+
+        setLoadingScans(prev => ({ ...prev, [scanId]: true }));
+        try {
+            const res = await fetch(`/api/scan-status/${scanId}`);
+            if (res.ok) {
+                const data = await res.json();
+                setLoadedScans(prev => ({ ...prev, [scanId]: data }));
+            }
+        } catch (error) {
+            console.error('Failed to load scan details:', error);
+        } finally {
+            setLoadingScans(prev => ({ ...prev, [scanId]: false }));
+        }
+    };
 
     if (scans.length === 0) {
         return (
@@ -44,8 +64,14 @@ export function ScanHistoryTable({ scans, onCancel }: ScanHistoryTableProps) {
         );
     }
 
-    const toggleRow = (id: string) => {
-        setExpandedRow(expandedRow === id ? null : id);
+    const toggleRow = async (id: string) => {
+        if (expandedRow === id) {
+            setExpandedRow(null);
+        } else {
+            setExpandedRow(id);
+            // Load full scan details if not already loaded
+            await loadScanDetails(id);
+        }
     };
 
     const openFixModal = (violations: any[]) => {
@@ -193,48 +219,64 @@ export function ScanHistoryTable({ scans, onCancel }: ScanHistoryTableProps) {
                                                             </div>
                                                         </div>
                                                     </div>
-                                                ) : scan.reportJson ? (
-                                                    (() => {
-                                                        const report = scan.reportJson;
-                                                        let violations = report.violations || [];
-                                                        if (report.pages && Array.isArray(report.pages)) {
-                                                            violations = report.pages.flatMap((p: any) => p.violations || []);
-                                                        }
+                                                ) : loadingScans[scan.id] ? (
+                                                    <div className="p-8 flex items-center justify-center">
+                                                        <div className="flex items-center gap-3 text-muted-foreground">
+                                                            <div className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                                                            <span className="text-sm font-medium">Loading scan details...</span>
+                                                        </div>
+                                                    </div>
+                                                ) : (() => {
+                                                    // Use loaded scan data with full reportJson, fallback to original scan
+                                                    const fullScan = loadedScans[scan.id] || scan;
+                                                    const report = fullScan.reportJson;
 
+                                                    if (!report) {
                                                         return (
-                                                            <>
-                                                                <div className="p-4 border-b border-black/5 flex justify-end gap-3 bg-white/50 backdrop-blur-sm">
-                                                                    <button
-                                                                        onClick={(e) => {
-                                                                            e.stopPropagation();
-                                                                            openResultModal(scan);
-                                                                        }}
-                                                                        className="flex items-center gap-2 px-5 py-2.5 bg-white border border-black/10 hover:bg-gray-50 text-foreground rounded-xl transition-all shadow-sm text-sm font-semibold"
-                                                                    >
-                                                                        <ClipboardCheck className="w-4 h-4" />
-                                                                        View Results
-                                                                    </button>
-                                                                    <div onClick={(e) => e.stopPropagation()}>
-                                                                        <PDFExportButton scanResult={scan} />
-                                                                    </div>
-                                                                    <button
-                                                                        onClick={(e) => {
-                                                                            e.stopPropagation();
-                                                                            openFixModal(violations);
-                                                                        }}
-                                                                        className="flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-all shadow-lg hover:shadow-primary/25 text-sm font-semibold active:scale-[0.98]"
-                                                                    >
-                                                                        <Wand2 className="w-4 h-4" />
-                                                                        Generate AI Fixes
-                                                                    </button>
-                                                                </div>
-                                                                <div className="bg-white/50">
-                                                                    <ScanErrorDetails violations={violations} />
-                                                                </div>
-                                                            </>
+                                                            <div className="p-8 text-center text-muted-foreground">
+                                                                <p className="text-sm">No report data available for this scan.</p>
+                                                            </div>
                                                         );
-                                                    })()
-                                                ) : null}
+                                                    }
+
+                                                    let violations = report.violations || [];
+                                                    if (report.pages && Array.isArray(report.pages)) {
+                                                        violations = report.pages.flatMap((p: any) => p.violations || []);
+                                                    }
+
+                                                    return (
+                                                        <>
+                                                            <div className="p-4 border-b border-black/5 flex justify-end gap-3 bg-white/50 backdrop-blur-sm">
+                                                                <button
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        openResultModal(fullScan);
+                                                                    }}
+                                                                    className="flex items-center gap-2 px-5 py-2.5 bg-white border border-black/10 hover:bg-gray-50 text-foreground rounded-xl transition-all shadow-sm text-sm font-semibold"
+                                                                >
+                                                                    <ClipboardCheck className="w-4 h-4" />
+                                                                    View Results
+                                                                </button>
+                                                                <div onClick={(e) => e.stopPropagation()}>
+                                                                    <PDFExportButton scanResult={fullScan} />
+                                                                </div>
+                                                                <button
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        openFixModal(violations);
+                                                                    }}
+                                                                    className="flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-all shadow-lg hover:shadow-primary/25 text-sm font-semibold active:scale-[0.98]"
+                                                                >
+                                                                    <Wand2 className="w-4 h-4" />
+                                                                    Generate AI Fixes
+                                                                </button>
+                                                            </div>
+                                                            <div className="bg-white/50">
+                                                                <ScanErrorDetails violations={violations} />
+                                                            </div>
+                                                        </>
+                                                    );
+                                                })()}
                                             </td >
                                         </tr>
                                     )}

@@ -5,7 +5,7 @@ import { rateLimit } from '@/lib/rate-limit'
 const isProtectedRoute = createRouteMatcher(['/dashboard(.*)', '/admin(.*)'])
 const isApiRoute = createRouteMatcher(['/api(.*)'])
 
-// Initialize rate limiter: 20 requests per minute per IP
+// Initialize rate limiter: 100 requests per minute per IP
 const limiter = rateLimit({
   interval: 60 * 1000, // 60 seconds
   uniqueTokenPerInterval: 500, // Max 500 users per second
@@ -26,18 +26,25 @@ export default clerkMiddleware(async (auth, req) => {
   // Basic CSP - relaxed for now to prevent blocking Clerk redirects/scripts
   // response.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://clerk.browser.v8.dev https://challenges.cloudflare.com https://*.clerk.accounts.dev; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://img.clerk.com; connect-src 'self' https://clerk.browser.v8.dev https://clerk.siddarthvijayanand.com https://*.clerk.accounts.dev; font-src 'self'; frame-src 'self' https://challenges.cloudflare.com");
 
-  // 2. Rate Limiting for API Routes
+  // 2. Rate Limiting for API Routes (skip for internal read operations)
   if (isApiRoute(req)) {
+    // Only rate limit write operations and scan endpoints more strictly
+    // Allow normal dashboard API calls without strict limits
+    const isHeavyOperation = req.url.includes('/api/scan-url') ||
+      req.url.includes('/api/scan-repo') ||
+      req.method === 'POST' && req.url.includes('/api/onboarding');
+
     const ip = req.headers.get("x-forwarded-for") ?? "127.0.0.1";
-    const { isRateLimited, limit, currentUsage } = limiter.check(20, ip);
+    const limit = isHeavyOperation ? 20 : 100; // Stricter for heavy ops
+    const { isRateLimited, limit: rateLimit, currentUsage } = limiter.check(limit, ip);
 
     if (isRateLimited) {
       return new NextResponse(JSON.stringify({ error: "Too Many Requests", retryAfter: 60 }), {
         status: 429,
         headers: {
           "Content-Type": "application/json",
-          "X-RateLimit-Limit": limit.toString(),
-          "X-RateLimit-Remaining": Math.max(0, limit - currentUsage).toString(),
+          "X-RateLimit-Limit": rateLimit.toString(),
+          "X-RateLimit-Remaining": Math.max(0, rateLimit - currentUsage).toString(),
         }
       });
     }
