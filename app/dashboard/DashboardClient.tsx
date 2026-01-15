@@ -191,7 +191,8 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 };
                 setLocalScans(prev => [newScan, ...prev]);
             } else {
-                setMessage('✗ Failed to queue Repo scan.');
+                const errorData = await res.json().catch(() => ({}));
+                setMessage(`✗ ${errorData.error || 'Failed to queue Repo scan.'}`);
             }
         } catch (error) {
             setMessage('✗ Error starting Repo scan.');
@@ -243,7 +244,8 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
 
                 setUrl('');
             } else {
-                setMessage('✗ Failed to queue URL scan.');
+                const errorData = await res.json().catch(() => ({}));
+                setMessage(`✗ ${errorData.error || 'Failed to queue URL scan.'}`);
             }
         } catch (error) {
             setMessage('✗ Error starting URL scan.');
