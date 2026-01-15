@@ -1,8 +1,6 @@
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import { prisma } from '@/lib/prisma';
 
 export async function POST(req: Request) {
     const { userId } = await auth();
@@ -35,6 +33,15 @@ export async function POST(req: Request) {
                 // @ts-ignore
                 githubRepoName,
             },
+        });
+
+        // Mark onboarding as complete when first project is created
+        await prisma.user.update({
+            where: { id: userId },
+            data: { hasCompletedOnboarding: true },
+        }).catch(err => {
+            // Log but don't fail if user update fails
+            console.warn('[PROJECT_CREATE] Failed to update onboarding status:', err);
         });
 
         return NextResponse.json(project);
