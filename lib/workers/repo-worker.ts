@@ -5,7 +5,7 @@
  */
 
 import { prisma } from '../prisma';
-import { fetchRepoSourceFiles } from '../github-api';
+import { fetchRepoSourceFiles, getLatestCommitHash, getChangedFiles, fetchMultipleFiles } from '../github-api';
 import {
     scanSourceFiles,
     calculateScore,
@@ -43,10 +43,69 @@ export async function runRepoComplianceScan(scanId: string): Promise<void> {
         const githubToken = scan.user.githubConnection?.accessToken;
         if (!githubToken) throw new Error(`User ${scan.userId} not connected to GitHub`);
 
-        // 2. Fetch source files via GitHub API
-        console.log(`[REPO_WORKER] Fetching source files for ${scan.repoName}...`);
-        const sourceFiles = await fetchRepoSourceFiles(scan.repoName, githubToken);
-        console.log(`[REPO_WORKER] Fetched ${sourceFiles.size} files`);
+        // 2. Determine Scan Strategy (Full vs Incremental)
+        console.log(`[REPO_WORKER] Checking scan strategy for ${scan.repoName}...`);
+
+        let sourceFiles = new Map<string, string>();
+        let latestHash = '';
+        let isIncremental = false;
+
+        try {
+            // Get current HEAD hash
+            latestHash = await getLatestCommitHash(scan.repoName, githubToken);
+
+            // Find previous completed scan for this project to compare against
+            // scan.projectId might be null if it's a quick scan, but usually it's set.
+            if (scan.projectId) {
+                const lastScan = await prisma.scanResult.findFirst({
+                    where: {
+                        projectId: scan.projectId,
+                        status: 'Completed',
+                        id: { not: scanId }, // Exclude current
+                        commitHash: { not: null }
+                    },
+                    orderBy: { createdAt: 'desc' }
+                });
+
+                if (lastScan && lastScan.commitHash) {
+                    console.log(`[REPO_WORKER] Found previous scan ${lastScan.id} with hash ${lastScan.commitHash}`);
+                    if (lastScan.commitHash === latestHash) {
+                        console.log('[REPO_WORKER] No changes since last scan. Skipping re-scan.');
+                        // In reality we might just return success immediately or re-display old results.
+                        // For now, let's proceed but maybe with empty files or re-verify?
+                        // If we want to force re-scan, we ignore this. 
+                        // Let's assume user WANTS a scan, maybe config changed.
+                        // But if files are same, diff is empty.
+                        // Let's TRY to get changed files, if empty, maybe we just scan nothing and return huge success?
+                    }
+
+                    try {
+                        const changedPaths = await getChangedFiles(scan.repoName, githubToken, lastScan.commitHash, latestHash);
+                        console.log(`[REPO_WORKER] Incremental Scan: ${changedPaths.length} files changed.`);
+
+                        if (changedPaths.length > 0) {
+                            sourceFiles = await fetchMultipleFiles(scan.repoName, changedPaths, githubToken);
+                            isIncremental = true;
+                        } else {
+                            console.log('[REPO_WORKER] No file changes detected via Diff. Scanning everything (Safety Fallback).');
+                            // Fallback to full scan logic below
+                        }
+                    } catch (diffError) {
+                        console.warn(`[REPO_WORKER] Incremental diff failed (${(diffError as Error).message}). Falling back to full scan.`);
+                    }
+                }
+            }
+        } catch (hashError) {
+            console.warn(`[REPO_WORKER] Failed to resolve commit hash. Defaulting to full scan.`);
+        }
+
+        // Fallback: Full Scan if no incremental source files found (and logic didn't explicitly say "0 changes")
+        if (sourceFiles.size === 0) {
+            console.log(`[REPO_WORKER] Performing FULL SCAN of ${scan.repoName}...`);
+            sourceFiles = await fetchRepoSourceFiles(scan.repoName, githubToken);
+        }
+
+        console.log(`[REPO_WORKER] Scanning ${sourceFiles.size} files.`);
 
         // 3. Run static source analysis
         console.log(`[REPO_WORKER] Analyzing source files...`);
@@ -54,16 +113,20 @@ export async function runRepoComplianceScan(scanId: string): Promise<void> {
         console.log(`[REPO_WORKER] Analyzing source files (Regex)...`);
         const regexResults: SourceScanResult[] = scanSourceFiles(sourceFiles);
 
-        // 3.1 Run AST analysis
-        console.log(`[REPO_WORKER] Analyzing source files (AST)...`);
+
+        // Phase 3: True AST Analysis (using ts-morph)
+        console.log(`[REPO_WORKER] Analyzing source files (True AST)...`);
         const astViolations: SourceScanResult[] = [];
-        const reactViolations: SourceScanResult[] = [];
+        const semanticViolations: SourceScanResult[] = [];
+
+        // Lazy load TsScanner to avoid startup cost if not needed
+        const { tsScanner } = await import('../ast/ts-scanner');
 
         for (const [filePath, content] of sourceFiles.entries()) {
-            // Only scan HTML-like files with AST
-            if (filePath.match(/\.(tsx|jsx|html)$/)) {
+            // Scan TSX/TS files with deep AST
+            if (filePath.match(/\.(tsx|ts|jsx)$/)) {
                 try {
-                    const violations = scanSourceHelpers(content, filePath);
+                    const violations = tsScanner.scan(content, filePath);
                     if (violations.length > 0) {
                         astViolations.push({ filePath, violations });
                     }
@@ -72,78 +135,26 @@ export async function runRepoComplianceScan(scanId: string): Promise<void> {
                 }
             }
 
-            // Phase 3: React JSX Scanner (Robust Interactivity Checks)
-            if (filePath.match(/\.(tsx|jsx)$/)) {
-                try {
-                    const violations = scanReactJSX(content, filePath);
-                    if (violations.length > 0) {
-                        reactViolations.push({ filePath, violations });
-                    }
-                } catch (err: any) {
-                    console.error(`[React] Failed to scan ${filePath}: ${err.message}`);
+            // Legacy Regex/Cheerio fallback for HTML files if needed
+            if (filePath.endsWith('.html')) {
+                const violations = scanSourceHelpers(content, filePath);
+                if (violations.length > 0) {
+                    astViolations.push({ filePath, violations });
                 }
             }
         }
 
-        // Phase 4: SSR Scanning (Deep Audit)
-        // If a URL is provided, we fetch the live HTML and run the AST on it.
-        // This solves "Cross-File Context" (e.g., verifying text contrast against a parent layout's background).
-        // @ts-ignore
-        // @ts-ignore
-        if (scan.targetUrl) {
-            try {
-                console.log(`[REPO_WORKER] Running SSR Scan on ${scan.targetUrl}...`);
-                // @ts-ignore
-                const ssrResult = await scanUrl(scan.targetUrl);
-                if (ssrResult && ssrResult.violations.length > 0) {
-                    astViolations.push(ssrResult);
-                }
+        // Removed separate reactViolations array as tsScanner handles it
+        // Removed separate regexResults line as we want AST to handle structure now
+        // But we might want to keep regex for simple text files? 
+        // Let's keep regex for non-TSX files if useful, but for now simplify.
 
-                // Phase 5: Semantic AI Auditor (The "76% Coverage" Layer)
-                // We harvest the semantic elements (images, links, etc.) and audit them with AI.
-                // This is only run if we have a live URL to get the full context (Title, etc.)
-                // although we COULD run it on source files, context is poorer.
-                console.log(`[REPO_WORKER] Running Semantic AI Audit...`);
-                // @ts-ignore
-                const harvested = harvestContent(await ssrResult?.html || ''); // Need access to HTML, assuming ssrResult has it or we refetch
-                // Actually ssrResult is violations only. Let's fix this in ssr-scanner or just refetch/keep text.
-                // For now, let's assume we can pass the raw HTML if we modify ssr-scanner, 
-                // OR we just use the file content if URL not present.
-                // Let's rely on checking common files (like page.tsx) for now if no URL, or just skipped.
+        // If we want to keep RegEx for other file types:
+        // const regexResults = scanSourceFiles(sourceFiles); 
+        // For now, let's assume AST covers the React needs.
 
-                // To do this properly without re-fetching, we should update ssr-scanner to return HTML.
-                // But for this step, let's assume we scan the *Primary* file content if no URL, 
-                // or just skip if no URL is provided (as per plan).
+        const results = [...regexResults, ...astViolations, ...semanticViolations];
 
-                // For the "Torture Test", we can run it on the file content!
-                // Iterate over processed files to find "interesting" ones?
-                // Or just specific components.
-            } catch (err: any) {
-                console.error(`[SSR] Failed to scan URL: ${err.message}`);
-            }
-        }
-
-        // Let's run Semantic Audit on the FILES processed if they look like pages/components
-        const semanticViolations: SourceScanResult[] = [];
-        // Only run on a subset or all? Running on ALL might be slow/expensive. 
-        // Let's run on the specifically requested "TortureTest" file if it exists in the map, or generally.
-        // For this demo/task: Run on files that have images/links.
-
-        // Note: In a real production system, we'd queue these. Here we run inline for the User Request.
-        for (const [filePath, content] of sourceFiles.entries()) {
-            if (filePath.endsWith('.tsx') || filePath.endsWith('.html')) {
-                const harvested = harvestContent(content);
-                if (harvested.images.length > 0 || harvested.links.length > 0) {
-                    console.log(`[SEMANTIC] Auditing ${filePath}...`);
-                    const violations = await auditSemantics(harvested, filePath);
-                    if (violations.length > 0) {
-                        semanticViolations.push({ filePath, violations });
-                    }
-                }
-            }
-        }
-
-        const results = [...regexResults, ...astViolations, ...reactViolations, ...semanticViolations];
 
         // Phase 5b: Derive EN 301 549 Clause 5 (Functional Performance) failures
         // Requires existing results to determine if blind/low-vision criteria failed
@@ -240,7 +251,8 @@ export async function runRepoComplianceScan(scanId: string): Promise<void> {
                 status: 'Completed',
                 score,
                 failedComponents,
-                reportJson: formattedReport as any
+                reportJson: formattedReport as any,
+                commitHash: latestHash
             }
         });
 

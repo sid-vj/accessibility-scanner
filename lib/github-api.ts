@@ -152,6 +152,79 @@ export async function fetchMultipleFiles(
     return results;
 }
 
+
+/**
+ * Get the latest commit SHA for the default branch
+ */
+export async function getLatestCommitHash(
+    repoName: string,
+    token: string,
+    branch: string = 'main'
+): Promise<string> {
+    const baseUrl = 'https://api.github.com';
+    const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github.v3+json',
+        'User-Agent': 'Accessify-AI-Scanner'
+    };
+
+    // Use default branch logic similar to tree fetch
+    let actualBranch = branch;
+    try {
+        const repoRes = await fetch(`${baseUrl}/repos/${repoName}`, { headers });
+        if (repoRes.ok) {
+            const repoData = await repoRes.json();
+            actualBranch = repoData.default_branch || branch;
+        }
+    } catch (e) {
+        console.warn('[GITHUB_API] Could not fetch default branch, using:', branch);
+    }
+
+    const url = `${baseUrl}/repos/${repoName}/commits/${actualBranch}`;
+    const res = await fetch(url, { headers });
+
+    if (!res.ok) {
+        throw new Error(`Failed to fetch latest commit: ${res.status}`);
+    }
+
+    const data = await res.json();
+    return data.sha;
+}
+
+/**
+ * Get list of changed files between two commits
+ */
+export async function getChangedFiles(
+    repoName: string,
+    token: string,
+    baseSha: string,
+    headSha: string
+): Promise<string[]> {
+    const baseUrl = 'https://api.github.com';
+    const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github.v3+json',
+        'User-Agent': 'Accessify-AI-Scanner'
+    };
+
+    const url = `${baseUrl}/repos/${repoName}/compare/${baseSha}...${headSha}`;
+    const res = await fetch(url, { headers });
+
+    if (!res.ok) {
+        // If 404, history might be rewritten or too far apart. Fallback to full scan.
+        throw new Error(`Failed to compare commits: ${res.status}`);
+    }
+
+    const data = await res.json();
+
+    // Check if comparison is too large (Github limit is usually 250 files or 300 commits)
+    if (data.status === 'diverged' || data.files.length >= 300) {
+        throw new Error('Diff too large or diverged, forcing full scan');
+    }
+
+    return data.files.map((f: any) => f.filename);
+}
+
 /**
  * Main function to fetch all scannable files from a repo
  */
@@ -159,6 +232,8 @@ export async function fetchRepoSourceFiles(
     repoName: string,
     token: string
 ): Promise<Map<string, string>> {
+    // ... existing implementation
+
     console.log(`[GITHUB_API] Fetching tree for ${repoName}...`);
 
     const tree = await fetchRepoTree(repoName, token);

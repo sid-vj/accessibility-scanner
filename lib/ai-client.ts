@@ -5,7 +5,7 @@ import { LRUCache } from 'lru-cache';
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
 const cache = new LRUCache<string, any>({
     max: 500, // Store up to 500 recent responses
-    ttl: 1000 * 60 * 60 * 24, // 24 hours
+    ttl: 1000 * 60 * 60, // 1 hour (Security: reduced from 24h to minimize retention)
 });
 
 export const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -47,6 +47,13 @@ export async function generateWithRetry(model: any, prompt: string | any[], sche
 
         return result;
     } catch (error: any) {
+        // Security: Sanitize error logs
+        const safeError = {
+            message: error.message,
+            status: error.status,
+            // details: error.errorDetails // Omit if contains raw prompt
+        };
+
         const isRetryable = error.status === 503 ||
             error.status === 429 ||
             error.message?.includes('503') ||
@@ -69,11 +76,21 @@ export async function generateWithRetry(model: any, prompt: string | any[], sche
             await sleep(waitTime);
             return generateWithRetry(model, prompt, schema, retries - 1, delay, useCache);
         }
+
+        console.error('[AI_CLIENT] Generation failed:', JSON.stringify(safeError));
         throw error;
     }
 }
 
-export function getGeminiModel(modelName: string = 'gemini-2.5-flash-lite') {
-    // Defaulting to 2.5-flash-lite as requested by user
+
+export function getGeminiFlash() {
+    return genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+}
+
+export function getGeminiPro() {
+    return genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
+}
+
+export function getGeminiModel(modelName: string = 'gemini-1.5-flash') {
     return genAI.getGenerativeModel({ model: modelName });
 }

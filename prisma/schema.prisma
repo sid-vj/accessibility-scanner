@@ -117,6 +117,7 @@ model ScanResult {
   failedComponents String[]
   reportJson       Json?
   customId         String?  @unique
+  commitHash       String?  // Store git commit hash for incremental scans
   standards        String[]
   tokenLogs        TokenLog[]
   manualChecklist  ManualChecklist?
