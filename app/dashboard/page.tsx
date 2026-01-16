@@ -45,6 +45,21 @@ export default async function Dashboard() {
             }
         });
 
+        // Fetch full report for the latest scan only (for Summary Cards)
+        const latestScanFull = await prisma.scanResult.findFirst({
+            where: { userId },
+            orderBy: { createdAt: 'desc' },
+            include: {
+                manualChecklist: { select: { completedAt: true } }
+            }
+        });
+
+        // Merge full report into the list
+        if (latestScanFull && scans.length > 0 && scans[0].id === latestScanFull.id) {
+            // @ts-ignore
+            scans[0] = { ...scans[0], reportJson: latestScanFull.reportJson };
+        }
+
         const githubConnection = await prisma.gitHubConnection.findUnique({
             where: { userId },
         });
