@@ -177,6 +177,12 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 setActiveScanId(data.scanId);
                 setActiveScanUrl(`https://github.com/${selectedRepoName}`);
 
+                // Switch to the project if it's different (e.g. newly created)
+                if (data.projectId !== selectedProjectId) {
+                    await refreshProjects();
+                    setSelectedProjectId(data.projectId);
+                }
+
                 // Add queued scan to local state
                 const newScan = {
                     id: data.scanId,
