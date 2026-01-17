@@ -296,14 +296,14 @@ INSTRUCTIONS:
                                 generalExplanation: {
                                     issueDescription: "This image appears to be very small (likely a tracking pixel or spacer).",
                                     disabilityImpact: "Screen readers might announce the filename if alt text is missing, which is distracting.",
-                                    whyItMatters: "Decorative images and tracking pixels should be hidden from assistive technology.",
+                                    whyItMatters: "Decorative images and tracking pixels should be hidden from assistive technology using an empty alt attribute (alt=\"\").",
                                     affectedGroups: ["Blindness"]
                                 },
                                 changes: [{
                                     instanceIndex: 0,
-                                    explanation: "Marked as decorative/hidden because it is a tracking pixel.",
+                                    explanation: "Added alt=\"\" to mark this image as decorative so screen readers ignore it.",
                                     originalCode: violation.nodes?.[0]?.html || '<img>',
-                                    suggestedCode: violation.nodes?.[0]?.html.replace(/>$/, ' alt="">') || '<img alt="">' // Simple fallback replacement
+                                    suggestedCode: (violation.nodes?.[0]?.html || '<img>').replace(/(\/?>)$/, ' alt=""$1') // Safer replacement preserving closing tag style
                                 }]
                             }
                         });
