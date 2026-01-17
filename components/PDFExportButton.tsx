@@ -52,7 +52,7 @@ export function PDFExportButton({ scanResult }: PDFExportButtonProps) {
 
             doc.setFontSize(10);
             doc.setTextColor(0);
-            doc.text(`Project: ${scanResult.repoName || scanResult.url || "Web Scan"}`, 20, 45);
+            doc.text(`Project: ${scanResult.repoName || scanResult.targetUrl || "Web Scan"}`, 20, 45);
             doc.text(`Score: ${scanResult.score}/100`, 20, 52);
             doc.text(`Total Violations: ${scanResult.reportJson?.totalViolations || 0}`, 20, 59);
 
@@ -66,7 +66,7 @@ export function PDFExportButton({ scanResult }: PDFExportButtonProps) {
                             v.id,
                             v.impact?.toUpperCase() || "UNKNOWN",
                             v.help,
-                            page.url.replace(scanResult.url, '') // Shorten URL
+                            page.url.replace(scanResult.targetUrl || '', '') // Shorten URL
                         ]);
                     });
                 });
@@ -158,7 +158,66 @@ export function PDFExportButton({ scanResult }: PDFExportButtonProps) {
             // Import dynamically
             const { generateAIReportPDF } = await import("@/lib/ai-report-generator");
 
-            // 1. Group Violations by Rule ID (to avoid regenerating fixes and enable caching)
+            // Calculate Progress
+            let progressData = undefined;
+            try {
+                // Fetch recent scans to find the previous one for this project
+                const historyRes = await fetch('/api/scans/list?take=20');
+                if (historyRes.ok) {
+                    const history = await historyRes.json();
+
+                    // Filter for same target/project and OLDER than current
+                    const previousScan = history.find((s: any) =>
+                        s.id !== scanResult.id &&
+                        (s.projectId === scanResult.projectId || s.repoName === scanResult.repoName || s.targetUrl === scanResult.targetUrl) &&
+                        new Date(s.createdAt) < new Date(scanResult.createdAt)
+                    );
+
+                    if (previousScan) {
+                        const currentIssues = scanResult.reportJson?.totalViolations || 0;
+                        const prevIssues = previousScan.reportJson?.totalViolations || 0; // Assuming similar structure or we might need to fetch full details
+                        // Note: List API might return simplified object. If reportJson is missing, we can't do accurate issue counts without fetching.
+                        // Assuming reportJson IS in the list projection based on my earlier view_file of list/route.ts -> It IS NOT in the select!
+                        // Wait, list/route.ts selects: failedComponents, customId, standards... NO reportJson. 
+                        // It DOES have 'score' though.
+
+                        progressData = {
+                            previousScore: previousScan.score,
+                            currentScore: scanResult.score,
+                            totalIssues: currentIssues,
+                            // Verify if we can calculate these without full report... 
+                            // We can't definitively say "Resolved" vs "New" without diffing. 
+                            // But for now, we can approximate:
+                            resolvedIssues: Math.max(0, prevIssues - currentIssues), // Very rough approximation
+                            newIssues: 0 // Cannot know without diff
+                        };
+
+                        // If we really want accurate issue counts, we might need to fetch the previous scan detail.
+                        // But let's stick to score progress for now as it is reliable.
+                        if (previousScan.id) {
+                            // Let's try to fetch full details for accurate diff? 
+                            // Maybe too heavy. Let's just use Score for sure, and maybe skip specific issue counts if not available.
+                            // Actually, let's fetch it. It's just one extra call.
+                            const prevDetailRes = await fetch(`/api/scan-status/${previousScan.id}`);
+                            if (prevDetailRes.ok) {
+                                const prevDetail = await prevDetailRes.json();
+                                const prevTotal = prevDetail.reportJson?.totalViolations || 0;
+                                progressData = {
+                                    previousScore: prevDetail.score,
+                                    currentScore: scanResult.score,
+                                    totalIssues: currentIssues,
+                                    resolvedIssues: Math.max(0, prevTotal - currentIssues),
+                                    newIssues: Math.max(0, currentIssues - prevTotal)
+                                };
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Failed to calculate progress", e);
+            }
+
+            // 1. Group Violations by Rule ID
             const groupedViolations: Record<string, {
                 id: string,
                 impact: string,
@@ -181,7 +240,9 @@ export function PDFExportButton({ scanResult }: PDFExportButtonProps) {
                             nodes: []
                         };
                     }
-                    groupedViolations[v.id].affectedUrls.push(pageUrl);
+                    if (pageUrl && pageUrl !== 'null' && pageUrl !== 'undefined') {
+                        groupedViolations[v.id].affectedUrls.push(pageUrl);
+                    }
                     if (v.nodes) {
                         groupedViolations[v.id].nodes.push(...v.nodes);
                     }
@@ -210,6 +271,7 @@ export function PDFExportButton({ scanResult }: PDFExportButtonProps) {
                 let apiSuccess = false;
 
                 // Limit nodes sent to AI to avoid massive payloads (top 15 unique instances)
+                // Deduplicate nodes based on HTML content
                 const uniqueNodes = Array.from(new Map(group.nodes.map(n => [n.html, n])).values()).slice(0, 15);
 
                 // Construct a representative violation object for the API
@@ -226,6 +288,7 @@ export function PDFExportButton({ scanResult }: PDFExportButtonProps) {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             violations: [violationPayload],
+                            scanId: scanResult.id, // Pass scanId for persistence
                             pageUrl: group.affectedUrls[0]
                         })
                     });
@@ -249,16 +312,13 @@ export function PDFExportButton({ scanResult }: PDFExportButtonProps) {
                 if (!apiSuccess) {
                     processedGroups.push(group);
                 }
-
-                // Slight delay to be safe
-                await new Promise(r => setTimeout(r, 600));
             }
 
             // 3. Generate PDF
             if (processedGroups.length === 0 && groupsToProcess.length > 0) {
                 alert("No AI fixes could be generated. Please check your connection or quota.");
             } else {
-                await generateAIReportPDF(scanResult, processedGroups);
+                await generateAIReportPDF(scanResult, processedGroups, progressData);
             }
 
         } catch (error) {

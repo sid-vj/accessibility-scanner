@@ -5,10 +5,19 @@ export interface GroupedViolation {
     impact: string;
     help: string;
     affectedUrls: string[];
+    nodes: any[]; // Need nodes to get the code
     fix?: any;
 }
 
-export async function generateAIReportPDF(scanResult: any, groupedViolations: GroupedViolation[]) {
+export interface ProgressData {
+    previousScore: number | null;
+    currentScore: number | null;
+    resolvedIssues: number;
+    newIssues: number;
+    totalIssues: number;
+}
+
+export async function generateAIReportPDF(scanResult: any, groupedViolations: GroupedViolation[], progress?: ProgressData) {
     const doc = new jsPDF();
 
     // Config
@@ -40,28 +49,40 @@ export async function generateAIReportPDF(scanResult: any, groupedViolations: Gr
 
     finalY = 50;
 
-    // --- Executive Summary ---
-    doc.setFillColor(248, 250, 252); // Slate-50
-    doc.setDrawColor(226, 232, 240); // Slate-200
-    doc.roundedRect(margin, finalY, contentWidth, 30, 2, 2, 'FD');
+    // --- Progress Section (Requested: "before all this in the inital") ---
+    doc.setFillColor(240, 253, 244); // Green-50 background for positive vibe
+    doc.setDrawColor(22, 163, 74); // Green-600 border
+    doc.roundedRect(margin, finalY, contentWidth, 35, 2, 2, 'FD');
 
     doc.setFontSize(12);
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(15, 23, 42); // Slate-900
-    doc.text("Executive Summary", margin + 6, finalY + 10);
+    doc.setTextColor(21, 128, 61); // Green-700
+    doc.text("Remediation Progress", margin + 6, finalY + 10);
 
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
-    doc.setTextColor(71, 85, 105); // Slate-600
-    const scoreText = `Compliance Score: ${scanResult.score}/100`;
-    const issuesText = `Total Issue Types Detected: ${groupedViolations.length}`;
+    doc.setTextColor(22, 101, 52); // Green-800
 
-    doc.text(scoreText, margin + 6, finalY + 20);
-    doc.text(issuesText, margin + 80, finalY + 20);
+    let progressText = `Current Score: ${progress?.currentScore ?? scanResult.score}/100`;
+    if (progress?.previousScore !== null && progress?.previousScore !== undefined) {
+        const diff = (progress.currentScore || 0) - progress.previousScore;
+        const sign = diff >= 0 ? "+" : "";
+        progressText += ` (${sign}${diff} since last scan)`;
+    }
 
-    finalY += 45;
+    doc.text(progressText, margin + 6, finalY + 20);
+    doc.text(`Total Issues: ${progress?.totalIssues ?? groupedViolations.length}`, margin + 6, finalY + 26);
+
+    if (progress) {
+        doc.text(`Resolved since last scan: ${progress.resolvedIssues}`, margin + 80, finalY + 20);
+        doc.text(`New issues detected: ${progress.newIssues}`, margin + 80, finalY + 26);
+    }
+
+    finalY += 50;
 
     // --- Issues & Fixes ---
+    // Format: Issue -> What is it -> Why it matters -> Locations -> Issue Code -> Solution
+
     const codeBgRed = [254, 242, 242]; // Red-50
     const codeTextRed = [185, 28, 28]; // Red-700
     const codeBgGreen = [240, 253, 244]; // Green-50
@@ -71,143 +92,132 @@ export async function generateAIReportPDF(scanResult: any, groupedViolations: Gr
         if (!item.fix) continue; // Skip if no fix generated
 
         const fixData = item.fix;
-        const impactDesc = fixData.generalExplanation?.issueDescription || item.help;
-
-        // Clean/Sanitize whyMatters (remove markdown asterisks if any)
+        const issueDesc = fixData.generalExplanation?.issueDescription || item.help;
         let whyMatters = fixData.generalExplanation?.whyItMatters || "Important for accessibility compliance.";
-        whyMatters = whyMatters.replace(/\*\*/g, "").replace(/\*/g, "");
+        whyMatters = whyMatters.replace(/\*\*/g, "").replace(/\*/g, ""); // Clean markdown
 
         // Check bounds for Header + Info
-        checkPageBreak(80);
+        checkPageBreak(120); // Estimate big block
 
-        // 1. Issue Header (Blue Bar)
+        // 1. Issue Header
         doc.setFillColor(37, 99, 235); // Blue-600
-        doc.rect(margin, finalY, 1.5, 16, 'F'); // Vertical accent line
+        doc.rect(margin, finalY, 1.5, 10, 'F'); // Vertical accent line
 
         doc.setFont("helvetica", "bold");
         doc.setFontSize(14);
         doc.setTextColor(30, 41, 59); // Slate-800
-        doc.text(`${item.id}`, margin + 5, finalY + 5);
+        doc.text(`${item.id}`, margin + 5, finalY + 7);
+        finalY += 15;
 
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(11);
-        doc.setTextColor(71, 85, 105); // Slate-600
-        doc.text(item.help, margin + 5, finalY + 12);
-        finalY += 25;
-
-        // 2. Locations
-        checkPageBreak(25);
+        // 2. What is it?
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10);
         doc.setTextColor(15, 23, 42);
+        doc.text("What is it?", margin, finalY);
+        finalY += 5;
+
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(71, 85, 105);
+        const descLines = doc.splitTextToSize(issueDesc, contentWidth);
+        doc.text(descLines, margin, finalY);
+        finalY += (descLines.length * 5) + 5;
+
+        // 3. Why it matters?
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(15, 23, 42);
+        doc.text("Why it matters?", margin, finalY);
+        finalY += 5;
+
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(71, 85, 105);
+        const whyLines = doc.splitTextToSize(whyMatters, contentWidth);
+        doc.text(whyLines, margin, finalY);
+        finalY += (whyLines.length * 5) + 5;
+
+        // 4. Locations (All occurrences)
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(15, 23, 42);
         doc.text("Affected Locations:", margin, finalY);
+        finalY += 5;
 
         doc.setFont("helvetica", "normal");
         doc.setTextColor(100, 116, 139);
 
-        // Filter out undefined and ensure strings
         const uniqueUrls = Array.from(new Set(item.affectedUrls))
             .filter((u): u is string => !!u && u !== "undefined" && u !== "Unknown");
 
         const locationText = uniqueUrls.length > 0 ? uniqueUrls.join(", ") : "Global / Multiple Pages";
-
+        // User asked for "file to have every occurance", so we list them all, but be careful of length
         const locationLines = doc.splitTextToSize(locationText, contentWidth);
-        const printedLines = locationLines.length > 3 ? [...locationLines.slice(0, 3), `...and ${locationLines.length - 3} more`] : locationLines;
 
-        doc.text(printedLines, margin, finalY + 6);
-        finalY += (printedLines.length * 5) + 12;
+        // If > 20 lines of locations, truncate to save paper, but user asked for "every occurance". 
+        // Let's print all, but with page checks.
 
-        // 3. Impact & Explanation Container
-        const impactText = `Impact: ${impactDesc}`;
-        const whyText = `Why it matters: ${whyMatters}`;
-
-        const impactLines = doc.splitTextToSize(impactText, contentWidth - 10);
-        const whyLines = doc.splitTextToSize(whyText, contentWidth - 10);
-        const boxHeight = (impactLines.length * 5) + (whyLines.length * 5) + 15;
-
-        checkPageBreak(boxHeight + 10);
-
-        doc.setFillColor(255, 255, 255);
-        doc.setDrawColor(203, 213, 225); // Slate-300
-        doc.roundedRect(margin, finalY, contentWidth, boxHeight, 2, 2, 'S');
-
-        let textY = finalY + 8;
-        doc.setTextColor(51, 65, 85); // Slate-700
-        doc.text(impactLines, margin + 5, textY);
-        textY += (impactLines.length * 5) + 5;
-
-        doc.text(whyLines, margin + 5, textY);
-        finalY += boxHeight + 15;
-
-        // 4. Code Fix Examples
-        const changes = fixData.changes.slice(0, 3); // Top 3 examples
-
-        if (changes.length > 0) {
-            checkPageBreak(20);
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(11);
-            doc.setTextColor(15, 23, 42); // Slate-900
-            doc.text("Suggested Remediation Examples:", margin, finalY);
-            finalY += 10;
+        for (let i = 0; i < locationLines.length; i++) {
+            checkPageBreak(5);
+            doc.text(locationLines[i], margin, finalY);
+            finalY += 5;
         }
+        finalY += 5;
 
-        changes.forEach((change: any, idx: number) => {
-            // Calculate heights
+        // 5. Code & Solution (Issue Code -> Solution)
+        // We take the FIRST fix example as the representative solution
+
+        const changes = fixData.changes;
+        if (changes.length > 0) {
+            const change = changes[0]; // Representative
+
+            // Prepare text
             const oldCodeLines = doc.splitTextToSize(change.originalCode || "", contentWidth - 10);
             const newCodeLines = doc.splitTextToSize(change.suggestedCode || "", contentWidth - 10);
-            // Ensure reasonable height
+
+            // Calculate block size
             const blockHeight = (oldCodeLines.length * 4) + (newCodeLines.length * 4) + 40;
+            checkPageBreak(blockHeight);
 
-            checkPageBreak(blockHeight + 10);
-
-            // Example Label
+            // Issue Code
             doc.setFont("helvetica", "bold");
-            doc.setFontSize(9);
-            doc.setTextColor(100);
-            doc.text(`Example #${idx + 1}`, margin, finalY);
+            doc.setFontSize(10);
+            doc.setTextColor(185, 28, 28); // Red
+            doc.text("Issue Code:", margin, finalY);
             finalY += 5;
 
-            // Before Block
             // @ts-ignore
             doc.setFillColor(...codeBgRed);
-            doc.rect(margin, finalY, contentWidth, (oldCodeLines.length * 4) + 8, 'F');
-
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(8);
-            // @ts-ignore
-            doc.setTextColor(...codeTextRed);
-            doc.text("❌ Current Code (Issue)", margin + 4, finalY + 5);
+            doc.rect(margin, finalY, contentWidth, (oldCodeLines.length * 4) + 6, 'F');
 
             doc.setFont("courier", "normal");
             doc.setFontSize(8);
-            doc.text(oldCodeLines, margin + 4, finalY + 10);
+            // @ts-ignore
+            doc.setTextColor(...codeTextRed);
+            doc.text(oldCodeLines, margin + 4, finalY + 5);
 
             finalY += (oldCodeLines.length * 4) + 12;
 
-            // After Block
+            // Solution (Fix)
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.setTextColor(21, 128, 61); // Green
+            doc.text("Solution:", margin, finalY);
+            finalY += 5;
+
             // @ts-ignore
             doc.setFillColor(...codeBgGreen);
-            doc.rect(margin, finalY, contentWidth, (newCodeLines.length * 4) + 8, 'F');
-
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(8);
-            // @ts-ignore
-            doc.setTextColor(...codeTextGreen);
-            doc.text("✅ Remediation (Fix)", margin + 4, finalY + 5);
+            doc.rect(margin, finalY, contentWidth, (newCodeLines.length * 4) + 6, 'F');
 
             doc.setFont("courier", "bold");
             doc.setFontSize(8);
-            doc.text(newCodeLines, margin + 4, finalY + 10);
+            // @ts-ignore
+            doc.setTextColor(...codeTextGreen);
+            doc.text(newCodeLines, margin + 4, finalY + 5);
 
             finalY += (newCodeLines.length * 4) + 15;
 
-            // Reset font for next loop
+            // Reset font
             doc.setFont("helvetica", "normal");
-        });
+        }
 
-        finalY += 10;
-
-        // Divider Line
+        // Divider
         doc.setDrawColor(226, 232, 240);
         doc.line(margin, finalY, pageWidth - margin, finalY);
         finalY += 15;

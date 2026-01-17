@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { COST_PER_AI_FIX, TOKENS_PER_FIX } from '@/lib/cost-constants';
 import { GenerateFixSchema } from '@/lib/validations';
 import { getGeminiModel, generateWithRetry, sleep } from '@/lib/ai-client';
+import { getStoredFix, saveFix } from '@/lib/fix-persistence';
 
 export async function POST(req: Request) {
     const { userId } = await auth();
@@ -24,10 +25,35 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Invalid violations data structure' }, { status: 400 });
         }
 
-        const { violations } = validation.data;
+        const { violations, scanId } = validation.data as any;
 
-        // Calculate total requested instances (each instance is a fix credit)
-        const totalRequestedFixes = violations.reduce((acc: number, v: any) => {
+        const fixes: any[] = [];
+
+        // If scanId is provided, check for cached fixes
+        if (scanId) {
+            for (const v of violations) {
+                const storedFix = await getStoredFix(scanId, v.id);
+                if (storedFix) {
+                    fixes.push({
+                        ...v,
+                        fix: storedFix,
+                        fromCache: true
+                    });
+                }
+            }
+        }
+
+        // Filter out violations that were found in cache
+        const violationsToProcess = scanId
+            ? violations.filter((v: any) => !fixes.some(f => f.id === v.id))
+            : violations;
+
+        // If all resolved from cache, return early
+        if (violationsToProcess.length === 0) {
+            return NextResponse.json({ fixes });
+        }
+
+        const totalRequestedFixes = violationsToProcess.reduce((acc: number, v: any) => {
             const instanceCount = v.nodes ? Math.min(v.nodes.length, 10) : 0;
             return acc + instanceCount;
         }, 0);
@@ -48,16 +74,15 @@ export async function POST(req: Request) {
 
         // Use requested model (2.5-flash-lite)
         const model = getGeminiModel('gemini-2.5-flash-lite');
-        const fixes: any[] = [];
         let successfulFixesCount = 0;
 
-        // Separate violations
-        const imageViolations = violations.filter((v: any) => ['image-alt', 'input-image-alt'].includes(v.id));
-        const textViolations = violations.filter((v: any) => !['image-alt', 'input-image-alt'].includes(v.id));
+        // Separate remaining violations
+        const imageViolations = violationsToProcess.filter((v: any) => ['image-alt', 'input-image-alt'].includes(v.id));
+        const textViolations = violationsToProcess.filter((v: any) => !['image-alt', 'input-image-alt'].includes(v.id));
 
         // --- 1. Batch Process Text Violations ---
         if (textViolations.length > 0) {
-            // Strict small batches to avoid Rate Limits (Token Usage)
+            // Strict small batches to avoid Rate Limits
             const BATCH_SIZE = 2;
 
             for (let i = 0; i < textViolations.length; i += BATCH_SIZE) {
@@ -165,6 +190,11 @@ INSTRUCTIONS:
                                     success: true // For internal tracking if needed
                                 });
                                 successfulFixesCount += instanceCount;
+
+                                // Save to DB if scanId is present
+                                if (scanId) {
+                                    saveFix(scanId, original.id, response.fix).catch(e => console.error("Async save failed", e));
+                                }
                             }
                         });
                     }
@@ -273,6 +303,11 @@ INSTRUCTIONS:
 
                     fixes.push({ ...violation, fix: fixData });
                     successfulFixesCount += instanceCount;
+
+                    // Save to DB if scanId is present
+                    if (scanId) {
+                        saveFix(scanId, violation.id, fixData).catch(e => console.error("Async save failed", e));
+                    }
 
                 } else {
                     // No image found, fallback or skip

@@ -121,6 +121,7 @@ model ScanResult {
   standards        String[]
   tokenLogs        TokenLog[]
   manualChecklist  ManualChecklist?
+  generatedFixes   GeneratedFix[]
   createdAt        DateTime @default(now())
 
   @@map("scan_results")
@@ -190,4 +191,16 @@ model Waitlist {
   createdAt DateTime @default(now())
 
   @@map("waitlist")
+}
+
+model GeneratedFix {
+  id        String     @id @default(cuid())
+  scanId    String     @map("scan_id")
+  scan      ScanResult @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  ruleId    String     @map("rule_id") // e.g. 'image-alt'
+  fixData   Json       // The JSON response from Gemini
+  createdAt DateTime   @default(now())
+
+  @@unique([scanId, ruleId])
+  @@map("generated_fixes")
 }
