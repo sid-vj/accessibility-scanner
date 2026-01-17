@@ -237,7 +237,8 @@ INSTRUCTIONS:
 
             try {
                 // Fetch Image with browser simulation
-                const fetchImageAsBase64 = async (src: string, baseUrl?: string): Promise<string | null> => {
+                // Returns object with base64 and mimeType, or null
+                const fetchImageDetails = async (src: string, baseUrl?: string): Promise<{ base64: string, mimeType: string, isTiny: boolean } | null> => {
                     try {
                         if (!src) return null;
                         let fullUrl = src;
@@ -258,30 +259,65 @@ INSTRUCTIONS:
                             console.warn(`[IMAGE_FETCH_FAIL] Status ${response.status} for ${fullUrl}`);
                             return null;
                         }
+
+                        const contentType = response.headers.get('content-type') || 'image/jpeg';
                         const buffer = await response.arrayBuffer();
-                        return Buffer.from(buffer).toString('base64');
+
+                        // Check for tiny images (tracking pixels)
+                        // A 1x1 GIF is usually < 50 bytes. A 1x1 PNG is < 100 bytes.
+                        // We safely assume anything under 150 bytes is likely a tracking pixel or spacer.
+                        const isTiny = buffer.byteLength < 150;
+
+                        return {
+                            base64: Buffer.from(buffer).toString('base64'),
+                            mimeType: contentType,
+                            isTiny
+                        };
                     } catch (e) {
                         console.warn(`[IMAGE_FETCH_ERROR] ${e}`);
                         return null;
                     }
                 };
 
-                let base64Image = null;
+                let imageData = null;
                 if (body.pageUrl && violation.nodes?.[0]) {
                     const srcMatch = violation.nodes[0].html.match(/src=["']([^"']+)["']/);
                     if (srcMatch && srcMatch[1]) {
-                        base64Image = await fetchImageAsBase64(srcMatch[1], body.pageUrl);
+                        imageData = await fetchImageDetails(srcMatch[1], body.pageUrl);
                     }
                 }
 
-                if (base64Image) {
-                    const multimodalContents = [
-                        {
-                            role: 'user',
-                            parts: [
-                                { inlineData: { mimeType: "image/jpeg", data: base64Image } },
-                                {
-                                    text: `
+                if (imageData) {
+                    // CASE 1: Tracking Pixel / Tiny Image -> Skip AI, Return Standard Fix
+                    if (imageData.isTiny) {
+                        fixes.push({
+                            ...violation,
+                            fix: {
+                                generalExplanation: {
+                                    issueDescription: "This image appears to be very small (likely a tracking pixel or spacer).",
+                                    disabilityImpact: "Screen readers might announce the filename if alt text is missing, which is distracting.",
+                                    whyItMatters: "Decorative images and tracking pixels should be hidden from assistive technology.",
+                                    affectedGroups: ["Blindness"]
+                                },
+                                changes: [{
+                                    instanceIndex: 0,
+                                    explanation: "Marked as decorative/hidden because it is a tracking pixel.",
+                                    originalCode: violation.nodes?.[0]?.html || '<img>',
+                                    suggestedCode: violation.nodes?.[0]?.html.replace(/>$/, ' alt="">') || '<img alt="">' // Simple fallback replacement
+                                }]
+                            }
+                        });
+                        successfulFixesCount += instanceCount; // Count as success
+
+                    } else {
+                        // CASE 2: Normal Image -> Send to AI
+                        const multimodalContents = [
+                            {
+                                role: 'user',
+                                parts: [
+                                    { inlineData: { mimeType: imageData.mimeType, data: imageData.base64 } },
+                                    {
+                                        text: `
 You are an expert accessibility auditor. I am showing you an image that is missing an 'alt' text (or has a poor one).
 Your task is to generate a fix for this specific violation: ${violation.id}.
 
@@ -293,54 +329,55 @@ INSTRUCTIONS:
 2. If it contains TEXT: Transcribe the text exactly into the 'suggestedCode' alt attribute.
 3. If it is a CHART/GRAPH: Summarize the key trend or data point in the 'suggestedCode' alt attribute.
 4. If it is a PHOTO: Describe the subject and action briefly and objectively.
-5. If it is DECORATIVE (e.g., a swirl, spacer, background pattern) or a Tracking Pixel: Use alt="" (empty string) in 'suggestedCode'.
+5. If it is DECORATIVE (e.g., a swirl, spacer, background pattern): Use alt="" (empty string) in 'suggestedCode'.
 6. In 'issueDescription', describe what you actually see in the image and why the original code was insufficient.
 
 Format the output as JSON.
 ` }
-                            ]
-                        }
-                    ];
+                                ]
+                            }
+                        ];
 
-                    // Specific Schema for Image Fix
-                    const imageFixSchema = {
-                        type: "OBJECT" as any,
-                        properties: {
-                            changes: {
-                                type: "ARRAY" as any,
-                                items: {
+                        // Specific Schema for Image Fix
+                        const imageFixSchema = {
+                            type: "OBJECT" as any,
+                            properties: {
+                                changes: {
+                                    type: "ARRAY" as any,
+                                    items: {
+                                        type: "OBJECT" as any,
+                                        properties: {
+                                            instanceIndex: { type: "INTEGER" as any },
+                                            explanation: { type: "STRING" as any },
+                                            originalCode: { type: "STRING" as any },
+                                            suggestedCode: { type: "STRING" as any }
+                                        }
+                                    }
+                                },
+                                generalExplanation: {
                                     type: "OBJECT" as any,
                                     properties: {
-                                        instanceIndex: { type: "INTEGER" as any },
-                                        explanation: { type: "STRING" as any },
-                                        originalCode: { type: "STRING" as any },
-                                        suggestedCode: { type: "STRING" as any }
+                                        issueDescription: { type: "STRING" as any },
+                                        disabilityImpact: { type: "STRING" as any },
+                                        whyItMatters: { type: "STRING" as any },
+                                        affectedGroups: { type: "ARRAY" as any, items: { type: "STRING" as any } }
                                     }
                                 }
-                            },
-                            generalExplanation: {
-                                type: "OBJECT" as any,
-                                properties: {
-                                    issueDescription: { type: "STRING" as any },
-                                    disabilityImpact: { type: "STRING" as any },
-                                    whyItMatters: { type: "STRING" as any },
-                                    affectedGroups: { type: "ARRAY" as any, items: { type: "STRING" as any } }
-                                }
                             }
+                        };
+
+                        // Use the stronger 1.5 flash model for vision
+                        const visionModel = getGeminiModel('gemini-1.5-flash');
+                        const result = await generateWithRetry(visionModel, multimodalContents, imageFixSchema);
+                        const fixData = JSON.parse(result.response.text());
+
+                        fixes.push({ ...violation, fix: fixData });
+                        successfulFixesCount += instanceCount;
+
+                        // Save to DB if scanId is present
+                        if (scanId) {
+                            saveFix(scanId, violation.id, fixData).catch(e => console.error("Async save failed", e));
                         }
-                    };
-
-                    // Use the stronger 1.5 flash model for vision
-                    const visionModel = getGeminiModel('gemini-1.5-flash');
-                    const result = await generateWithRetry(visionModel, multimodalContents, imageFixSchema);
-                    const fixData = JSON.parse(result.response.text());
-
-                    fixes.push({ ...violation, fix: fixData });
-                    successfulFixesCount += instanceCount;
-
-                    // Save to DB if scanId is present
-                    if (scanId) {
-                        saveFix(scanId, violation.id, fixData).catch(e => console.error("Async save failed", e));
                     }
 
                 } else {
@@ -362,9 +399,19 @@ Format the output as JSON.
                 // Small delay if multiple images
                 if (i < imageViolations.length - 1) await sleep(2000);
 
-            } catch (err) {
+            } catch (err: any) {
                 console.error(`[IMAGE_FIX_ERROR]`, err);
-                fixes.push({ ...violation, fix: { generalExplanation: { issueDescription: "Failed to generate image fix due to an AI error." }, changes: [] } });
+                const errorMessage = err.message || "Unknown AI error";
+                fixes.push({
+                    ...violation,
+                    fix: {
+                        generalExplanation: {
+                            issueDescription: `Failed to generate image fix: ${errorMessage}. You may need to fix this manually.`,
+                            whyItMatters: "Automated analysis failed."
+                        },
+                        changes: []
+                    }
+                });
             }
         }
 
