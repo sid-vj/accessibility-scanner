@@ -17,6 +17,30 @@ export interface ProgressData {
     totalIssues: number;
 }
 
+// Helper to clean up code snippets based on rule ID
+function formatCodeSnippet(ruleId: string, code: string): string {
+    if (!code) return "";
+
+    // For html-has-lang, we only want the <html> tag, maybe the doctype if present
+    if (ruleId === 'html-has-lang') {
+        const match = code.match(/<html[^>]*>/i);
+        if (match) {
+            // If there's a doctype before it, keep it for context? 
+            // User asked for "just lang line", so usually just <html> is best.
+            // But let's check if there is a doctype
+            const doctype = code.match(/<!DOCTYPE html>/i);
+            return doctype ? `${doctype[0]}\n${match[0]}` : match[0];
+        }
+    }
+
+    // For strict length limits on other items if needed
+    if (code.length > 500) {
+        return code.substring(0, 500) + "...";
+    }
+
+    return code;
+}
+
 export async function generateAIReportPDF(scanResult: any, groupedViolations: GroupedViolation[], progress?: ProgressData) {
     const doc = new jsPDF();
 
@@ -167,9 +191,12 @@ export async function generateAIReportPDF(scanResult: any, groupedViolations: Gr
         if (changes.length > 0) {
             const change = changes[0]; // Representative
 
+            const originalClean = formatCodeSnippet(item.id, change.originalCode || "");
+            const suggestedClean = formatCodeSnippet(item.id, change.suggestedCode || "");
+
             // Prepare text
-            const oldCodeLines = doc.splitTextToSize(change.originalCode || "", contentWidth - 10);
-            const newCodeLines = doc.splitTextToSize(change.suggestedCode || "", contentWidth - 10);
+            const oldCodeLines = doc.splitTextToSize(originalClean, contentWidth - 10);
+            const newCodeLines = doc.splitTextToSize(suggestedClean, contentWidth - 10);
 
             // Calculate block size
             const blockHeight = (oldCodeLines.length * 4) + (newCodeLines.length * 4) + 40;

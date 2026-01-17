@@ -21,6 +21,9 @@ const DisabilityIcon = ({ group }: { group: string }) => {
 export function AccessibilityEducation({ details }: AccessibilityEducationProps) {
     if (!details) return null;
 
+    const disabilities = details.affectedDisabilities || [];
+    const hasDisabilities = disabilities.length > 0;
+
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 animate-in fade-in slide-in-from-top-2 duration-300">
             {/* User Impact Card */}
@@ -37,7 +40,7 @@ export function AccessibilityEducation({ details }: AccessibilityEducationProps)
                 </div>
 
                 <p className="text-sm text-blue-900/80 leading-relaxed relative z-10">
-                    {details.userImpact}
+                    {details.userImpact || "No impact details available."}
                 </p>
             </div>
 
@@ -55,7 +58,7 @@ export function AccessibilityEducation({ details }: AccessibilityEducationProps)
                 </div>
 
                 <div className="flex flex-wrap gap-2 relative z-10">
-                    {details.affectedDisabilities.map((disability) => (
+                    {hasDisabilities ? disabilities.map((disability) => (
                         <span
                             key={disability}
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-white/60 border border-purple-100 text-purple-700 shadow-sm"
@@ -63,7 +66,11 @@ export function AccessibilityEducation({ details }: AccessibilityEducationProps)
                             <DisabilityIcon group={disability} />
                             {disability}
                         </span>
-                    ))}
+                    )) : (
+                        <span className="text-sm text-purple-800/60 italic">
+                            General accessibility impact
+                        </span>
+                    )}
                 </div>
             </div>
         </div>
