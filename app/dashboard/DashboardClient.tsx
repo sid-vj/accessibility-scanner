@@ -6,7 +6,7 @@ import { ScanHistoryTable } from "@/components/ScanHistoryTable";
 import { ProjectCreationModal } from "@/components/ProjectCreationModal";
 import { ProjectSummaryCards } from "@/components/ProjectSummaryCards";
 import { GitHubStatusCard } from "@/components/GitHubStatusCard";
-import { Plus, ChevronDown, Folder, Globe, Github, RefreshCw } from "lucide-react";
+import { Plus, ChevronDown, Folder, Globe, Github, RefreshCw, X } from "lucide-react";
 import { ScanResultModal } from "@/components/ScanResultModal";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -116,7 +116,7 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 failureCount = 0;
 
                 const data = await res.json();
-                if (data.status === 'Completed' || data.status === 'Failed') {
+                if (data.status === 'Completed' || data.status === 'Failed' || data.status === 'Cancelled') {
                     clearInterval(interval);
                     setActiveScanId(null);
 
@@ -133,6 +133,8 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                         setMessage('✓ Scan completed successfully!');
                         setCompletedScanResult(data);
                         setIsResultModalOpen(true);
+                    } else if (data.status === 'Cancelled') {
+                        setMessage('✓ Scan cancelled.');
                     } else {
                         setMessage('✗ Scan failed.');
                     }
@@ -272,6 +274,11 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 setLocalScans(prev => prev.map(s =>
                     s.id === scanId ? { ...s, status: 'Cancelled' } : s
                 ));
+
+                // If the cancelled scan is the currently active one, stop polling/showing progress
+                if (activeScanId === scanId) {
+                    setActiveScanId(null);
+                }
             } else {
                 setMessage('✗ Failed to cancel scan.');
             }
@@ -288,12 +295,21 @@ export function DashboardClient({ scans, stats, projects: initialProjects, githu
                 {/* Message Banner */}
                 {message && (
                     <div className={cn(
-                        "p-4 rounded-xl border text-sm font-medium animate-in fade-in slide-in-from-top-2",
+                        "p-4 rounded-xl border text-sm font-medium animate-in fade-in slide-in-from-top-2 flex items-center justify-between shadow-sm",
                         message.startsWith('✓')
                             ? "bg-green-500/10 border-green-500/20 text-green-600 dark:text-green-400"
                             : "bg-red-500/10 border-red-500/20 text-red-600 dark:text-red-400"
                     )}>
-                        {message}
+                        <div className="flex items-center gap-2">
+                            <span>{message}</span>
+                        </div>
+                        <button
+                            onClick={() => setMessage('')}
+                            className="p-1 hover:bg-black/5 rounded-lg transition-colors"
+                            aria-label="Dismiss message"
+                        >
+                            <X className="w-4 h-4 opacity-70 hover:opacity-100" />
+                        </button>
                     </div>
                 )}
 
