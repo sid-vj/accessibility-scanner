@@ -120,6 +120,7 @@ ${violationList}
 INSTRUCTIONS:
 - For each violation, analyze the failing HTML.
 - Provide a corrected HTML snippet that fixes the issue.
+- **CRITICAL: PRESERVE all existing attributes (class, id, style, etc.) from the original code unless they are the cause of the violation.** (e.g., do not remove Tailwind classes).
 - Provide a clear, non-technical explanation.
 - For 'frame-title', generate a descriptive title based on src.
 - For 'link-name', suggest strict descriptive text.
@@ -331,6 +332,7 @@ INSTRUCTIONS:
 4. If it is a PHOTO: Describe the subject and action briefly and objectively.
 5. If it is DECORATIVE (e.g., a swirl, spacer, background pattern): Use alt="" (empty string) in 'suggestedCode'.
 6. In 'issueDescription', describe what you actually see in the image and why the original code was insufficient.
+7. **CRITICAL: PRESERVE all existing attributes (class, id, style, etc.) from the original code unless they are the cause of the violation.**
 
 Format the output as JSON.
 ` }
