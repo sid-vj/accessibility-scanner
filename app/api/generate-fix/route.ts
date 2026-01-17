@@ -236,7 +236,7 @@ INSTRUCTIONS:
             const instanceCount = violation.nodes ? Math.min(violation.nodes.length, 10) : 0;
 
             try {
-                // ... (Keep existing image logic specific to sequential loop) ...
+                // Fetch Image with browser simulation
                 const fetchImageAsBase64 = async (src: string, baseUrl?: string): Promise<string | null> => {
                     try {
                         if (!src) return null;
@@ -244,11 +244,26 @@ INSTRUCTIONS:
                         if (!src.startsWith('http') && baseUrl) {
                             try { fullUrl = new URL(src, baseUrl).toString(); } catch (e) { return null; }
                         } else if (!src.startsWith('http')) { return null; }
-                        const response = await fetch(fullUrl, { signal: AbortSignal.timeout(3000) });
-                        if (!response.ok) return null;
+
+                        console.log(`[IMAGE_FETCH] Attempting to view: ${fullUrl}`);
+                        const response = await fetch(fullUrl, {
+                            signal: AbortSignal.timeout(4000), // Slightly longer timeout
+                            headers: {
+                                'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                                'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8'
+                            }
+                        });
+
+                        if (!response.ok) {
+                            console.warn(`[IMAGE_FETCH_FAIL] Status ${response.status} for ${fullUrl}`);
+                            return null;
+                        }
                         const buffer = await response.arrayBuffer();
                         return Buffer.from(buffer).toString('base64');
-                    } catch (e) { return null; }
+                    } catch (e) {
+                        console.warn(`[IMAGE_FETCH_ERROR] ${e}`);
+                        return null;
+                    }
                 };
 
                 let base64Image = null;
@@ -265,7 +280,24 @@ INSTRUCTIONS:
                             role: 'user',
                             parts: [
                                 { inlineData: { mimeType: "image/jpeg", data: base64Image } },
-                                { text: `Fix Missing Alt Text for: ${violation.nodes?.[0]?.html ?? ''}. Return JSON.` }
+                                {
+                                    text: `
+You are an expert accessibility auditor. I am showing you an image that is missing an 'alt' text (or has a poor one).
+Your task is to generate a fix for this specific violation: ${violation.id}.
+
+FAILING HTML:
+${violation.nodes?.[0]?.html ?? '<img>'}
+
+INSTRUCTIONS:
+1. LOOK at the image content.
+2. If it contains TEXT: Transcribe the text exactly into the 'suggestedCode' alt attribute.
+3. If it is a CHART/GRAPH: Summarize the key trend or data point in the 'suggestedCode' alt attribute.
+4. If it is a PHOTO: Describe the subject and action briefly and objectively.
+5. If it is DECORATIVE (e.g., a swirl, spacer, background pattern) or a Tracking Pixel: Use alt="" (empty string) in 'suggestedCode'.
+6. In 'issueDescription', describe what you actually see in the image and why the original code was insufficient.
+
+Format the output as JSON.
+` }
                             ]
                         }
                     ];
@@ -298,7 +330,9 @@ INSTRUCTIONS:
                         }
                     };
 
-                    const result = await generateWithRetry(model, multimodalContents, imageFixSchema);
+                    // Use the stronger 1.5 flash model for vision
+                    const visionModel = getGeminiModel('gemini-1.5-flash');
+                    const result = await generateWithRetry(visionModel, multimodalContents, imageFixSchema);
                     const fixData = JSON.parse(result.response.text());
 
                     fixes.push({ ...violation, fix: fixData });
@@ -310,8 +344,19 @@ INSTRUCTIONS:
                     }
 
                 } else {
-                    // No image found, fallback or skip
-                    fixes.push({ ...violation, fix: { generalExplanation: { issueDescription: "Image not accessible" }, changes: [] } });
+                    // No image found, fallback with explanation
+                    fixes.push({
+                        ...violation,
+                        fix: {
+                            generalExplanation: {
+                                issueDescription: "We could not access this image file to analyze it (it might be blocked or private).",
+                                disabilityImpact: "Users relying on screen readers cannot understand the content of this image.",
+                                whyItMatters: "Alternative text is essential for non-visual understanding of image content.",
+                                affectedGroups: ["Blindness", "Low Vision"]
+                            },
+                            changes: []
+                        }
+                    });
                 }
 
                 // Small delay if multiple images
@@ -319,7 +364,7 @@ INSTRUCTIONS:
 
             } catch (err) {
                 console.error(`[IMAGE_FIX_ERROR]`, err);
-                fixes.push({ ...violation, fix: { generalExplanation: { issueDescription: "Failed to generate image fix" }, changes: [] } });
+                fixes.push({ ...violation, fix: { generalExplanation: { issueDescription: "Failed to generate image fix due to an AI error." }, changes: [] } });
             }
         }
 
