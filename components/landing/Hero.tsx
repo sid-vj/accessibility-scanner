@@ -54,15 +54,15 @@ export function Hero() {
                     <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 text-sm text-slate-500 font-medium">
                         <div className="flex items-center gap-2">
                             <CheckCircle2 className="w-5 h-5 text-blue-600" />
-                            <span>SOC 2 Type II Ready</span>
+                            <span>Enterprise Grade Security</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <CheckCircle2 className="w-5 h-5 text-blue-600" />
-                            <span>WCAG 2.2 AA & AAA</span>
+                            <span>WCAG 2.2 AA (Web)</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <CheckCircle2 className="w-5 h-5 text-blue-600" />
-                            <span>EN 301 549 (EU) Compliant</span>
+                            <span>EN 301 549 (Web)</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <CheckCircle2 className="w-5 h-5 text-blue-600" />

@@ -1,4 +1,5 @@
 import { Hero } from "@/components/landing/Hero";
+import { ImpactStats } from "@/components/landing/ImpactStats";
 import { Features } from "@/components/landing/Features";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { EAASupport } from "@/components/landing/EAASupport";
@@ -18,6 +19,7 @@ export default async function Home() {
   return (
     <main className="flex flex-col min-h-screen bg-white">
       <Hero />
+      <ImpactStats />
       <Features />
       <HowItWorks />
       <EAASupport />

@@ -8,7 +8,8 @@ export async function getAdminStats() {
         totalViolations,
         tokenLogs,
         mostActiveUsers,
-        mostTriggeredRules
+        mostTriggeredRules,
+        totalRemediated
     ] = await Promise.all([
         prisma.user.count(),
         prisma.scanResult.count(),
@@ -31,7 +32,8 @@ export async function getAdminStats() {
         }),
         prisma.scanResult.findMany({
             select: { standards: true }
-        })
+        }),
+        prisma.generatedFix.count()
     ])
 
     // Process Token Logs
@@ -65,6 +67,7 @@ export async function getAdminStats() {
         totalUsers,
         totalScans,
         totalViolations,
+        totalRemediated,
         tokens: {
             total: totalTokens,
             today: tokensToday,
