@@ -514,7 +514,24 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                             items: { ...prev[category.id]?.items },
                         };
                         category.items.forEach((item) => {
-                            if (results[item.id]?.status === 'pass') {
+                            // Check via HEURISTIC_MAPPING if available
+                            if (HEURISTIC_MAPPING[item.id]) {
+                                const mappedTestIds = HEURISTIC_MAPPING[item.id];
+                                // We check if there are any results for the mapped tests
+                                const relevantResults = mappedTestIds.map(id => results[id]).filter(Boolean);
+
+                                if (relevantResults.length > 0) {
+                                    // If any mapped test failed, do not mark as verified.
+                                    // If at least one passed and none failed, mark as verified.
+                                    const hasFailure = relevantResults.some(r => r.status === 'fail');
+                                    const hasPass = relevantResults.some(r => r.status === 'pass');
+
+                                    if (hasPass && !hasFailure) {
+                                        newState[category.id].items[item.id] = true;
+                                    }
+                                }
+                            } else if (results[item.id]?.status === 'pass') {
+                                // Fallback for direct ID match
                                 newState[category.id].items[item.id] = true;
                             }
                         });
