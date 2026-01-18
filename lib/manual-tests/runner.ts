@@ -4,7 +4,11 @@
  * Orchestrates all manual accessibility tests and generates comprehensive reports.
  */
 
-import { chromium, type Page, type Browser } from 'playwright';
+import { chromium as localChromium, type Page, type Browser } from 'playwright';
+// Import types only
+import type { Browser as CoreBrowser } from 'playwright-core';
+
+// imports for tests...
 import { runKeyboardTests } from './keyboard-tests';
 import { runScreenReaderTests } from './screen-reader-tests';
 import { runAssistiveTechTests } from './assistive-tech-tests';
@@ -41,17 +45,43 @@ import {
  * Run all manual accessibility tests against a URL
  */
 export async function runManualTestSuite(url: string): Promise<ManualTestReport> {
-    let browser: Browser | null = null;
+    let browser: Browser | CoreBrowser | null = null;
 
     try {
         console.log(`[MANUAL_TEST_SUITE] Starting tests for: ${url}`);
+        console.log(`[MANUAL_TEST_SUITE] Environment: ${process.env.NODE_ENV}`);
 
-        // Launch browser
-        browser = await chromium.launch({ headless: true });
+        if (process.env.NODE_ENV === 'production') {
+            // Production (Vercel/Lambda) execution using @sparticuz/chromium
+            console.log('[MANUAL_TEST_SUITE] Using serverless configuration (@sparticuz/chromium)');
+            const chromium = require('@sparticuz/chromium');
+            const playwright = require('playwright-core');
+
+            // Optional: load custom font if needed, otherwise skip
+            // await chromium.font('...');
+
+            browser = await playwright.chromium.launch({
+                args: chromium.args,
+                defaultViewport: chromium.defaultViewport,
+                executablePath: await chromium.executablePath(),
+                headless: chromium.headless,
+                ignoreHTTPSErrors: true,
+            });
+        } else {
+            // Local development execution
+            console.log('[MANUAL_TEST_SUITE] Using local configuration (standard playwright)');
+            browser = await localChromium.launch({ headless: true });
+        }
+
+        if (!browser) {
+            throw new Error('Failed to launch browser');
+        }
+
         const context = await browser.newContext({
             viewport: { width: 1280, height: 720 },
+            ignoreHTTPSErrors: true
         });
-        const page = await context.newPage();
+        const page = await context.newPage() as unknown as Page;
 
         // Navigate to the URL
         await page.goto(url, {
