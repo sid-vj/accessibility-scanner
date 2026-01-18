@@ -133,3 +133,77 @@ export async function testListStructure(page: Page): Promise<TestResult> {
         };
     }
 }
+
+export async function testMultipleWays(page: Page): Promise<TestResult> {
+    try {
+        const mechanisms = await page.evaluate(() => {
+            const found: string[] = [];
+
+            // 1. Check for Site Search
+            if (document.querySelector('input[type="search"], [role="search"] input, form[role="search"]')) {
+                found.push('Site Search');
+            }
+
+            // 2. Check for Navigation Check (Menu)
+            if (document.querySelectorAll('nav, [role="navigation"]').length > 0) {
+                found.push('Navigation Menu');
+            }
+
+            // 3. Check for Sitemap link (usually in footer)
+            const links = Array.from(document.querySelectorAll('a'));
+            if (links.some(a => a.innerText.toLowerCase().includes('sitemap'))) {
+                found.push('Sitemap');
+            }
+
+            // 4. Check for "Table of Contents" or similar internal nav
+            if (document.querySelector('aside, .toc, .table-of-contents')) {
+                found.push('Table of Contents');
+            }
+
+            return found;
+        });
+
+        if (mechanisms.length >= 2) {
+            return {
+                id: 'multipleWays',
+                name: 'Multiple ways to locate pages (WCAG 2.4.5)',
+                category: 'contentFocus', // or navigation
+                status: 'pass',
+                automationAccuracy: 90,
+                details: `Found multiple ways to navigate: ${mechanisms.join(', ')}.`,
+                humanVerificationNeeded: false
+            };
+        } else if (mechanisms.length === 1) {
+            return {
+                id: 'multipleWays',
+                name: 'Multiple ways to locate pages (WCAG 2.4.5)',
+                category: 'contentFocus',
+                status: 'fail',
+                automationAccuracy: 85,
+                details: `Only found one navigation method: ${mechanisms[0]}. WCAG 2.4.5 requires at least two (e.g. Nav + Search, or Nav + Sitemap).`,
+                humanVerificationNeeded: true
+            };
+        } else {
+            return {
+                id: 'multipleWays',
+                name: 'Multiple ways to locate pages (WCAG 2.4.5)',
+                category: 'contentFocus',
+                status: 'fail',
+                automationAccuracy: 85,
+                details: 'Could not detect standard navigation mechanisms (Menu, Search, Sitemap).',
+                humanVerificationNeeded: true
+            };
+        }
+
+    } catch (error) {
+        return {
+            id: 'multipleWays',
+            name: 'Multiple ways to locate pages',
+            category: 'contentFocus',
+            status: 'unable',
+            automationAccuracy: 85,
+            details: `Error: ${error}`,
+            humanVerificationNeeded: true
+        };
+    }
+}

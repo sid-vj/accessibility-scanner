@@ -19,7 +19,7 @@ import { testTargetSize } from './target-size';
 import { testAccessibleAuth, testConsistentHelp } from './wcag22-heuristics';
 import { testTextResizing } from './resize-text';
 import { testStatusMessages } from './status-messages';
-import { testLandmarks, testListStructure } from './structure-tests';
+import { testLandmarks, testListStructure, testMultipleWays } from './structure-tests';
 // New Imports
 import { runVisualTests } from './visual-perceptual';
 import { runReflowTests } from './reflow-zoom';
@@ -104,7 +104,7 @@ export async function runManualTestSuite(url: string): Promise<ManualTestReport>
         assistiveTechResults = [...assistiveTechResults, await testTextResizing(page)];
 
         let contentFocusResults = await runContentFocusTests(page);
-        contentFocusResults = [...contentFocusResults, await testLandmarks(page), await testListStructure(page)];
+        contentFocusResults = [...contentFocusResults, await testLandmarks(page), await testListStructure(page), await testMultipleWays(page)];
 
         // Run WCAG 2.2 Tests
         const wcag22Results = [

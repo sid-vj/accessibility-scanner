@@ -44,7 +44,19 @@ export async function testTextResizing(page: Page): Promise<TestResult> {
         });
 
         if (scrollInfo.hasScroll) {
-            evidence.push(`Page requires horizontal scrolling at 200% text size (${scrollInfo.scrollWidth}px > ${scrollInfo.clientWidth}px).`);
+            evidence.push(`Page requires horizontal scrolling at 200% text size (Content: ${scrollInfo.scrollWidth}px > Viewport: ${scrollInfo.clientWidth}px).`);
+
+            // This is a high confidence failure (WCAG 1.4.10 / 1.4.4 violation)
+            return {
+                id: 'resizeText',
+                name: 'Resize text to 200% (WCAG 2.1)',
+                category: 'assistiveTech',
+                status: 'fail',
+                automationAccuracy: 95,
+                details: `Layout breaks at 200% zoom: Horizontal scrolling detected (${scrollInfo.scrollWidth}px).`,
+                evidence: evidence,
+                humanVerificationNeeded: false
+            };
         }
 
         // 2. Check for Overlaps (collisions)

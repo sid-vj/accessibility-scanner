@@ -55,6 +55,15 @@ export async function runFormTests(page: Page): Promise<TestResult[]> {
                 automationAccuracy: 100,
                 details: 'No forms detected - N/A',
                 humanVerificationNeeded: false
+            },
+            {
+                id: 'identifyInputPurpose',
+                name: 'Identify Input Purpose',
+                category: 'forms',
+                status: 'pass',
+                automationAccuracy: 100,
+                details: 'No forms detected - N/A',
+                humanVerificationNeeded: false
             }
         ];
     }
@@ -63,7 +72,8 @@ export async function runFormTests(page: Page): Promise<TestResult[]> {
         await testInstructions(page),
         await testRequiredFields(page),
         await testErrorAssociation(page),
-        await testReviewBeforeSubmit(page)
+        await testReviewBeforeSubmit(page),
+        await testIdentifyInputPurpose(page)
     ];
 }
 
@@ -196,5 +206,87 @@ async function testReviewBeforeSubmit(page: Page): Promise<TestResult> {
         automationAccuracy: 20,
         details: 'Critical: Verify that users can review or reverse financial/legal data submissions.',
         humanVerificationNeeded: true
+    };
+}
+
+async function testIdentifyInputPurpose(page: Page): Promise<TestResult> {
+    // Check global autocomplete on form
+    const formAutocompleteOff = await page.$$eval('form[autocomplete="off"]', forms => forms.length > 0);
+
+    // Check specific inputs that usually require purpose
+    const inputs = await page.$$('input:not([type="hidden"]):not([type="submit"]):not([type="button"])');
+
+    if (inputs.length === 0) {
+        return {
+            id: 'identifyInputPurpose',
+            name: 'Identify Input Purpose',
+            category: 'forms',
+            status: 'pass',
+            automationAccuracy: 100,
+            details: 'No inputs detected - N/A',
+            humanVerificationNeeded: false
+        };
+    }
+
+    const issues: string[] = [];
+    const sensitiveKeywords = ['email', 'mail', 'phone', 'tel', 'mobile', 'address', 'city', 'zip', 'postal', 'country', 'name', 'user', 'login'];
+
+    for (const input of inputs.slice(0, 20)) {
+        const autocomplete = await input.getAttribute('autocomplete');
+        const type = await input.getAttribute('type');
+
+        // Skip hidden/submit/checkbox/radio
+        if (type === 'hidden' || type === 'submit' || type === 'checkbox' || type === 'radio') continue;
+
+        // If autocomplete is missing or 'off' (sometimes valid, but check label)
+        if (!autocomplete || autocomplete === 'off') {
+            // Get label or accessible name
+            const label = await input.getAttribute('aria-label') || await input.getAttribute('name') || '';
+            const associatedLabel = await page.evaluate((el) => {
+                const id = el.id;
+                if (id) {
+                    const labelEl = document.querySelector(`label[for="${id}"]`);
+                    return labelEl?.textContent || '';
+                }
+                // Check closest label
+                const parentLabel = el.closest('label');
+                return parentLabel?.textContent || '';
+            }, input);
+
+            const fullLabel = (label + ' ' + associatedLabel).toLowerCase();
+
+            // Check if label implies personal data
+            const matchesKeyword = sensitiveKeywords.some(kw => fullLabel.includes(kw));
+
+            if (matchesKeyword) {
+                // Double check type isn't search
+                if (type !== 'search') {
+                    issues.push(`Input "${fullLabel.slice(0, 20)}..." appears to collect personal data but lacks specific 'autocomplete' value.`);
+                }
+            }
+        }
+    }
+
+    if (issues.length > 0) {
+        return {
+            id: 'identifyInputPurpose',
+            name: 'Identify Input Purpose',
+            category: 'forms',
+            status: issues.length > 3 ? 'fail' : 'partial',
+            automationAccuracy: 85,
+            details: `${issues.length} inputs found that may require 'autocomplete' attributes for compliance.`,
+            evidence: issues.slice(0, 5),
+            humanVerificationNeeded: true
+        };
+    }
+
+    return {
+        id: 'identifyInputPurpose',
+        name: 'Identify Input Purpose',
+        category: 'forms',
+        status: 'pass',
+        automationAccuracy: 90,
+        details: 'Relevant inputs appear to have correct autocomplete attributes or do not collect personal data.',
+        humanVerificationNeeded: false
     };
 }

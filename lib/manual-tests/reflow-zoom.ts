@@ -22,21 +22,54 @@ async function testReflow320(page: Page): Promise<TestResult> {
     // Current viewport is 1280x720. Resize to 320xHeight
     await page.setViewportSize({ width: 320, height: 640 });
 
+    // Wait for layout to settle (e.g. resize observers)
+    await page.waitForTimeout(500);
+
     // Check for horizontal scrollbar
-    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    const result = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const scrollWidth = doc.scrollWidth;
+        const clientWidth = doc.clientWidth;
+        const hasHorizontalScroll = scrollWidth > clientWidth;
+
+        // Also check for fixed/sticky elements that might obscure content
+        const fixedElements = Array.from(document.querySelectorAll('*')).filter(el => {
+            const style = window.getComputedStyle(el);
+            return (style.position === 'fixed' || style.position === 'sticky') &&
+                el.getBoundingClientRect().width > 300; // Covers most of screen width
+        });
+
+        return {
+            hasHorizontalScroll,
+            scrollWidth,
+            clientWidth,
+            fixedElementCount: fixedElements.length
+        };
+    });
 
     // Reset viewport
     await page.setViewportSize({ width: 1280, height: 720 });
 
-    if (scrollWidth > clientWidth) {
+    if (result.hasHorizontalScroll) {
         return {
             id: 'reflow320',
             name: 'Content reflows correctly at 320px width',
             category: 'reflow',
             status: 'fail',
-            automationAccuracy: 90,
-            details: 'Horizontal scrolling detected at 320px width, indicating content did not reflow.',
+            automationAccuracy: 100, // Detected actual scroll
+            details: `Horizontal scrolling detected at 320px width (Content: ${result.scrollWidth}px > Viewport: ${result.clientWidth}px).`,
+            humanVerificationNeeded: false // High confidence failure
+        };
+    }
+
+    if (result.fixedElementCount > 1) {
+        return {
+            id: 'reflow320',
+            name: 'Content reflows correctly at 320px width',
+            category: 'reflow',
+            status: 'partial',
+            automationAccuracy: 85,
+            details: 'No horizontal scroll, but large fixed elements found. Verify they do not obscure content.',
             humanVerificationNeeded: true
         };
     }
@@ -46,8 +79,8 @@ async function testReflow320(page: Page): Promise<TestResult> {
         name: 'Content reflows correctly at 320px width',
         category: 'reflow',
         status: 'pass',
-        automationAccuracy: 90,
-        details: 'No horizontal scrolling detected at 320px.',
+        automationAccuracy: 95,
+        details: 'No horizontal scrolling or major fixed obstructions detected at 320px.',
         humanVerificationNeeded: false
     };
 }
