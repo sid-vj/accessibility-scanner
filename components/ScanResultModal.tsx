@@ -44,15 +44,7 @@ const impactBadgeColors = {
 // Checklist Categories are now generated dynamically via generateChecklist()
 
 const HEURISTIC_MAPPING: { [key: string]: string[] } = {
-    'mediaCaptions': ['heuristic-media-present'],
-    'formLabels': ['label', 'select-name', 'input-purpose-missing'],
-    'focusVisible': ['focus-visible-enhanced'],
-    'noKeyboardTraps': ['keyboard-trap-detection'],
-    'reflow320': ['reflow-320px'],
-    'errorAnnouncements': ['status-messages-missing'],
-    'pageTitle': ['document-title'],
-    'headingStructure': ['heading-order'],
-    'colorDependence': ['color-contrast'],
+    // Mappings are now handled directly by matching IDs from the manual test suite
 };
 
 interface VerificationMetadata {
@@ -264,13 +256,15 @@ function ChecklistItem({ item, categoryId, checklistState, automatedResults, vio
                         )}
 
                         {autoResult && (
-                            <span className={cn(
-                                "text-xs px-2 py-0.5 rounded-full font-medium",
-                                autoResult.status === 'pass' ? "bg-green-100 text-green-700" :
-                                    autoResult.status === 'fail' ? "bg-red-100 text-red-700" :
-                                        autoResult.status === 'partial' ? "bg-amber-100 text-amber-700" :
-                                            "bg-gray-100 text-gray-600"
-                            )}>
+                            <span
+                                title={autoResult.details}
+                                className={cn(
+                                    "text-xs px-2 py-0.5 rounded-full font-medium cursor-help",
+                                    autoResult.status === 'pass' ? "bg-green-100 text-green-700" :
+                                        autoResult.status === 'fail' ? "bg-red-100 text-red-700" :
+                                            autoResult.status === 'partial' ? "bg-amber-100 text-amber-700" :
+                                                "bg-gray-100 text-gray-600"
+                                )}>
                                 {autoResult.status === 'pass' ? 'Auto ✓' :
                                     autoResult.status === 'fail' ? 'Auto ✗' :
                                         autoResult.status === 'partial' ? 'Review' : 'Manual'}
