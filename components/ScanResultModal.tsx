@@ -538,6 +538,11 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                     });
                     return newState;
                 });
+            } else {
+                const errorData = await res.json().catch(() => ({}));
+                console.error('Manual test API failed:', errorData);
+                // Optionally alert the user
+                alert(`Failed to run automated tests: ${errorData.details || errorData.error || 'Unknown error'}`);
             }
         } catch (err) {
             console.error('Error running automated tests:', err);
