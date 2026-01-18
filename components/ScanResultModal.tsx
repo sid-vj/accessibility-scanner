@@ -1,10 +1,23 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { Dispatch, SetStateAction, useState, useEffect, useMemo } from 'react';
 import { X, AlertTriangle, Wand2, ClipboardCheck, Keyboard, Volume2, Mic, Eye, CheckCircle2, Circle, Save, Loader2, Zap, Bot, AlertCircle, ExternalLink, ChevronRight, ChevronDown, ChevronUp, Globe } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { PDFExportButton } from './PDFExportButton';
 import { getEnClauseForRule } from '@/lib/en-301-549-data';
+import { generateChecklist, ChecklistCategory } from '@/lib/checklist-generator';
+
+const ICON_MAP: Record<string, React.ReactNode> = {
+    'Keyboard': <Keyboard className="w-4 h-4" />,
+    'Volume2': <Volume2 className="w-4 h-4" />,
+    'Eye': <Eye className="w-4 h-4" />,
+    'Zap': <Zap className="w-4 h-4" />,
+    'ClipboardCheck': <ClipboardCheck className="w-4 h-4" />,
+    'Bot': <Bot className="w-4 h-4" />,
+    'CheckCircle2': <CheckCircle2 className="w-4 h-4" />,
+    'Mic': <Mic className="w-4 h-4" />,
+    'Globe': <Globe className="w-4 h-4" />,
+};
 
 interface ScanResultModalProps {
     isOpen: boolean;
@@ -28,120 +41,7 @@ const impactBadgeColors = {
 };
 
 // Manual Checklist Categories
-const CHECKLIST_CATEGORIES = [
-    {
-        id: 'keyboardNavigation',
-        title: 'Keyboard & Focus Navigation',
-        icon: <Keyboard className="w-4 h-4" />,
-        items: [
-            { id: 'tabOrder', label: 'Logical tab order', description: 'Tab order follows visual layout', wcagId: '2.4.3', minVersion: '2.0', guidance: 'Press Tab repeatedly to navigate through the page. Ensure focus moves logically from top-to-bottom, left-to-right (in LTR), matching the visual layout.' },
-            { id: 'focusVisible', label: 'Focus indicator visible', description: 'Clearly visible on all interactive elements', wcagId: '2.4.7', minVersion: '2.0', guidance: 'Tab through all interactive elements (links, buttons, inputs). Verify that a visible outline or focus style appears on the element currently in focus.' },
-            { id: 'noKeyboardTraps', label: 'No keyboard traps', description: 'Focus never gets stuck in an element', wcagId: '2.1.2', minVersion: '2.0', guidance: 'Navigate into complex widgets (like video players or code editors). Ensure you can navigate OUT using only the keyboard (usually Tab, Shift+Tab, or Esc).' },
-            { id: 'skipLinks', label: 'Skip to content links', description: 'Mechanism to bypass repeated blocks exists', wcagId: '2.4.1', minVersion: '2.0', guidance: 'Press Tab immediately after page load. A "Skip to Main Content" link should appear. Activate it and ensure focus moves to the main content area.' },
-            { id: 'modalFocusTrap', label: 'Modal focus management', description: 'Focus stays within open modals', wcagId: '2.4.3', minVersion: '2.0', guidance: 'Open a modal dialog. Tab through its content. Focus should cycle ONLY within the modal and not leak to the background page. Closing it should return focus to the trigger.' },
-        ],
-    },
-    {
-        id: 'screenReader',
-        title: 'Screen Reader & Semantics',
-        icon: <Volume2 className="w-4 h-4" />,
-        items: [
-            { id: 'pageTitle', label: 'Page title is meaningful', description: 'Describes topic or purpose', wcagId: '2.4.2', minVersion: '2.0', guidance: 'Check the browser tab title. It should uniquely describe the current page and its purpose (e.g., "Checkout - StoreName" rather than just "StoreName").' },
-            { id: 'headingStructure', label: 'Logical heading hierarchy', description: 'H1-H6 follow visual structure', wcagId: '1.3.1', minVersion: '2.0', guidance: 'Use a headings map extension or inspect source. Ensure H1 is the main title, followed by H2s for sections, H3s for subsections, without skipping levels.' },
-            { id: 'formLabels', label: 'Forms have accessible names', description: 'Labels or aria-label present', wcagId: '3.3.2', minVersion: '2.0', guidance: 'Ensure every input field has a visible <label> linked via "for/id", or has a descriptive "aria-label" if a visible label is not design-appropriate.' },
-            { id: 'errorAnnouncements', label: 'Errors are announced', description: 'Alert roles or live regions used', wcagId: '4.1.3', minVersion: '2.1', guidance: 'Trigger a form validation error. Listen with a screen reader (or check for role="alert"). The error message should be announced immediately without moving focus manually.' },
-            { id: 'liveRegions', label: 'Dynamic content announced', description: 'Live regions for updates', wcagId: '4.1.3', minVersion: '2.1', guidance: 'Perform actions that update content (like filtering a list). Ensure the update (e.g., "5 results found") is announced by a screen reader using aria-live regions.' },
-        ],
-    },
-    {
-        id: 'visual',
-        title: 'Visual & Perceptual',
-        icon: <Eye className="w-4 h-4" />,
-        items: [
-            { id: 'colorDependence', label: 'No color-only info', description: 'Information not conveyed by color alone', wcagId: '1.4.1', minVersion: '2.0', guidance: 'View the page in grayscale. Ensure links are distinguishable (underlines) and error states/charts are understandable without color capability.' },
-            { id: 'textContrast', label: 'Sufficient text contrast', description: 'Ratio meets 4.5:1 (AA)', wcagId: '1.4.3', minVersion: '2.0', guidance: 'Use a color picker tool to sample text and background colors. Ensure regular text has a 4.5:1 ratio and large text has 3:1.' },
-            { id: 'errorVisuals', label: 'Error states visible', description: 'Errors clearly distinguished visually', wcagId: '1.4.1', minVersion: '2.0', guidance: 'Submit an empty form. Ensure error fields have visual indicators (thick borders, icons) in addition to just red color.' },
-            { id: 'placeholderLabel', label: 'Placeholders not used as labels', description: 'Real labels present', wcagId: '3.3.2', minVersion: '2.0', guidance: 'Check form fields. If you type in a field and the "label" disappears, it was a placeholder. Ensure persistent labels exist outside the field.' },
-        ],
-    },
-    {
-        id: 'reflow',
-        title: 'Reflow & Zoom',
-        icon: <Zap className="w-4 h-4" />,
-        items: [
-            { id: 'zoom200', label: 'Usable at 200% zoom', description: 'No loss of functionality', wcagId: '1.4.4', minVersion: '2.0', guidance: 'Set browser zoom to 200%. navigate the site. Ensure no text overlaps, functionality is not hidden, and horizontal scrolling is not required for reading text.' },
-            { id: 'reflow320', label: 'Reflows at 320px', description: 'No horizontal scrolling (except maps/diagrams)', wcagId: '1.4.10', minVersion: '2.1', guidance: 'Set browser viewport width to 320px (or roughly 400% zoom). content should stack vertically. Horizontal scrolling should not be needed to read sentences.' },
-        ],
-    },
-    {
-        id: 'motion',
-        title: 'Motion & Sensory',
-        icon: <Zap className="w-4 h-4" />,
-        items: [
-            { id: 'reduceMotion', label: 'Respects reduced motion', description: 'Animations disabled/simplified', wcagId: '2.3.3', minVersion: '2.2', guidance: 'Enable "prefers-reduced-motion" in OS settings. Reload. Animations should be disabled or replaced with simple fades.' },
-            { id: 'autoPlay', label: 'Auto-play can be paused', description: 'Controls for moving content', wcagId: '2.2.2', minVersion: '2.0', guidance: 'If there are carousels or auto-playing videos, ensure there is a clearly visible Pause or Stop button to halt the motion.' },
-        ],
-    },
-    {
-        id: 'forms',
-        title: 'Forms & Error Prevention',
-        icon: <ClipboardCheck className="w-4 h-4" />,
-        items: [
-            { id: 'formInstructions', label: 'Instructions provided', description: 'Clear guidance before inputs', wcagId: '3.3.2', minVersion: '2.0', guidance: 'Check complex fields (date formats, passwords). Explicit instructions (e.g., "DD/MM/YYYY") should be visible before typing.' },
-            { id: 'requiredFields', label: 'Required fields indicated', description: 'Visible and programmatic indicator', wcagId: '3.3.2', minVersion: '2.0', guidance: 'Required fields should be visually distinct (e.g., "*") and programmatically marked (required attribute or aria-required="true").' },
-            { id: 'errorAssociation', label: 'Errors linked to fields', description: 'Aria-describedby used', wcagId: '3.3.1', minVersion: '2.0', guidance: 'Inspect an error message HTML. It should have an ID, and the input field should point to it via "aria-describedby".' },
-            { id: 'reviewData', label: 'Review before submit', description: 'For critical transactions', wcagId: '3.3.4', minVersion: '2.0', guidance: 'For financial/legal submissions, ensure a confirmation step exists allowing the user to review and correct data before final commitment.' },
-        ],
-    },
-    {
-        id: 'timing',
-        title: 'Timing & Interruptions',
-        icon: <Bot className="w-4 h-4" />,
-        items: [
-            { id: 'sessionTimeout', label: 'Session timeout warning', description: 'User warned before data loss', wcagId: '2.2.1', minVersion: '2.0', guidance: 'Wait for a session timeout. A warning dialog should appear beforehand, offering a way to extend the session (e.g., "Press any key to continue").' },
-        ],
-    },
-    {
-        id: 'pointer',
-        title: 'Pointer & Touch',
-        icon: <CheckCircle2 className="w-4 h-4" />,
-        items: [
-            { id: 'touchTargets', label: 'Touch targets > 24px', description: 'Adequate size for tapping', wcagId: '2.5.8', minVersion: '2.2', guidance: 'Measure clickable elements. They should be at least 24x24 px, or have sufficient spacing so a finger tap does not accidental hit adjacent targets.' },
-        ],
-    },
-    {
-        id: 'cognitive',
-        title: 'Cognitive & Predictability',
-        icon: <Bot className="w-4 h-4" />,
-        items: [
-            { id: 'consistentNav', label: 'Consistent navigation', description: 'Same order across pages', wcagId: '3.2.3', minVersion: '2.0', guidance: 'Visit multiple pages. Ensure the header, navigation menu, and search bar appear in the same relative location and order on each page.' },
-        ],
-    },
-    {
-        id: 'media',
-        title: 'Media Content',
-        icon: <Volume2 className="w-4 h-4" />,
-        items: [
-            { id: 'mediaCaptions', label: 'Captions provided', description: 'For all pre-recorded video', wcagId: '1.2.2', minVersion: '2.0', guidance: 'Play videos with audio. Turn on captions (CC). Verify they are synchronized, accurate, and identify speakers/sounds.' },
-        ],
-    },
-    {
-        id: 'assistiveTech',
-        title: 'Assistive Tech (Voice/Zoom)',
-        icon: <Mic className="w-4 h-4" />,
-        items: [
-            { id: 'voiceControl', label: 'Voice control labels', description: 'Visual text in accessible name', wcagId: '2.5.3', minVersion: '2.1', guidance: 'Use Voice Access or try to match the button text. The programmatic accessible name (aria-label) must start with the same text as the visual label.' },
-        ],
-    },
-    {
-        id: 'taskFlow',
-        title: 'Task Flows',
-        icon: <ClipboardCheck className="w-4 h-4" />,
-        items: [
-            { id: 'criticalFlows', label: 'Critical flows work', description: 'Signup, checkout, etc. tested', wcagId: 'N/A', minVersion: '2.0', guidance: 'Manually complete the primary goals of the site (Buy a product, Sign up, Search). Ensure no barriers exist for keyboard-only or screen reader users.' },
-        ],
-    },
-];
+// Checklist Categories are now generated dynamically via generateChecklist()
 
 const HEURISTIC_MAPPING: { [key: string]: string[] } = {
     'mediaCaptions': ['heuristic-media-present'],
@@ -176,9 +76,9 @@ interface AutomatedResults {
     };
 }
 
-function getInitialChecklistState(): ChecklistState {
+function getInitialChecklistState(categories: ChecklistCategory[]): ChecklistState {
     const state: ChecklistState = {};
-    CHECKLIST_CATEGORIES.forEach((category) => {
+    categories.forEach((category) => {
         state[category.id] = { items: {}, notes: '' };
         category.items.forEach((item) => {
             state[category.id].items[item.id] = false;
@@ -481,8 +381,27 @@ function ChecklistItem({ item, categoryId, checklistState, automatedResults, vio
 export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModalProps) {
     const [activeTab, setActiveTab] = useState<'issues' | 'checklist' | 'fixes'>('issues');
 
+    // Generate checklist categories based on scan standards
+    const checklistCategories = useMemo(() => {
+        return generateChecklist(scanResult?.standards || []);
+    }, [scanResult?.standards]);
+
     // Checklist state
-    const [checklistState, setChecklistState] = useState<ChecklistState>(getInitialChecklistState);
+    const [checklistState, setChecklistState] = useState<ChecklistState>(() => getInitialChecklistState(checklistCategories));
+
+    // Update state structure if categories change (e.g. switching scans)
+    useEffect(() => {
+        setChecklistState((prev: ChecklistState) => {
+            const newState = getInitialChecklistState(checklistCategories);
+            // Merge existing state where possible
+            Object.keys(prev).forEach(catId => {
+                if (newState[catId]) {
+                    newState[catId] = { ...newState[catId], ...prev[catId] };
+                }
+            });
+            return newState;
+        });
+    }, [checklistCategories]);
     const [checklistLoading, setChecklistLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [runningAutoTests, setRunningAutoTests] = useState(false);
@@ -539,7 +458,8 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                     if (data.checklist?.checklistData) {
                         setChecklistState(data.checklist.checklistData);
                     } else {
-                        setChecklistState(getInitialChecklistState());
+                        // Reset to initial state for the current categories
+                        setChecklistState(getInitialChecklistState(checklistCategories));
                     }
                 })
                 .catch(console.error)
@@ -547,7 +467,7 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
         }
 
 
-    }, [isOpen, scanResult?.id, scanResult?.reportJson?.en301549]);
+    }, [isOpen, scanResult?.id, checklistCategories]);
 
     // Auto-run automated tests when checklist tab is opened
     useEffect(() => {
@@ -586,9 +506,9 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                 setAutoTestScore(report.overallScore);
 
                 // Auto-check passed items
-                setChecklistState((prev) => {
+                setChecklistState((prev: ChecklistState) => {
                     const newState = { ...prev };
-                    CHECKLIST_CATEGORIES.forEach((category) => {
+                    checklistCategories.forEach((category) => {
                         newState[category.id] = {
                             ...prev[category.id],
                             items: { ...prev[category.id]?.items },
@@ -630,7 +550,7 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
     };
 
     const toggleItem = (categoryId: string, itemId: string) => {
-        setChecklistState((prev) => {
+        setChecklistState((prev: ChecklistState) => {
             const currentChecked = prev[categoryId]?.items?.[itemId];
             const newChecked = !currentChecked;
 
@@ -709,7 +629,7 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                 console.error('Error generating fix:', err);
             } finally {
                 // Stop spinning for these items
-                setGeneratingFixIds(prev => {
+                setGeneratingFixIds((prev: Set<string>) => {
                     const next = new Set(prev);
                     batchIds.forEach(id => next.delete(id));
                     return next;
@@ -731,14 +651,14 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
         if (generatingFixIds.has(violation.id) || fixQueue.some(v => v.id === violation.id)) return;
 
         // Add to generating ID immediately so spinner shows
-        setGeneratingFixIds(prev => new Set(prev).add(violation.id));
+        setGeneratingFixIds((prev: Set<string>) => new Set(prev).add(violation.id));
         // Add to queue
         setFixQueue(prev => [...prev, violation]);
     };
 
     // Calculate checklist progress
-    const totalItems = CHECKLIST_CATEGORIES.reduce((sum, cat) => sum + cat.items.length, 0);
-    const completedItems = CHECKLIST_CATEGORIES.reduce((sum, cat) => {
+    const totalItems = checklistCategories.reduce((sum, cat) => sum + cat.items.length, 0);
+    const completedItems = checklistCategories.reduce((sum, cat) => {
         return sum + cat.items.filter((item) => checklistState[cat.id]?.items?.[item.id]).length;
     }, 0);
     const checklistProgress = Math.round((completedItems / totalItems) * 100);
@@ -1041,103 +961,59 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                                         style={{ width: `${checklistProgress}%` }}
                                     />
                                 </div>
-                            </div>
-
-                            {checklistLoading ? (
-                                <div className="flex items-center justify-center h-64">
-                                    <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-                                </div>
-                            ) : (
-                                <div className="space-y-4">
-                                    {CHECKLIST_CATEGORIES.map((category) => (
-                                        <div key={category.id} className="border border-gray-200 rounded-xl overflow-hidden">
-                                            <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-1.5 bg-white rounded-lg text-blue-600 shadow-sm">
-                                                        {category.icon}
-                                                    </div>
-                                                    <h4 className="font-semibold text-gray-900">{category.title}</h4>
-                                                </div>
-                                                <span className="text-sm text-gray-500">
-                                                    {category.items.filter((item) => checklistState[category.id]?.items?.[item.id]).length} / {category.items.length}
-                                                </span>
-                                            </div>
-                                            <div className="divide-y divide-gray-100">
-                                                {category.items.map((item) => (
-                                                    <ChecklistItem
-                                                        key={item.id}
-                                                        item={item}
-                                                        categoryId={category.id}
-                                                        checklistState={checklistState}
-                                                        automatedResults={automatedResults}
-                                                        violations={violations}
-                                                        toggleItem={toggleItem}
-                                                        isEnScan={isEnScan}
-                                                    />
-                                                ))}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-
-                            {/* Additional EN 301 549 Checks */}
-                            {(() => {
-                                const euClauses = scanResult?.reportJson?.en301549?.clauses?.filter((c: any) =>
-                                    (c.status === 'INCONCLUSIVE' || c.status === 'MANUAL_CHECK_REQUIRED' || c.status === 'FAIL') &&
-                                    c.id && (c.id.startsWith('5.') || c.id.startsWith('9.') || c.id.startsWith('12.'))
-                                ) || [];
-
-                                return euClauses.length > 0 ? (
-                                    <div className="mt-8 pt-6 border-t border-gray-200">
-                                        <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-                                            <Globe className="w-5 h-5 text-blue-600" />
-                                            EN 301 549 Specific Requirements
-                                        </h3>
-                                        <p className="text-sm text-gray-500 mb-4">
-                                            The following clauses require specific manual verification for EU compliance.
-                                        </p>
-
-                                        <div className="space-y-4">
-                                            {euClauses.map((clause: any) => (
-                                                <div key={clause.id} className="border border-slate-200 rounded-xl overflow-hidden bg-white hover:shadow-sm transition-shadow">
-                                                    <div className="p-4 flex items-start justify-between gap-4">
-                                                        <div>
-                                                            <div className="flex items-center gap-2 mb-1">
-                                                                <h4 className="font-semibold text-slate-900">Clause {clause.id}: {clause.title}</h4>
-                                                                <span className={cn(
-                                                                    "text-xs px-2 py-0.5 rounded-full font-bold border",
-                                                                    clause.status === 'FAIL' ? "bg-red-100 text-red-700 border-red-200" :
-                                                                        "bg-amber-100 text-amber-700 border-amber-200"
-                                                                )}>
-                                                                    {clause.status === 'FAIL' ? 'Issue Found' : 'Manual Check Needed'}
-                                                                </span>
-                                                            </div>
-                                                            <p className="text-sm text-slate-600">{clause.description}</p>
-
-                                                            {clause.reasons && clause.reasons.length > 0 && (
-                                                                <div className="mt-2 text-xs text-red-600 font-medium">
-                                                                    {clause.reasons[0]}
-                                                                </div>
-                                                            )}
-
-                                                            {/* Manual Guidance */}
-                                                            {clause.manualCheckGuidance && (
-                                                                <div className="mt-3 p-3 bg-blue-50 rounded-lg text-sm border border-blue-100 text-blue-800">
-                                                                    <div className="flex items-start gap-2">
-                                                                        <div className="mt-0.5 font-bold text-blue-900 shrink-0">How to Test:</div>
-                                                                        <div>{clause.manualCheckGuidance}</div>
-                                                                    </div>
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
+                                {checklistLoading ? (
+                                    <div className="flex items-center justify-center p-12">
+                                        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
                                     </div>
-                                ) : null;
-                            })()}
+                                ) : (
+                                    <div className="space-y-4">
+                                        {checklistCategories.map((category) => (
+                                            <div key={category.id} className="bg-white border border-gray-100 rounded-xl overflow-hidden">
+                                                <div className="px-4 py-3 bg-gray-50/50 border-b border-gray-100 flex items-center justify-between">
+                                                    <div className="flex items-center gap-2 font-medium text-gray-900">
+                                                        <div className="text-gray-500">
+                                                            {ICON_MAP[category.icon as string] || <Bot className="w-4 h-4" />}
+                                                        </div>
+                                                        {category.title}
+                                                    </div>
+                                                    <div className="text-xs text-gray-500">
+                                                        {category.items.filter((item) => checklistState[category.id]?.items?.[item.id]).length} / {category.items.length}
+                                                    </div>
+                                                </div>
+                                                <div className="divide-y divide-gray-100">
+                                                    {category.items.map((item) => (
+                                                        <ChecklistItem
+                                                            key={item.id}
+                                                            item={item}
+                                                            categoryId={category.id}
+                                                            checklistState={checklistState}
+                                                            automatedResults={automatedResults}
+                                                            violations={violations}
+                                                            toggleItem={toggleItem}
+                                                            isEnScan={isEnScan}
+                                                        />
+                                                    ))}
+                                                </div>
+                                                <div className="p-3 bg-gray-50/30">
+                                                    <textarea
+                                                        placeholder="Add notes..."
+                                                        className="w-full text-xs p-2 rounded border border-gray-200 resize-none focus:outline-none focus:border-blue-300 transition-colors"
+                                                        rows={2}
+                                                        value={checklistState[category.id]?.notes || ''}
+                                                        onChange={(e) => setChecklistState((prev: ChecklistState) => ({
+                                                            ...prev,
+                                                            [category.id]: {
+                                                                ...prev[category.id],
+                                                                notes: e.target.value
+                                                            }
+                                                        }))}
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     )}
 
