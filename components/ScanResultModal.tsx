@@ -916,54 +916,44 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                             )}>
                                 <div className="flex items-center gap-3">
                                     <div className={cn("p-2 rounded-lg", scanResult.targetUrl ? "bg-blue-100" : "bg-gray-200")}>
-                                        <Bot className={cn("w-5 h-5", scanResult.targetUrl ? "text-blue-600" : "text-gray-500")} />
+                                        <ClipboardCheck className={cn("w-5 h-5", scanResult.targetUrl ? "text-blue-600" : "text-gray-500")} />
                                     </div>
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <p className={cn("font-medium", scanResult.targetUrl ? "text-blue-900" : "text-gray-700")}>
+                                            <p className={cn("font-medium", scanResult.targetUrl ? "text-blue-900" : "text-gray-900")}>
                                                 {scanResult.targetUrl
                                                     ? (autoTestScore !== null
                                                         ? `Automated Audit Complete:`
                                                         : 'Run automated audit')
-                                                    : "Manual Verification Required"}
+                                                    : "Manual Audit Checklist"}
                                             </p>
-                                            {/* Tooltip removed as score is hidden */}
                                         </div>
                                         <p className={cn("text-sm", scanResult.targetUrl ? "text-blue-600/70" : "text-gray-500")}>
                                             {scanResult.targetUrl
                                                 ? `${completedItems} of ${totalItems} items verified`
-                                                : "Verify fixes on your local development server (e.g., localhost:3000)."}
+                                                : "Review and verify these items to ensure your codebase meets accessibility standards."}
                                         </p>
                                     </div>
                                 </div>
-                                <button
-                                    onClick={runAutomatedTests}
-                                    disabled={runningAutoTests || !scanResult.targetUrl}
-                                    className={cn(
-                                        "inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors text-sm",
-                                        scanResult.targetUrl
-                                            ? "bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
-                                            : "bg-gray-200 text-gray-500 cursor-not-allowed"
-                                    )}
-                                >
-                                    {runningAutoTests ? (
-                                        <>
-                                            <Loader2 className="w-4 h-4 animate-spin" />
-                                            Running...
-                                        </>
-                                    ) : (
-                                        <>
-                                            {scanResult.targetUrl ? (
+                                {scanResult.targetUrl && (
+                                    <button
+                                        onClick={runAutomatedTests}
+                                        disabled={runningAutoTests}
+                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors text-sm bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+                                    >
+                                        {runningAutoTests ? (
+                                            <>
+                                                <Loader2 className="w-4 h-4 animate-spin" />
+                                                Running...
+                                            </>
+                                        ) : (
+                                            <>
                                                 <Zap className="w-4 h-4" />
-                                            ) : (
-                                                <ClipboardCheck className="w-4 h-4" />
-                                            )}
-                                            {scanResult.targetUrl
-                                                ? (autoTestScore !== null ? 'Re-run' : 'Run Tests')
-                                                : 'Verify on Localhost'}
-                                        </>
-                                    )}
-                                </button>
+                                                {autoTestScore !== null ? 'Re-run' : 'Run Tests'}
+                                            </>
+                                        )}
+                                    </button>
+                                )}
                             </div>
 
                             {/* Progress bar */}
