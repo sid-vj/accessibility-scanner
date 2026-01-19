@@ -925,14 +925,14 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                                                     ? (autoTestScore !== null
                                                         ? `Automated Audit Complete:`
                                                         : 'Run automated audit')
-                                                    : "Automated analysis unavailable for Repo scans"}
+                                                    : "Manual Verification Required"}
                                             </p>
                                             {/* Tooltip removed as score is hidden */}
                                         </div>
                                         <p className={cn("text-sm", scanResult.targetUrl ? "text-blue-600/70" : "text-gray-500")}>
                                             {scanResult.targetUrl
                                                 ? `${completedItems} of ${totalItems} items verified`
-                                                : "Automated verification is only available for live website URL scans."}
+                                                : "Verify fixes on your local development server (e.g., localhost:3000)."}
                                         </p>
                                     </div>
                                 </div>
@@ -953,10 +953,14 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                                         </>
                                     ) : (
                                         <>
-                                            <Zap className="w-4 h-4" />
+                                            {scanResult.targetUrl ? (
+                                                <Zap className="w-4 h-4" />
+                                            ) : (
+                                                <ClipboardCheck className="w-4 h-4" />
+                                            )}
                                             {scanResult.targetUrl
                                                 ? (autoTestScore !== null ? 'Re-run' : 'Run Tests')
-                                                : 'Not Available'}
+                                                : 'Verify on Localhost'}
                                         </>
                                     )}
                                 </button>
