@@ -464,27 +464,49 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
     }, [isOpen, scanResult?.id, checklistCategories]);
 
     // Auto-run automated tests when checklist tab is opened
+    // Auto-run automated tests when checklist tab is opened
     useEffect(() => {
-        if (activeTab === 'checklist' && scanResult?.targetUrl && Object.keys(automatedResults).length === 0) {
+        if (activeTab === 'checklist' && Object.keys(automatedResults).length === 0) {
             runAutomatedTests();
         }
     }, [activeTab, scanResult?.targetUrl]);
 
     const runAutomatedTests = async () => {
-        if (!scanResult?.targetUrl || runningAutoTests) return;
+        if (!scanResult || runningAutoTests) return;
 
         setRunningAutoTests(true);
-        try {
-            const res = await fetch('/api/manual-test', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url: scanResult.targetUrl }),
-            });
 
-            if (res.ok) {
+        try {
+            let results: AutomatedResults = {};
+            let score: number | null = null;
+
+            if (!scanResult.targetUrl) {
+                // Repo Scan: Run Static Analysis Mapping
+                const { mapStaticViolationsToChecklist } = await import('@/lib/static-checklist-mapper');
+                results = mapStaticViolationsToChecklist(scanResult.reportJson?.violations || [], checklistCategories);
+
+                const checkableItems = Object.values(results).filter(r => r.status !== 'unable');
+                if (checkableItems.length > 0) {
+                    const passed = checkableItems.filter(r => r.status === 'pass').length;
+                    score = Math.round((passed / checkableItems.length) * 100);
+                } else {
+                    score = null;
+                }
+            } else {
+                // URL Scan: Run Live API Test
+                const res = await fetch('/api/manual-test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: scanResult.targetUrl }),
+                });
+
+                if (!res.ok) {
+                    const errorData = await res.json().catch(() => ({}));
+                    throw new Error(errorData.details || errorData.error || 'Unknown error');
+                }
+
                 const data = await res.json();
                 const report = data.report;
-                const results: AutomatedResults = {};
 
                 Object.values(report.categories).forEach((cat: any) => {
                     cat.tests.forEach((test: any) => {
@@ -495,51 +517,50 @@ export function ScanResultModal({ isOpen, onClose, scanResult }: ScanResultModal
                         };
                     });
                 });
-
-                setAutomatedResults(results);
-                setAutoTestScore(report.overallScore);
-
-                // Auto-check passed items
-                setChecklistState((prev: ChecklistState) => {
-                    const newState = { ...prev };
-                    checklistCategories.forEach((category) => {
-                        newState[category.id] = {
-                            ...prev[category.id],
-                            items: { ...prev[category.id]?.items },
-                        };
-                        category.items.forEach((item) => {
-                            // Check via HEURISTIC_MAPPING if available
-                            if (HEURISTIC_MAPPING[item.id]) {
-                                const mappedTestIds = HEURISTIC_MAPPING[item.id];
-                                // We check if there are any results for the mapped tests
-                                const relevantResults = mappedTestIds.map(id => results[id]).filter(Boolean);
-
-                                if (relevantResults.length > 0) {
-                                    // If any mapped test failed, do not mark as verified.
-                                    // If at least one passed and none failed, mark as verified.
-                                    const hasFailure = relevantResults.some(r => r.status === 'fail');
-                                    const hasPass = relevantResults.some(r => r.status === 'pass');
-
-                                    if (hasPass && !hasFailure) {
-                                        newState[category.id].items[item.id] = true;
-                                    }
-                                }
-                            } else if (results[item.id]?.status === 'pass') {
-                                // Fallback for direct ID match
-                                newState[category.id].items[item.id] = true;
-                            }
-                        });
-                    });
-                    return newState;
-                });
-            } else {
-                const errorData = await res.json().catch(() => ({}));
-                console.error('Manual test API failed:', errorData);
-                // Optionally alert the user
-                alert(`Failed to run automated tests: ${errorData.details || errorData.error || 'Unknown error'}`);
+                score = report.overallScore;
             }
-        } catch (err) {
-            console.error('Error running automated tests:', err);
+
+            setAutomatedResults(results);
+            setAutoTestScore(score);
+
+            // Auto-check passed items in checklist
+            setChecklistState((prev: ChecklistState) => {
+                const newState = { ...prev };
+                checklistCategories.forEach((category) => {
+                    // Ensure the category object exists in newState
+                    if (!newState[category.id]) {
+                        newState[category.id] = { items: {}, notes: '' };
+                    }
+                    newState[category.id] = {
+                        ...newState[category.id],
+                        items: { ...newState[category.id].items },
+                    };
+
+                    category.items.forEach((item) => {
+                        // Check via HEURISTIC_MAPPING if available
+                        if (HEURISTIC_MAPPING[item.id]) {
+                            const mappedTestIds = HEURISTIC_MAPPING[item.id];
+                            const relevantResults = mappedTestIds.map(id => results[id]).filter(Boolean);
+
+                            if (relevantResults.length > 0) {
+                                const hasFailure = relevantResults.some(r => r.status === 'fail');
+                                const hasPass = relevantResults.some(r => r.status === 'pass');
+
+                                if (hasPass && !hasFailure) {
+                                    newState[category.id].items[item.id] = true;
+                                }
+                            }
+                        } else if (results[item.id]?.status === 'pass') {
+                            // Fallback for direct ID match
+                            newState[category.id].items[item.id] = true;
+                        }
+                    });
+                });
+                return newState;
+            });
+
+        } catch (error) {
+            console.error('Failed to run automated tests:', error);
         } finally {
             setRunningAutoTests(false);
         }
