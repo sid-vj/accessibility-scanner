@@ -22,6 +22,8 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ProjectProvider } from "@/lib/contexts/ProjectContext";
 
+import { Analytics } from "@vercel/analytics/react"
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -40,6 +42,7 @@ export default function RootLayout({
               {children}
             </div>
             <Footer />
+            <Analytics />
           </ProjectProvider>
         </body>
       </html>
