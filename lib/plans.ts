@@ -1,7 +1,8 @@
 export const ADMIN_EMAILS = [
     'venturelyft@gmail.com',
     'siddarth.vijayanand.7@gmail.com',
-    'siddu.vj.1911@gmail.com'
+    'siddu.vj.1911@gmail.com',
+    'shaswat.p.selvam@gmail.com'
 ];
 
 export const PLANS = {
