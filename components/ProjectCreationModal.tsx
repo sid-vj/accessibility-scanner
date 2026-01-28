@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Plus, Globe, Layout, Github, Shield, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -36,7 +37,13 @@ export function ProjectCreationModal({ isOpen, onClose, onProjectCreated }: Proj
         }
     }, [isOpen]);
 
-    if (!isOpen) return null;
+    // For SSR compatibility - only render portal on client
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    if (!isOpen || !mounted) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -86,9 +93,10 @@ export function ProjectCreationModal({ isOpen, onClose, onProjectCreated }: Proj
         { id: 'section508', label: 'Section 508', required: false },
     ];
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-md p-4 animate-in fade-in duration-200">
-            <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-gray-200/50 animate-in zoom-in-95 duration-200">
+    // Use portal to render modal at document body level - escapes any stacking context issues
+    return createPortal(
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/30 backdrop-blur-md p-4 animate-in fade-in duration-200 overflow-y-auto">
+            <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-200/50 animate-in zoom-in-95 duration-200 my-auto">
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
                     <h2 className="text-lg font-bold text-gray-900">Create New Project</h2>
@@ -178,7 +186,7 @@ export function ProjectCreationModal({ isOpen, onClose, onProjectCreated }: Proj
                             <Shield className="w-4 h-4 text-gray-400" />
                             Compliance Standards
                         </label>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             {standards.map((std) => (
                                 <label
                                     key={std.id}
@@ -247,6 +255,7 @@ export function ProjectCreationModal({ isOpen, onClose, onProjectCreated }: Proj
                     </div>
                 </form>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }
