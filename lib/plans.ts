@@ -44,6 +44,19 @@ export function isAdminEmail(email?: string | null): boolean {
     return ADMIN_EMAILS.includes(email.toLowerCase());
 }
 
+
+interface CustomLimit {
+    maxScans: number;
+    maxFixes: number;
+}
+
+const CUSTOM_LIMITS: Record<string, CustomLimit> = {
+    'luis@accessibles.es': {
+        maxScans: 50,
+        maxFixes: 1000
+    }
+};
+
 export function getPlanLimits(planName: string, userEmail?: string | null) {
     // Admin users get unlimited limits
     if (isAdminEmail(userEmail)) {
@@ -51,6 +64,11 @@ export function getPlanLimits(planName: string, userEmail?: string | null) {
             maxScans: Infinity,
             maxFixes: Infinity
         };
+    }
+
+    // Check for custom limits
+    if (userEmail && CUSTOM_LIMITS[userEmail.toLowerCase()]) {
+        return CUSTOM_LIMITS[userEmail.toLowerCase()];
     }
 
     const plan = PLANS[planName as PlanType] || PLANS.Free;
