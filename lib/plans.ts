@@ -1,9 +1,6 @@
-export const ADMIN_EMAILS = [
-    'venturelyft@gmail.com',
-    'siddarth.vijayanand.7@gmail.com',
-    'siddu.vj.1911@gmail.com',
-    'shashwat.p.selvam@gmail.com'
-];
+export const ADMIN_EMAILS = process.env.ADMIN_EMAILS
+    ? process.env.ADMIN_EMAILS.split(',').map(email => email.trim().toLowerCase())
+    : [];
 
 export const PLANS = {
     Free: {
@@ -51,10 +48,11 @@ interface CustomLimit {
 }
 
 const CUSTOM_LIMITS: Record<string, CustomLimit> = {
-    'luis@accessibles.es': {
-        maxScans: 50,
-        maxFixes: 1000
-    }
+    // Example:
+    // 'user@example.com': {
+    //     maxScans: 50,
+    //     maxFixes: 1000
+    // }
 };
 
 export function getPlanLimits(planName: string, userEmail?: string | null) {
